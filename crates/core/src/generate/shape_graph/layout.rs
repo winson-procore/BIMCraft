@@ -5,13 +5,18 @@ use std::collections::{BTreeMap, BTreeSet};
 mod interior;
 
 use super::family::{Family, Shape, Use};
-use super::fit::{Cl, Fail, Fitter, Group, LOSS_MAX, LOSS_MIN, Local, R, Range, Rnd, Wall, dn, rnd, share, up};
+use super::fit::{Cl, Fail, Fitter, Group, Local, R, Range, Rnd, Wall, dn, rnd, share, up};
 use super::links::{Linked, Rc, Verified, connect, outline, verify};
 use super::plan::{Graph, Room, clusters};
 
 /// Base depths tried.
 const DEPTHS: [i64; 19] =
     [2400, 2700, 3000, 3300, 3600, 3900, 4200, 4500, 4800, 5100, 5400, 5700, 6000, 6300, 6600, 6900, 7200, 7500, 7800];
+/// Extended base depths for area-driven layouts (up to 9600 mm for larger floorplates).
+const DEPTHS_AREA: [i64; 25] = [
+    2400, 2700, 3000, 3300, 3600, 3900, 4200, 4500, 4800, 5100, 5400, 5700, 6000, 6300, 6600, 6900, 7200, 7500, 7800, 8100, 8400, 8700,
+    9000, 9300, 9600,
+];
 
 fn deep() -> impl Iterator<Item = i64> {
     (2400..=12_000).step_by(300)
@@ -231,11 +236,13 @@ struct Ctx<'a> {
     fx: &'a Fitter<'a>,
 }
 
-/// What the call asks of the interior: jogs, and bumps.
+/// What the call asks of the interior: jogs, bumps, and optional target gross area.
 #[derive(Clone, Copy, Debug)]
 pub struct Options {
     pub jogged: bool,
     pub bumps: bool,
+    pub target_area_m2: Option<i64>,
+    pub area_tol: f64,
 }
 
 /// The groups of a plan: an arena, and the pool still to be dealt out.
@@ -273,22 +280,24 @@ fn steer_target(fam: &Family, rooms: &[Room], cap0: &Option<Cl>, cap1: &Option<C
 
 pub fn layout(fam: &Family, rooms: &[Room], g: &Graph, fx: &Fitter, shape: &Shape, opts: Options, rng: &mut Rnd) -> R<Laid> {
     let cx = Ctx { fam, rooms, g, fx };
-    let (mut cap0, mut cap1, groups) = clusters(g);
+    let (mut cap0, mut cap1, groups) = clusters(g, fx.walls.door_margin());
     let steer = steer_target(fam, rooms, &cap0, &cap1);
     let mut pool = Pool { pool: (0..groups.len()).collect(), groups };
     rng.shuffle(&mut pool.pool);
     let sp = &fam.types[rooms[g.spines[0]].ty];
-    let s = up((sp.min_side + LOSS_MAX) as f64) + rng.pick(&[0, 0, 100, 200])?;
+    let (loss_max, loss_min) = (fx.walls.loss_max(), fx.walls.loss_min());
+    let s = up((sp.min_side + loss_max) as f64) + rng.pick(&[0, 0, 100, 200])?;
     let sp_len: Range =
-        (up(sp.area.0 * 1e6 / (s - LOSS_MAX) as f64 + LOSS_MAX as f64), dn(sp.area.1 * 1e6 / (s - LOSS_MIN) as f64 + LOSS_MIN as f64));
+        (up(sp.area.0 * 1e6 / (s - loss_max) as f64 + loss_max as f64), dn(sp.area.1 * 1e6 / (s - loss_min) as f64 + loss_min as f64));
     let mut spare = g.spines.len() as i64 - 1;
 
     // Base depths: ones most groups can stand in.
+    let depth_pool: &[i64] = if opts.target_area_m2.is_some() { &DEPTHS_AREA } else { &DEPTHS };
     let score = |d: i64| pool.pool.iter().filter(|gr| fx.grange(&pool.groups[**gr], d).is_some()).count();
     let n_pool = pool.pool.len() as f64;
-    let mut good: Vec<i64> = DEPTHS.iter().copied().filter(|d| score(*d) as f64 >= 0.75 * n_pool).collect();
+    let mut good: Vec<i64> = depth_pool.iter().copied().filter(|d| score(*d) as f64 >= 0.75 * n_pool).collect();
     if good.is_empty() {
-        good = DEPTHS.iter().copied().filter(|d| score(*d) as f64 >= 0.5 * n_pool).collect();
+        good = depth_pool.iter().copied().filter(|d| score(*d) as f64 >= 0.5 * n_pool).collect();
     }
     if good.is_empty() {
         return Err(Fail("no depth"));
@@ -318,20 +327,33 @@ pub fn layout(fam: &Family, rooms: &[Room], g: &Graph, fx: &Fitter, shape: &Shap
     let single = span_side.is_none()
         && lv[1].iter().copied().max().unwrap_or(0) == 0
         && rng.random() < if shape.id == "narrow_bar" { 0.6 } else { 0.08 };
+    let pick_depth = |cands: &[i64], rng: &mut Rnd| -> R<i64> {
+        if let Some(target_m2) = opts.target_area_m2 {
+            let r_mid =
+                if shape.proportion.measure == "ratio" { 0.5 * (shape.proportion.range[0] + shape.proportion.range[1]) } else { 1.5 };
+            let d_ideal = ((target_m2 as f64 * 1e6) / r_mid.max(1.0)).sqrt();
+            let side_ideal = ((d_ideal - s as f64) / if single || span_side.is_some() { 1.0 } else { 2.0 }).clamp(2400.0, 9600.0);
+            let weights: Vec<f64> = cands.iter().map(|&d| 1.0 / (1.0 + ((d as f64 - side_ideal) / 1800.0).powi(2))).collect();
+            let idx = rng.weighted(&weights)?;
+            Ok(cands[idx])
+        } else {
+            rng.pick(cands)
+        }
+    };
     // A side with a raised piece starts shallower, so that some rooms can still stand in the raised depth.
     let mut base = [0i64; 2];
     for side in 0..2 {
         base[side] = if side == 1 && single {
             0
         } else if lv[side].iter().copied().max().unwrap_or(0) > 0 {
-            rng.pick(&good)?.min(rng.pick(&good)?)
+            pick_depth(&good, rng)?.min(pick_depth(&good, rng)?)
         } else {
-            rng.pick(&good)?
+            pick_depth(&good, rng)?
         };
     }
     if let (Some(x), Some(gr)) = (span_side, &span_group) {
         // A depth the end room can stand in, and the start end room can still stand across the whole width.
-        let fits: Vec<i64> = DEPTHS
+        let fits: Vec<i64> = depth_pool
             .iter()
             .copied()
             .filter(|d| {
@@ -339,8 +361,8 @@ pub fn layout(fam: &Family, rooms: &[Room], g: &Graph, fx: &Fitter, shape: &Shap
                 fx.grange(gr, *d).is_some() && cap0.as_ref().is_some_and(|c| fx.drange(c, b0 + s + b1, (b1, b1 + s)).is_some())
             })
             .collect();
-        let a = rng.pick(&fits).map_err(|_| Fail("no depth for the end room"))?;
-        base[x] = if lv[x].iter().copied().max().unwrap_or(0) > 0 { a.min(rng.pick(&fits)?) } else { a };
+        let a = pick_depth(&fits, rng).map_err(|_| Fail("no depth for the end room"))?;
+        base[x] = if lv[x].iter().copied().max().unwrap_or(0) > 0 { a.min(pick_depth(&fits, rng)?) } else { a };
     }
     let d0 = base[0] + s + base[1];
     // An end room stands across the end of the bar when it can be that long. Otherwise, and now and then for variety, it is a
@@ -668,8 +690,7 @@ pub fn layout(fam: &Family, rooms: &[Room], g: &Graph, fx: &Fitter, shape: &Shap
     if lo > hi {
         return Err(Fail("sides disagree"));
     }
-    for _ in 0..24 {
-        let core = rnd(rng.uniform(lo as f64, hi as f64));
+    let solve_ls = |core: i64| -> Option<Vec<Vec<i64>>> {
         let mut ls: Vec<Vec<i64>> = Vec::new();
         for side in 0..2 {
             let free: Vec<usize> = (0..k).filter(|i| sides[side][*i].mode == Mode::Free).collect();
@@ -701,15 +722,76 @@ pub fn layout(fam: &Family, rooms: &[Room], g: &Graph, fx: &Fitter, shape: &Shap
                     got
                 })
             };
-            match got {
-                Some(v) => ls.push(v),
-                None => break,
+            ls.push(got?);
+        }
+        Some(ls)
+    };
+    let cap0_d = depth[0][0] + s + depth[1][0];
+    let cap1_d = depth[0][k - 1] + s + depth[1][k - 1];
+    let area_bounds_core = opts.target_area_m2.map(|target_m2| {
+        let target_mm2 = target_m2 as f64 * 1e6;
+        let tol_pre = (opts.area_tol + 0.08).min(0.28);
+        let d_core_min: i64 = s
+            + (0..2)
+                .map(|side| {
+                    (0..k).filter(|&i| !matches!(sides[side][i].mode, Mode::None | Mode::Free)).map(|i| depth[side][i]).min().unwrap_or(0)
+                })
+                .sum::<i64>();
+        let d_core_max: i64 = s
+            + (0..2)
+                .map(|side| {
+                    (0..k).filter(|&i| !matches!(sides[side][i].mode, Mode::None | Mode::Free)).map(|i| depth[side][i]).max().unwrap_or(0)
+                })
+                .sum::<i64>();
+        let min_gross = (rc0.0 * cap0_d + rc1.0 * cap1_d + lo * d_core_min) as f64;
+        let max_gross = (rc0.1 * cap0_d + rc1.1 * cap1_d + hi * d_core_max) as f64;
+        (target_mm2, tol_pre, d_core_min, d_core_max, min_gross, max_gross)
+    });
+    if let Some((target_mm2, tol_pre, _, _, min_gross, max_gross)) = area_bounds_core
+        && (max_gross < target_mm2 * (1.0 - tol_pre) || min_gross > target_mm2 * (1.0 + tol_pre))
+    {
+        return Err(Fail("area_range"));
+    }
+    for _ in 0..24 {
+        let (core, ls, c0, c1) = if let Some((target_mm2, tol_pre, d_core_min, d_core_max, min_gross, max_gross)) = area_bounds_core {
+            let cap_frac = ((target_mm2 - min_gross) / (max_gross - min_gross).max(1.0)).clamp(0.1, 0.9);
+            let f0 = (cap_frac + rng.uniform(-0.25, 0.25)).clamp(0.0, 1.0);
+            let f1 = (cap_frac + rng.uniform(-0.25, 0.25)).clamp(0.0, 1.0);
+            let c0 = rnd(rc0.0 as f64 + (rc0.1 - rc0.0) as f64 * f0);
+            let c1 = rnd(rc1.0 as f64 + (rc1.1 - rc1.0) as f64 * f1);
+            let want_mm2 = target_mm2 * rng.uniform(0.96, 1.04);
+            let cap_mm2 = (c0 * cap0_d + c1 * cap1_d) as f64;
+            let d_core_mid = (0.5 * (d_core_min + d_core_max) as f64).max(1.0);
+            let mut core = rnd(((want_mm2 - cap_mm2) / d_core_mid).clamp(lo as f64, hi as f64)).clamp(lo, hi);
+            let Some(mut ls) = solve_ls(core) else { continue };
+            let exact_gross = |c: i64, l: &[Vec<i64>]| -> f64 {
+                let pieces_mm2: i64 = (0..2).map(|side| (0..k).map(|i| l[side][i].saturating_mul(depth[side][i])).sum::<i64>()).sum();
+                cap_mm2 + (c.saturating_mul(s).saturating_add(pieces_mm2)) as f64
+            };
+            let g1 = exact_gross(core, &ls);
+            if (g1 - want_mm2).abs() > 0.02 * want_mm2 && g1 > cap_mm2 + 1.0 {
+                let core2 = rnd((core as f64 * ((want_mm2 - cap_mm2).max(0.0) / (g1 - cap_mm2))).clamp(lo as f64, hi as f64)).clamp(lo, hi);
+                if core2 != core
+                    && let Some(ls2) = solve_ls(core2)
+                {
+                    let g2 = exact_gross(core2, &ls2);
+                    if (g2 - want_mm2).abs() < (g1 - want_mm2).abs() {
+                        core = core2;
+                        ls = ls2;
+                    }
+                }
             }
-        }
-        if ls.len() < 2 {
-            continue;
-        }
-        let (c0, c1) = (rnd(rng.uniform(rc0.0 as f64, rc0.1 as f64)), rnd(rng.uniform(rc1.0 as f64, rc1.1 as f64)));
+            let g_final = exact_gross(core, &ls);
+            if (g_final - target_mm2).abs() > tol_pre * target_mm2 {
+                continue;
+            }
+            (core, ls, c0, c1)
+        } else {
+            let core = rnd(rng.uniform(lo as f64, hi as f64));
+            let Some(ls) = solve_ls(core) else { continue };
+            let (c0, c1) = (rnd(rng.uniform(rc0.0 as f64, rc0.1 as f64)), rnd(rng.uniform(rc1.0 as f64, rc1.1 as f64)));
+            (core, ls, c0, c1)
+        };
         let ext: Vec<Vec<(i64, i64)>> = (0..2)
             .map(|side| {
                 (0..k).map(|i| (ls[side][i] + if i == 0 { c0 } else { 0 } + if i == k - 1 { c1 } else { 0 }, depth[side][i])).collect()
@@ -941,8 +1023,8 @@ impl Build<'_> {
         }
         // Would this plan pass? Links are tried with a throwaway random source, so the real one is not used up.
         let mut trial = Rnd::new(0, 0);
-        let linked = connect(cx.fam, cx.rooms, cx.g, &acc.rects, n_main, &mut trial)?;
-        verify(cx.fam, cx.rooms, &acc.rects, &linked, Some(self.shape.corners))?;
+        let linked = connect(cx.fam, cx.rooms, cx.g, &acc.rects, n_main, cx.fx.walls, &mut trial)?;
+        verify(cx.fam, cx.rooms, &acc.rects, &linked, Some(self.shape.corners), cx.fx.walls)?;
         // Step 9: the outline as it stands is the base; jogs and bumps change one cell each.
         let base = outline(&acc.rects)?;
         let step = interior::Step { cx, n_main, corners: self.shape.corners };
@@ -955,8 +1037,8 @@ impl Build<'_> {
         let (rects, by) = turned_by(&acc.rects, mirror, quarter_turns);
         let base_outline = turned_points(&base, mirror, quarter_turns, by);
         let bumps = bumps.into_iter().map(|b| b.turned(mirror, quarter_turns)).collect();
-        let linked = connect(cx.fam, cx.rooms, cx.g, &rects, n_main, rng)?;
-        let verified = verify(cx.fam, cx.rooms, &rects, &linked, None)?;
+        let linked = connect(cx.fam, cx.rooms, cx.g, &rects, n_main, cx.fx.walls, rng)?;
+        let verified = verify(cx.fam, cx.rooms, &rects, &linked, None, cx.fx.walls)?;
         outline(&rects)?;
         Ok(Laid { rects, linked, mirror, quarter_turns, verified, jogged: self.opts.jogged, bumps, base_outline })
     }

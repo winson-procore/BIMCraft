@@ -262,9 +262,8 @@ the manifest's `family_review` says `reviewed`.
 
 ## Shape graph engine
 
-`generate --archetype house --seed N --rooms R [--rooms-tol T] [--shape ID] [--interior aligned|jogged|mixed] [--bumps on|off]` (spec: `specs/shape-graph-generator.md`,
-Slice 1) is a second engine beside the `--area` ones. `--rooms` selects it; it has no area input (`--rooms` with an area is refused as
-`invalid_params`, and so is any of its options without `--rooms`). The engine's code holds no room kind: what rooms a family has, their
+`generate --archetype house --seed N --rooms R [--rooms-tol T] [--shape ID] [--interior aligned|jogged|mixed] [--bumps on|off] [--area A]` (spec: `specs/shape-graph-generator.md`,
+Slice 1) is a second engine beside the `--area`-only ones. `--rooms` selects it; an optional `--area A` (in m²) steers the target gross area while keeping `--rooms` options valid (any shape-graph option without `--rooms` is refused as `invalid_params`). The engine's code holds no room kind: what rooms a family has, their
 counts, areas, sides, links and entry are a family file (`crates/core/data/shape-families/<archetype>.json`, compiled in, read strictly by
 `shape_graph/family.rs` with the rooms' order kept, and refused as `invalid_family` when it widens the graph rule pack it names). The nine
 outlines are `shapes.json` (corners, the depth levels of each side's pieces, raise ranges, the proportion each is recognised by).
@@ -459,11 +458,11 @@ and prints one JSON summary (`folder`, `rerun_folder`, `generator_version`, `fil
   area generator for reproducibility only.
 - **v2 briefs are seed-driven shape-graph batches.** `{schema_version: 2, batches: [{first_seed, count, building_types?, interior?, bumps?, gridlines?}]}`
   uses reviewed built-in families only. `building_types` is omitted for every covered type or is a non-empty unique list of plain types (`office`,
-  `residential`, `clinic`, `hospital`, `educational`). For each seed, separate salts choose the building type, weighted family, shape, room count,
+  `residential`, `clinic`, `hospital`, `educational`, `commercial`, `dining`). For each seed, separate salts choose the building type, weighted family, shape, room count,
   interior (`aligned` or `jogged`), bumps and gridlines; pinning `interior`, `bumps` or `gridlines` changes only that option. Unknown v2 keys, including
   `archetype`, `shape`, `rooms`, `rooms_tol`, `area` and `unreviewed`, are `invalid_brief`. A seed's room count is drawn from its family's
   `deliver.rooms`, which no family sets above 15 (the receiver's token limit; `no_family_delivers_more_than_15_rooms`): clinic 10 to 14,
-  hospital 15 (its smallest program), house 8 to 12, medical-day and office-pattern 10 to 15, school 10 to 13, studio-office 7 to 15.
+  commercial-retail 9 to 15, dining-restaurant 9 to 15, hospital 15 (its smallest program), house 8 to 12, medical-day and office-pattern 10 to 15, school 10 to 13, studio-office 7 to 15.
 - **A seed** is built in memory (`shape_graph::build`), its script run in a fresh `Session`, given the properties and saved as DWG, so its bytes are what
   `generate` then `run` write with drawing properties added. v2 DWGs stamp string custom properties `generator_version`, `building_type`, `archetype`,
   `shape`, `rooms`, `interior`, `bumps`, `gridlines` and `brief_schema = 2`; v1 DWGs stamp only `generator_version`. A seed `build` refuses is in

@@ -12,6 +12,8 @@ pub(crate) mod deliver;
 #[cfg(test)]
 mod deliver_tests;
 #[cfg(test)]
+mod deliver_v18_tests;
+#[cfg(test)]
 mod family_file_tests;
 pub(crate) mod graph;
 pub(crate) mod grid;
@@ -292,12 +294,19 @@ fn written(path: &str, archetype: &str, built: &Built) -> Result<Value, Refusal>
 
 /// A plan by `rooms`: the shape graph engine. Everything but the options is checked before anything is made or written.
 fn run_shaped(given: &Params, rooms: i64, shaped: &ShapedOptions) -> Result<Value, Refusal> {
-    if given.area_m2.is_some() || given.area_sqft.is_some() {
-        return Err(refuse(
-            "invalid_params",
-            "`rooms` and an area are mutually exclusive: this engine has no area input, the area is a result",
-        ));
+    if given.area_sqft.is_some() {
+        return Err(refuse("invalid_params", "`area_sqft` cannot be combined with `rooms`; pass a whole-integer `area_m2` instead"));
     }
+    let target_area_m2 = match given.area_m2 {
+        None => None,
+        Some(a) if a.is_finite() && (1.0..=crate::old_generator::MAX_AREA_M2).contains(&a) && a.fract() == 0.0 => Some(a as i64),
+        Some(a) => {
+            return Err(refuse(
+                "invalid_params",
+                format!("`area_m2` with `rooms` is a whole integer from 1 to {}; got {a}", crate::old_generator::MAX_AREA_M2 as i64),
+            ));
+        }
+    };
     let tol = given.rooms_tol.unwrap_or(0);
     let max = shape_graph::MAX_ROOMS;
     if !(1..=max).contains(&rooms) || !(0..=max).contains(&tol) {
@@ -325,6 +334,7 @@ fn run_shaped(given: &Params, rooms: i64, shaped: &ShapedOptions) -> Result<Valu
     );
     request.interior = shaped.interior.unwrap_or(request.interior);
     request.bumps = shaped.bumps.unwrap_or(request.bumps);
+    request.target_area_m2 = target_area_m2;
     match (&given.archetype, &given.family_file) {
         (Some(name), _) => {
             let built = shape_graph::build_styled(&request, &pins, allow_unreviewed)?;

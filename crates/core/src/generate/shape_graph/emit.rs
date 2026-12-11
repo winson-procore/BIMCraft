@@ -10,7 +10,7 @@ use super::super::graph::{BUILDING_KIND, SCHEMA_VERSION, TOPOLOGY_KIND};
 use super::super::report::{Check, Status};
 use super::super::swing;
 use super::contents::{self, ComponentAt, RoomIn, WINDOW_FAMILY, WindowAt};
-use super::doors::{cased_gap, definition, door_centre, door_for};
+use super::doors::{cased_gap, definition, door_centre_margin, door_for_margin};
 use super::family::{Conn, Family};
 use super::layout::Laid;
 use super::links::{Box4, Rc, boxed, by_room, outline, outside, shared, wall};
@@ -18,11 +18,9 @@ use super::plan::Room;
 use super::swings;
 use super::tags::{self, TagAt};
 use super::wall_lines::WallLines;
+use super::wall_thickness::WallThickness;
 use crate::engine::Session;
 use crate::graph_rules::{self, Graph as RuleGraph, Pack};
-
-pub const EXTERIOR: &str = "Exterior - 250mm";
-pub const INTERIOR: &str = "Interior - 130mm";
 
 #[derive(Clone, Debug)]
 pub struct WallAt {
@@ -60,7 +58,8 @@ pub struct Drawn {
 }
 
 /// Walls between rooms (a door or a separation line where two are linked), outside walls, and the way in.
-pub fn draw(fam: &Family, rooms: &[Room], laid: &Laid) -> Result<Drawn, String> {
+pub fn draw(fam: &Family, rooms: &[Room], laid: &Laid, walls: WallThickness) -> Result<Drawn, String> {
+    let margin = walls.door_margin();
     let by = by_room(&laid.rects);
     let links: BTreeMap<(usize, usize), Conn> = laid.linked.links.iter().map(|(a, b, t)| ((*a, *b), *t)).collect();
     let mut d = Drawn { walls: Vec::new(), doors: Vec::new(), separators: Vec::new(), windows: Vec::new(), components: Vec::new() };
@@ -95,13 +94,13 @@ pub fn draw(fam: &Family, rooms: &[Room], laid: &Laid) -> Result<Drawn, String> 
                 && longest
                 && t.door().is_some()
             {
-                let (family, ty, width, op) = door_for(t, e.len()).ok_or_else(|| {
+                let (family, ty, width, op) = door_for_margin(t, e.len(), margin).ok_or_else(|| {
                     format!("the wall of {} mm between `{}` and `{}` is too short for its door", e.len(), rooms[i].id, rooms[j].id)
                 })?;
                 d.doors.push(DoorAt {
                     rooms: (i.min(j), Some(i.max(j))),
                     conn: t,
-                    at: e.point(door_centre(e.lo, e.len(), width, laid.linked.place.get(&key).map_or(0.5, |p| p.0))),
+                    at: e.point(door_centre_margin(e.lo, e.len(), width, laid.linked.place.get(&key).map_or(0.5, |p| p.0), margin)),
                     family,
                     ty,
                     width,
@@ -121,11 +120,11 @@ pub fn draw(fam: &Family, rooms: &[Room], laid: &Laid) -> Result<Drawn, String> 
     }
     if let (Some((room, e)), Some(entry)) = (laid.linked.entry, &fam.entry) {
         let conn = entry.types.first().copied().unwrap_or(Conn::Single);
-        let (family, ty, width, op) = door_for(conn, e.len()).ok_or("the way in is too short for its door")?;
+        let (family, ty, width, op) = door_for_margin(conn, e.len(), margin).ok_or("the way in is too short for its door")?;
         d.doors.push(DoorAt {
             rooms: (room, None),
             conn,
-            at: e.point(door_centre(e.lo, e.len(), width, laid.linked.entry_at)),
+            at: e.point(door_centre_margin(e.lo, e.len(), width, laid.linked.entry_at, margin)),
             family,
             ty,
             width,
@@ -141,7 +140,7 @@ pub fn draw(fam: &Family, rooms: &[Room], laid: &Laid) -> Result<Drawn, String> 
     if d.doors.iter().filter(|x| x.rooms.1.is_some()).count() != linked_doors {
         return Err("a link has no wall to hold its door".into());
     }
-    orient(fam, rooms, laid, &mut d)?;
+    orient(fam, rooms, laid, &mut d, walls)?;
     Ok(d)
 }
 
@@ -151,7 +150,7 @@ fn holds(r: &Rc, p: [f64; 2]) -> bool {
 
 /// Sets each swing door's flips, and what the extractor will say of it, from the swing rules of the room kinds. A door whose host
 /// wall is not found exactly once is an error.
-fn orient(fam: &Family, rooms: &[Room], laid: &Laid, d: &mut Drawn) -> Result<(), String> {
+fn orient(fam: &Family, rooms: &[Room], laid: &Laid, d: &mut Drawn, walls: WallThickness) -> Result<(), String> {
     let exterior = swing::exterior_rule();
     let kind = |i: usize| fam.types[rooms[i].ty].kind.as_str();
     let room_at = |p: [f64; 2]| laid.rects.iter().find(|r| holds(r, p)).map(|r| r.0);
@@ -183,7 +182,7 @@ fn orient(fam: &Family, rooms: &[Room], laid: &Laid, d: &mut Drawn) -> Result<()
         let (a, b) = ([w.a[0] as f64, w.a[1] as f64], [w.b[0] as f64, w.b[1] as f64]);
         let len = (b[0] - a[0]).hypot(b[1] - a[1]);
         let n = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
-        let half = if w.exterior { 150.0 } else { 50.0 };
+        let half = if w.exterior { walls.exterior as f64 / 2.0 } else { walls.interior as f64 / 2.0 };
         let k = half + 150.0;
         let side_room = |sign: f64| room_at([at[0] + sign * n[0] * k, at[1] + sign * n[1] * k]);
         let (left, right) = (side_room(1.0), side_room(-1.0));
@@ -221,13 +220,14 @@ fn orient(fam: &Family, rooms: &[Room], laid: &Laid, d: &mut Drawn) -> Result<()
         let placed = swings::Placed {
             at,
             u: [(b[0] - a[0]) / len, (b[1] - a[1]) / len],
-            thickness: if w.exterior { 250.0 } else { 130.0 },
+            thickness: if w.exterior { walls.exterior as f64 } else { walls.interior as f64 },
             width: door.width as f64,
         };
+        let half_int = walls.interior as f64 / 2.0;
         let fits = |face: bool, hand: bool| {
             let swing = swings::sectors(door.family, &placed, face, hand);
             let room = if face { right } else { left };
-            let inside = room.is_none_or(|r| by.get(&r).is_some_and(|boxes| swings::inside(boxes, &swing)));
+            let inside = room.is_none_or(|r| by.get(&r).is_some_and(|boxes| swings::inside(boxes, &swing, half_int)));
             (inside && !swept.iter().any(|s| swings::clash(s, &swing))).then_some(swing)
         };
         let Some((face, hand, swing)) = [(face, hinge_end), (face, !hinge_end), (!face, hinge_end), (!face, !hinge_end)]
@@ -298,7 +298,10 @@ pub fn compile(
     tags: &[Option<TagAt>],
     gridlines: bool,
     wall: &WallLines,
+    walls: WallThickness,
 ) -> Script {
+    let ext_name = walls.exterior_name();
+    let int_name = walls.interior_name();
     let title = format!("{} {} rooms, seed {seed}", fam.name, rooms.len());
     let mut lines: Vec<(&'static str, Value)> = vec![
         ("new", json!({"name": title, "seed": seed})),
@@ -308,7 +311,7 @@ pub fn compile(
         ("cad_profile", json!({"name": "delivery"})),
         ("material", json!({"name": "Plan Poche", "color": "#2f2f2f"})),
     ];
-    for (name, thickness) in [(EXTERIOR, 250), (INTERIOR, 130)] {
+    for (name, thickness) in [(ext_name.as_str(), walls.exterior), (int_name.as_str(), walls.interior)] {
         lines.push(("type", json!({"category": "wall", "name": name, "layers": [{"function": "structure", "material": "Plan Poche", "thickness": thickness}]})));
     }
     let mut types: BTreeMap<&str, BTreeMap<String, i64>> = BTreeMap::new();
@@ -328,7 +331,10 @@ pub fn compile(
         }
     }
     for w in &d.walls {
-        lines.push(("wall", json!({"points": [w.a, w.b], "closed": false, "type": if w.exterior { EXTERIOR } else { INTERIOR }})));
+        lines.push((
+            "wall",
+            json!({"points": [w.a, w.b], "closed": false, "type": if w.exterior { ext_name.as_str() } else { int_name.as_str() }}),
+        ));
     }
     for (i, door) in d.doors.iter().enumerate() {
         let mut params = json!({"at": door.at, "family": door.family, "type": door.ty, "mark": format!("D{}", i + 1)});
@@ -362,7 +368,7 @@ pub fn compile(
         lines.push(("component", json!({"family": c.family, "type": c.ty, "at": c.at, "angle": c.angle})));
     }
     // At the end, so every index before it is as it was without them.
-    lines.extend(wall.script_lines());
+    lines.extend(wall.script_lines(&ext_name, &int_name));
     let mut text = format!("# Generated by the BIMCraft shape graph generator: {}, seed {seed}. One command to a line.\n", fam.name);
     for (id, params) in &lines {
         text.push_str(id);
@@ -561,6 +567,7 @@ fn room_inputs<'a>(fam: &'a Family, rooms: &[Room], extracted: &Value) -> Vec<Ro
 }
 
 /// Builds the plan in a scratch project and reads it back: its graph is what was generated, or why not.
+#[allow(clippy::too_many_arguments)]
 pub fn verify(
     fam: &Family,
     rooms: &[Room],
@@ -569,8 +576,9 @@ pub fn verify(
     seed: u64,
     gridlines: bool,
     wall: &WallLines,
+    walls: WallThickness,
 ) -> Result<Done, Trouble> {
-    let mut drawn = draw(fam, rooms, laid).map_err(Trouble::Plan)?;
+    let mut drawn = draw(fam, rooms, laid, walls).map_err(Trouble::Plan)?;
     let label = names(fam, rooms);
     let read = |script: &Script, drawn: &Drawn| -> Result<(Vec<Value>, Value), Trouble> {
         // The script's `new` has a seed: the scratch project must not leave it to the caller's.
@@ -589,25 +597,25 @@ pub fn verify(
         compare(fam, rooms, laid, drawn, &extracted).map_err(Trouble::Readback)?;
         Ok((replies, extracted))
     };
-    let mut script = compile(fam, rooms, laid, &drawn, seed, &[], gridlines, wall);
+    let mut script = compile(fam, rooms, laid, &drawn, seed, &[], gridlines, wall, walls);
     let (mut replies, mut extracted) = read(&script, &drawn)?;
     // A room whose tag does not fit in it has the tag outside the plan, with a leader: the script says where. What fits is
     // known only once the rooms are measured, so the script runs again with the tags in it.
     let at = tags::plan(fam, rooms, laid, &drawn, &extracted, &room_points(rooms, laid)).map_err(Trouble::Plan)?;
     if at.iter().any(Option::is_some) {
-        script = compile(fam, rooms, laid, &drawn, seed, &at, gridlines, wall);
+        script = compile(fam, rooms, laid, &drawn, seed, &at, gridlines, wall, walls);
         (replies, extracted) = read(&script, &drawn)?;
     }
     // The rooms' windows and contents, from the measured boundaries. They change no wall, door or room, so nothing here can move
     // the layout; if the script with them does not read back the same, the plan is drawn without them and says so.
     let mut contents_check = None;
     if fam.types.iter().any(|t| t.window || !t.contents.is_empty()) {
-        let placed = contents::place(&room_inputs(fam, rooms, &extracted), &drawn.walls, &drawn.doors, &drawn.separators);
+        let placed = contents::place(&room_inputs(fam, rooms, &extracted), &drawn.walls, &drawn.doors, &drawn.separators, walls);
         let (windows, components) = (placed.windows.len(), placed.components.len());
         if windows + components > 0 {
             drawn.windows = placed.windows;
             drawn.components = placed.components;
-            script = compile(fam, rooms, laid, &drawn, seed, &at, gridlines, wall);
+            script = compile(fam, rooms, laid, &drawn, seed, &at, gridlines, wall, walls);
             match read(&script, &drawn) {
                 Ok(done) => {
                     (replies, extracted) = done;
@@ -621,7 +629,7 @@ pub fn verify(
                 Err(Trouble::Readback(why)) => {
                     drawn.windows.clear();
                     drawn.components.clear();
-                    script = compile(fam, rooms, laid, &drawn, seed, &at, gridlines, wall);
+                    script = compile(fam, rooms, laid, &drawn, seed, &at, gridlines, wall, walls);
                     (replies, extracted) = read(&script, &drawn)?;
                     contents_check = Some(Check {
                         id: "SG-004",
@@ -723,7 +731,10 @@ pub fn building_json(
     seed: u64,
     topology_hash: &str,
     edges: usize,
+    walls: WallThickness,
 ) -> Value {
+    let ext_name = walls.exterior_name();
+    let int_name = walls.interior_name();
     let boundary: Vec<[i64; 2]> = outline(&laid.rects).map(|c| c.into_iter().map(|(x, y)| [x, y]).collect()).unwrap_or_default();
     let (width, depth) = (laid.rects.iter().map(|r| r.1 + r.3).max().unwrap_or(0), laid.rects.iter().map(|r| r.2 + r.4).max().unwrap_or(0));
     let by = by_room(&laid.rects);
@@ -743,7 +754,7 @@ pub fn building_json(
         })).collect::<Vec<_>>(),
         "walls": d.walls.iter().enumerate().map(|(i, w)| json!({
             "id": format!("wall_{}", i + 1), "kind": if w.exterior { "exterior" } else { "partition" },
-            "type": if w.exterior { EXTERIOR } else { INTERIOR }, "start": w.a, "end": w.b,
+            "type": if w.exterior { ext_name.as_str() } else { int_name.as_str() }, "start": w.a, "end": w.b,
         })).collect::<Vec<_>>(),
         "openings": d.doors.iter().enumerate().map(|(i, x)| json!({
             "id": format!("door_{}", i + 1), "kind": "door", "at": x.at, "family": x.family, "type": x.ty, "operation": x.op,

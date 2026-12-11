@@ -1,0 +1,771 @@
+#!/usr/bin/env python3
+"""Generic ADLC driver.
+
+This is intentionally dependency-free. It installs an ADLC harness in a git repo,
+tracks a slice queue, and enforces the done-check-first gate. Agent/provider
+execution is configured by `.wins-adlc/config.json` rather than hardcoded.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+
+SKILL_DIR = Path(__file__).resolve().parents[1]
+TEMPLATE_DIR = SKILL_DIR / "templates"
+ROLE_PROMPTS = {
+    "check_author": "check-writer.md",
+    "plan": "planner.md",
+    "build": "builder.md",
+    "review": "reviewer.md",
+}
+ROLE_COMMAND_KEYS = {
+    "check_author": "check_author_command",
+    "plan": "plan_command",
+    "build": "build_command",
+    "review": "review_command",
+}
+ROLE_MODEL_KEYS = {
+    "check_author": "check_model",
+    "plan": "plan_model",
+    "build": "code_model",
+    "review": "review_model",
+}
+DEFAULT_ROLE_MODELS = {
+    "check_author": "gemini-4-neon-high",
+    "plan": "gemini-4-neon-high",
+    "build": "gemini-4-neon-medium",
+    "review": "gemini-4-neon-high",
+}
+SUPPORTED_PROVIDERS = {"claude", "cursor", "codex", "antigravity", "command"}
+DEFAULT_PROVIDER_COMMANDS = {
+    "claude": 'claude -p --model "$ADLC_MODEL" --no-session-persistence < "$ADLC_PROMPT_FILE"',
+    "cursor": 'cursor agent -p --model "$ADLC_MODEL" --output-format text --trust --workspace "$ADLC_ROOT" "$(cat "$ADLC_PROMPT_FILE")"',
+    "codex": "",
+    "antigravity": "",
+    "command": "",
+}
+
+def die(message: str, code: int = 1) -> None:
+    print(f"ERROR: {message}", file=sys.stderr)
+    raise SystemExit(code)
+
+
+def run(cmd: list[str], cwd: Path | None = None, check: bool = False, capture: bool = True) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(cmd, cwd=cwd, text=True, capture_output=capture, check=check)
+
+
+def shell(command: str, cwd: Path, env: dict[str, str] | None = None, log: Path | None = None) -> int:
+    merged = os.environ.copy()
+    if env:
+        merged.update(env)
+    if log:
+        with log.open("a", encoding="utf-8") as f:
+            p = subprocess.run(command, cwd=cwd, shell=True, text=True, stdout=f, stderr=subprocess.STDOUT, env=merged)
+            return p.returncode
+    return subprocess.run(command, cwd=cwd, shell=True, env=merged).returncode
+
+
+def repo_root(start: Path | None = None) -> Path:
+    start = start or Path.cwd()
+    p = run(["git", "rev-parse", "--show-toplevel"], cwd=start)
+    if p.returncode != 0:
+        die("not inside a git repository")
+    return Path(p.stdout.strip())
+
+
+def adlc_dir(root: Path) -> Path:
+    return root / ".wins-adlc"
+
+
+def now_id() -> str:
+    return dt.datetime.now().strftime("%Y%m%dT%H%M%S")
+
+
+def load_config(root: Path) -> dict:
+    path = adlc_dir(root) / "config.json"
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        die(f"{path} is not valid JSON: {e}")
+
+
+def cfg_int(cfg: dict, key: str, default: int) -> int:
+    try:
+        return int(cfg.get(key, default))
+    except (TypeError, ValueError):
+        die(f"config value {key!r} must be an integer")
+
+
+def cfg_bool(cfg: dict, key: str, default: bool) -> bool:
+    value = cfg.get(key, default)
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        if value.lower() in {"true", "1", "yes", "on"}:
+            return True
+        if value.lower() in {"false", "0", "no", "off"}:
+            return False
+    die(f"config value {key!r} must be true or false")
+
+
+def role_worker(cfg: dict, role: str) -> tuple[str, str]:
+    roles = cfg.get("role_workers") or {}
+    role_cfg = roles.get(role) or {}
+    provider_key = "code_provider" if role == "build" else f"{role}_provider"
+    provider = role_cfg.get("provider") or cfg.get(provider_key) or cfg.get("agent_provider") or "cursor"
+    if provider not in SUPPORTED_PROVIDERS:
+        die(f"unsupported ADLC provider {provider!r}; choose one of {', '.join(sorted(SUPPORTED_PROVIDERS))}")
+    model = role_cfg.get("model") or cfg.get(ROLE_MODEL_KEYS[role]) or cfg.get("model") or DEFAULT_ROLE_MODELS[role]
+    return provider, model
+
+
+def provider_command(cfg: dict, provider: str, role: str) -> str:
+    configured = cfg.get("provider_commands") or {}
+    if isinstance(configured.get(provider), str):
+        return configured[provider]
+    if isinstance(configured.get(provider), dict):
+        role_commands = configured[provider]
+        return role_commands.get(role) or role_commands.get("default") or ""
+    commands = DEFAULT_PROVIDER_COMMANDS.copy()
+    for name, command in configured.items():
+        if isinstance(command, str):
+            commands[name] = command
+        elif isinstance(command, dict):
+            commands[name] = command.get(role) or command.get("default") or ""
+    return commands.get(provider, "")
+
+
+def command_for_role(cfg: dict, role: str) -> str:
+    explicit = (cfg.get(ROLE_COMMAND_KEYS[role]) or "").strip()
+    if explicit:
+        return explicit
+    provider, _ = role_worker(cfg, role)
+    return provider_command(cfg, provider, role).strip()
+
+
+def ensure_initialized(root: Path) -> Path:
+    a = adlc_dir(root)
+    if not a.exists():
+        die("ADLC is not initialized in this repo; run `adlc init`")
+    return a
+
+
+@dataclass
+class Slice:
+    id: str
+    spec: str
+    section: str
+    check: str
+    previous: str = ""
+
+
+def read_slices(root: Path) -> list[Slice]:
+    path = adlc_dir(root) / "slices.tsv"
+    out: list[Slice] = []
+    if not path.exists():
+        return out
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        f = line.split("\t")
+        if len(f) < 4:
+            die(f"bad row in {path}: {line!r}")
+        out.append(Slice(f[0], f[1], f[2], f[3], f[4] if len(f) > 4 else ""))
+    return out
+
+
+def write_slice(root: Path, s: Slice) -> None:
+    path = adlc_dir(root) / "slices.tsv"
+    with path.open("a", encoding="utf-8") as f:
+        f.write("\t".join([s.id, s.spec, s.section, s.check, s.previous]) + "\n")
+
+
+def read_state(root: Path) -> dict[str, list[str]]:
+    path = adlc_dir(root) / "state.tsv"
+    state: dict[str, list[str]] = {}
+    if not path.exists():
+        return state
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        f = line.split("\t")
+        if f:
+            state[f[0]] = f
+    return state
+
+
+def mark_state(root: Path, slice_id: str, status: str, detail: str = "") -> None:
+    path = adlc_dir(root) / "state.tsv"
+    with path.open("a", encoding="utf-8") as f:
+        f.write("\t".join([slice_id, status, dt.date.today().isoformat(), detail]) + "\n")
+
+
+def find_slice(root: Path, value: str) -> Slice:
+    slices = read_slices(root)
+    state = read_state(root)
+    if value == "next":
+        for s in slices:
+            if state.get(s.id, ["", ""])[1:2] != ["done"]:
+                return s
+        die("no queued slices left")
+    for s in slices:
+        if s.id == value:
+            return s
+    die(f"unknown slice {value!r}")
+
+
+def append_gitignore(root: Path) -> None:
+    path = root / ".gitignore"
+    existing = path.read_text(encoding="utf-8") if path.exists() else ""
+    lines = [
+        "",
+        "# wins-adlc generated artifacts",
+        ".wins-adlc/runs/",
+        ".wins-adlc/*.log",
+        ".wins-adlc/state.tsv",
+        ".wins-adlc/ledger.tsv",
+        ".wins-adlc/REPORT.md",
+    ]
+    needed = [line for line in lines if line and line not in existing]
+    if not needed:
+        return
+    with path.open("a", encoding="utf-8") as f:
+        if existing and not existing.endswith("\n"):
+            f.write("\n")
+        f.write("\n".join(lines) + "\n")
+
+
+def install_repo_skill(root: Path) -> None:
+    dest = root / ".cursor" / "skills" / "wins-adlc"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    ignore = shutil.ignore_patterns("__pycache__", "*.pyc")
+    shutil.copytree(SKILL_DIR, dest, dirs_exist_ok=True, ignore=ignore)
+
+
+def cmd_init(args: argparse.Namespace) -> None:
+    root = repo_root()
+    a = adlc_dir(root)
+    a.mkdir(parents=True, exist_ok=True)
+    (a / "runs").mkdir(exist_ok=True)
+    for name in ["config.json", "slices.tsv", "REPORT.md"]:
+        dest = a / name
+        if not dest.exists():
+            shutil.copyfile(TEMPLATE_DIR / name, dest)
+    for name in ["state.tsv", "ledger.tsv"]:
+        (a / name).touch(exist_ok=True)
+    append_gitignore(root)
+    if not args.no_skill:
+        install_repo_skill(root)
+    print(f"initialized ADLC in {root}")
+    print(f"config: {a / 'config.json'}")
+    if not args.no_skill:
+        print("installed repo-local skill: .cursor/skills/wins-adlc")
+
+
+def cmd_doctor(_: argparse.Namespace) -> None:
+    root = repo_root()
+    a = adlc_dir(root)
+    print(f"repo: {root}")
+    checks = []
+    checks.append(("git repo", True))
+    checks.append(("adlc initialized", a.exists()))
+    checks.append(("config.json", (a / "config.json").exists()))
+    checks.append(("slices.tsv", (a / "slices.tsv").exists()))
+    checks.append(("gh available", shutil.which("gh") is not None))
+    checks.append(("claude available", shutil.which("claude") is not None))
+    status = run(["git", "status", "--porcelain"], cwd=root)
+    checks.append(("working tree clean", status.stdout.strip() == ""))
+    for name, ok in checks:
+        print(f"{'OK' if ok else 'WARN'}  {name}")
+    cfg = load_config(root)
+    if cfg:
+        print(f"base_branch: {cfg.get('base_branch', 'main')}")
+        print(f"branch_prefix: {cfg.get('branch_prefix', 'adlc/')}")
+        for role in ["check_author", "plan", "build", "review"]:
+            provider, model = role_worker(cfg, role)
+            command = command_for_role(cfg, role) or "(not configured)"
+            print(f"{role}: provider={provider} model={model} command={command}")
+        print(f"attempts: {cfg.get('attempts', 3)}")
+        print(f"ship: {cfg.get('ship', True)}")
+
+
+def cmd_status(_: argparse.Namespace) -> None:
+    root = repo_root()
+    ensure_initialized(root)
+    slices = read_slices(root)
+    state = read_state(root)
+    done = [s for s in slices if state.get(s.id, ["", ""])[1:2] == ["done"]]
+    print(f"{len(done)}/{len(slices)} done")
+    for s in slices:
+        row = state.get(s.id)
+        status = row[1] if row and len(row) > 1 else "queued"
+        print(f"{status:10} {s.id:24} {s.section}")
+    runs = sorted((adlc_dir(root) / "runs").glob("*"))
+    if runs:
+        print(f"latest_run: {runs[-1]}")
+
+
+def cmd_queue_list(_: argparse.Namespace) -> None:
+    root = repo_root()
+    ensure_initialized(root)
+    for s in read_slices(root):
+        print("\t".join([s.id, s.spec, s.section, s.check, s.previous]))
+
+
+def cmd_queue_add(args: argparse.Namespace) -> None:
+    root = repo_root()
+    ensure_initialized(root)
+    existing = {s.id for s in read_slices(root)}
+    if args.id in existing:
+        die(f"slice {args.id!r} already exists")
+    write_slice(root, Slice(args.id, args.spec, args.section, args.check, args.previous_check or ""))
+    print(f"queued {args.id}")
+
+
+def protected_files(root: Path, cfg: dict) -> list[Path]:
+    paths = cfg.get("protect_paths") or ["done", "specs"]
+    files: list[Path] = []
+    for rel in paths:
+        p = root / rel
+        if p.is_file():
+            files.append(p)
+        elif p.is_dir():
+            for child in p.rglob("*"):
+                if child.is_file() and "/runs/" not in child.as_posix() and "/.venv/" not in child.as_posix():
+                    files.append(child)
+    return sorted(files)
+
+
+def fingerprint(root: Path, cfg: dict, out: Path | None = None) -> str:
+    rows: list[str] = []
+    for path in protected_files(root, cfg):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        rows.append(f"{digest}  {path.relative_to(root)}")
+    text = "\n".join(rows) + "\n"
+    if out:
+        out.write_text(text, encoding="utf-8")
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def run_check(root: Path, check: str, log: Path) -> int:
+    path = root / check
+    if not path.exists():
+        die(f"done check does not exist: {check}")
+    if not os.access(path, os.X_OK):
+        die(f"done check is not executable: {check}")
+    return shell(f'"{path}" "{root}"', cwd=root, log=log)
+
+
+def run_folder(root: Path, slice_id: str) -> Path:
+    path = adlc_dir(root) / "runs" / f"{now_id()}-{slice_id}"
+    path.mkdir(parents=True, exist_ok=False)
+    return path
+
+
+def write_run_prompts(root: Path, s: Slice, run_dir: Path) -> None:
+    prompts = SKILL_DIR / "prompts"
+    for name in ["check-writer.md", "planner.md", "builder.md", "reviewer.md"]:
+        shutil.copyfile(prompts / name, run_dir / name)
+    context = {
+        "slice": s.__dict__,
+        "repo": str(root),
+        "created_at": dt.datetime.now().isoformat(timespec="seconds"),
+    }
+    (run_dir / "context.json").write_text(json.dumps(context, indent=2) + "\n", encoding="utf-8")
+
+
+def stop(run_dir: Path, message: str, code: int = 1) -> None:
+    (run_dir / "STOPPED").write_text(message + "\n", encoding="utf-8")
+    print(message)
+    raise SystemExit(code)
+
+
+def append_report(root: Path, text: str) -> None:
+    with (adlc_dir(root) / "REPORT.md").open("a", encoding="utf-8") as f:
+        f.write(text.rstrip() + "\n")
+
+
+def command_env(
+    root: Path,
+    cfg: dict,
+    s: Slice,
+    run_dir: Path,
+    attempt: int = 0,
+    role: str = "build",
+    extra: dict[str, str] | None = None,
+) -> dict[str, str]:
+    branch = f"{cfg.get('branch_prefix', 'adlc/')}{s.id}"
+    provider, model = role_worker(cfg, role)
+    prompt_file = run_dir / ROLE_PROMPTS[role]
+    env = {
+        "ADLC_ROOT": str(root),
+        "ADLC_DIR": str(adlc_dir(root)),
+        "ADLC_RUN_DIR": str(run_dir),
+        "ADLC_SLICE_ID": s.id,
+        "ADLC_SPEC": s.spec,
+        "ADLC_SECTION": s.section,
+        "ADLC_CHECK": s.check,
+        "ADLC_PREVIOUS_CHECK": s.previous,
+        "ADLC_ATTEMPT": str(attempt),
+        "ADLC_BRANCH": branch,
+        "ADLC_BASE_BRANCH": cfg.get("base_branch", "main"),
+        "ADLC_ROLE": role,
+        "ADLC_PROVIDER": provider,
+        "ADLC_MODEL": model,
+        "ADLC_PROMPT_FILE": str(prompt_file),
+        "ADLC_CONTEXT_FILE": str(run_dir / "context.json"),
+        "ADLC_CHECK_WRITER_PROMPT": str(run_dir / "check-writer.md"),
+        "ADLC_PLANNER_PROMPT": str(run_dir / "planner.md"),
+        "ADLC_BUILDER_PROMPT": str(run_dir / "builder.md"),
+        "ADLC_REVIEWER_PROMPT": str(run_dir / "reviewer.md"),
+        "ADLC_FEEDBACK_FILE": str(run_dir / "feedback.txt"),
+    }
+    if extra:
+        env.update(extra)
+    return env
+
+
+def run_provider(command: str, root: Path, log: Path, env: dict[str, str]) -> int:
+    if not command.strip():
+        return 0
+    return shell(command, cwd=root, env=env, log=log)
+
+
+def run_role(role: str, root: Path, cfg: dict, s: Slice, run_dir: Path, attempt: int, log: Path, extra: dict[str, str] | None = None) -> int:
+    command = command_for_role(cfg, role)
+    if not command:
+        provider, _ = role_worker(cfg, role)
+        die(f"no command configured for ADLC role {role!r} with provider {provider!r}")
+    return run_provider(command, root, log, command_env(root, cfg, s, run_dir, attempt, role, extra))
+
+
+def check_executable(root: Path, check: str) -> bool:
+    path = root / check
+    return path.exists() and os.access(path, os.X_OK)
+
+
+def ensure_clean_tree(root: Path, run_dir: Path) -> None:
+    status = run(["git", "status", "--porcelain", "--", ".", ":(exclude).wins-adlc"], cwd=root)
+    if status.stdout.strip():
+        stop(run_dir, "STOPPED: working tree has uncommitted changes")
+
+
+def update_base(root: Path, cfg: dict, run_dir: Path) -> str:
+    base = cfg.get("base_branch", "main")
+    remote = cfg.get("remote", "origin")
+    if run(["git", "fetch", "-q", remote], cwd=root).returncode != 0:
+        stop(run_dir, f"STOPPED: could not fetch {remote}")
+    if run(["git", "switch", "-q", base], cwd=root).returncode != 0:
+        stop(run_dir, f"STOPPED: could not switch to {base}")
+    if run(["git", "pull", "-q", "--ff-only", remote, base], cwd=root).returncode != 0:
+        stop(run_dir, f"STOPPED: could not update {base}")
+    sha = run(["git", "rev-parse", base], cwd=root, check=True)
+    return sha.stdout.strip()
+
+
+def ensure_branch(root: Path, cfg: dict, s: Slice, base: str, run_dir: Path) -> str:
+    branch = f"{cfg.get('branch_prefix', 'adlc/')}{s.id}"
+    switched = run(["git", "switch", "-q", branch], cwd=root)
+    if switched.returncode != 0:
+        created = run(["git", "switch", "-q", "-c", branch, base], cwd=root)
+        if created.returncode != 0:
+            stop(run_dir, f"STOPPED: could not create or switch to {branch}")
+    return branch
+
+
+def current_branch(root: Path) -> str:
+    p = run(["git", "branch", "--show-current"], cwd=root, check=True)
+    return p.stdout.strip()
+
+
+def commit_if_needed(root: Path, s: Slice, attempt: int) -> None:
+    run(["git", "add", "-A", "--", ".", ":(exclude).wins-adlc"], cwd=root)
+    staged = run(["git", "diff", "--cached", "--quiet"], cwd=root)
+    if staged.returncode != 0:
+        run(["git", "commit", "-qm", f"ADLC {s.id} attempt {attempt}"], cwd=root, check=True)
+
+
+def ensure_done_check(root: Path, cfg: dict, s: Slice, run_dir: Path) -> None:
+    if check_executable(root, s.check):
+        return
+    if not command_for_role(cfg, "check_author"):
+        stop(run_dir, "STOPPED: done check is missing and no check_author worker is configured")
+    attempts = cfg_int(cfg, "check_author_attempts", 2)
+    for attempt in range(1, attempts + 1):
+        code = run_role("check_author", root, cfg, s, run_dir, attempt, run_dir / f"check-author-{attempt}.log")
+        if code != 0:
+            (run_dir / "feedback.txt").write_text(f"check_author_command exited {code}\n", encoding="utf-8")
+            continue
+        path = root / s.check
+        if path.exists():
+            path.chmod(path.stat().st_mode | 0o111)
+        if check_executable(root, s.check) and run_check(root, s.check, run_dir / f"check-author-proof-{attempt}.log") != 0:
+            return
+        if check_executable(root, s.check):
+            aside = root / f"{s.check}.passed-{now_id()}"
+            shutil.move(str(root / s.check), str(aside))
+            (run_dir / "feedback.txt").write_text(
+                f"The check passed before build, so it proved nothing. It was moved to {aside}.\n",
+                encoding="utf-8",
+            )
+        else:
+            (run_dir / "feedback.txt").write_text("The done check is still missing or not executable.\n", encoding="utf-8")
+    stop(run_dir, "STOPPED: no done check that fails on the base branch")
+
+
+def review_passed(path: Path) -> bool:
+    if not path.exists():
+        return False
+    return "VERDICT: PASS" in path.read_text(encoding="utf-8", errors="replace")
+
+
+def make_pr(root: Path, cfg: dict, s: Slice, branch: str, run_dir: Path) -> str:
+    command = (cfg.get("pr_create_command") or "").strip()
+    base = cfg.get("pr_base") or cfg.get("base_branch", "main")
+    repo_args = ["--repo", cfg["pr_repo"]] if cfg.get("pr_repo") else []
+    title = f"ADLC: {s.id}"
+    body = (
+        f"Slice `{s.id}` built by wins-adlc.\n\n"
+        f"- Spec: `{s.spec}`\n"
+        f"- Section: `{s.section}`\n"
+        f"- Done check: `{s.check}`\n"
+        f"- Evidence: `{run_dir}`\n"
+    )
+    if command:
+        code = run_provider(command, root, run_dir / "pr-create.log", command_env(root, cfg, s, run_dir, extra={"ADLC_PR_TITLE": title, "ADLC_PR_BODY": body}))
+        if code != 0:
+            stop(run_dir, f"STOPPED: pr_create_command exited {code}")
+        out = run_dir / "pr-url.txt"
+        return out.read_text(encoding="utf-8").strip() if out.exists() else "(created by pr_create_command)"
+    p = run(["gh", "pr", "create", *repo_args, "--base", base, "--head", branch, "--title", title, "--body", body], cwd=root)
+    if p.returncode != 0:
+        (run_dir / "pr-create.log").write_text((p.stdout or "") + (p.stderr or ""), encoding="utf-8")
+        stop(run_dir, "STOPPED: gh pr create failed")
+    return (p.stdout or p.stderr).strip().splitlines()[-1]
+
+
+def merge_pr(root: Path, cfg: dict, s: Slice, pr: str, run_dir: Path) -> None:
+    command = (cfg.get("pr_merge_command") or "").strip()
+    if command:
+        code = run_provider(command, root, run_dir / "pr-merge.log", command_env(root, cfg, s, run_dir, extra={"ADLC_PR": pr}))
+        if code != 0:
+            stop(run_dir, f"STOPPED: pr_merge_command exited {code}")
+        return
+    repo_args = ["--repo", cfg["pr_repo"]] if cfg.get("pr_repo") else []
+    p = run(["gh", "pr", "merge", pr, *repo_args, "--merge"], cwd=root)
+    if p.returncode != 0:
+        (run_dir / "pr-merge.log").write_text((p.stdout or "") + (p.stderr or ""), encoding="utf-8")
+        stop(run_dir, f"STOPPED: could not merge {pr}")
+
+
+def ship(root: Path, cfg: dict, s: Slice, branch: str, run_dir: Path) -> str:
+    remote = cfg.get("remote", "origin")
+    if run(["git", "push", "-q", "-u", remote, branch], cwd=root).returncode != 0:
+        stop(run_dir, "STOPPED: push failed")
+    pr = make_pr(root, cfg, s, branch, run_dir)
+    merge_pr(root, cfg, s, pr, run_dir)
+    base = cfg.get("base_branch", "main")
+    if run(["git", "switch", "-q", base], cwd=root).returncode != 0:
+        stop(run_dir, f"STOPPED: could not switch to {base} after merge")
+    if run(["git", "pull", "-q", "--ff-only", remote, base], cwd=root).returncode != 0:
+        stop(run_dir, f"STOPPED: could not pull {base} after merge")
+    return pr
+
+
+def cmd_verify(args: argparse.Namespace) -> None:
+    root = repo_root()
+    ensure_initialized(root)
+    s = find_slice(root, args.slice)
+    rd = run_folder(root, s.id)
+    code = run_check(root, s.check, rd / "verify.log")
+    print(f"{'PASS' if code == 0 else 'FAIL'} {s.id} check={s.check} log={rd / 'verify.log'}")
+    raise SystemExit(code)
+
+
+def cmd_run(args: argparse.Namespace) -> None:
+    root = repo_root()
+    ensure_initialized(root)
+    cfg = load_config(root)
+    s = find_slice(root, args.slice)
+    rd = run_folder(root, s.id)
+    write_run_prompts(root, s, rd)
+    print(f"run: {rd}")
+    append_report(root, f"\n## {s.id} ({dt.datetime.now():%Y-%m-%d %H:%M})\n")
+
+    ensure_clean_tree(root, rd)
+    base = cfg.get("base_branch", "main")
+    base_sha = update_base(root, cfg, rd)
+    ensure_done_check(root, cfg, s, rd)
+
+    first = run_check(root, s.check, rd / "check-before.log")
+    if first == 0:
+        mark_state(root, s.id, "done", "already passed on base")
+        append_report(root, f"- DONE: `{s.check}` already passes on `{base}`.")
+        print(f"DONE {s.id}: check already passes on {base}")
+        return
+    print("fail-first gate: OK (done check fails before build)")
+
+    branch = ensure_branch(root, cfg, s, base, rd)
+    guard_before = fingerprint(root, cfg, rd / "guard-before.txt")
+
+    if not command_for_role(cfg, "plan"):
+        print(f"planner prompt: {rd / 'planner.md'}")
+        stop(rd, "STOPPED: no plan worker configured", 2)
+    code = run_role("plan", root, cfg, s, rd, 0, rd / "plan.log")
+    if code != 0:
+        stop(rd, f"STOPPED: plan worker exited {code}", code)
+
+    if not command_for_role(cfg, "build"):
+        print(f"builder prompt: {rd / 'builder.md'}")
+        stop(rd, "STOPPED: no build worker configured", 2)
+
+    if not command_for_role(cfg, "review"):
+        print(f"reviewer prompt: {rd / 'reviewer.md'}")
+        stop(rd, "STOPPED: no review worker configured; reviewer verdict gate cannot run", 2)
+
+    attempts = cfg_int(cfg, "attempts", 3)
+    passed = False
+    for attempt in range(1, attempts + 1):
+        code = run_role("build", root, cfg, s, rd, attempt, rd / f"build-{attempt}.log")
+        if code != 0:
+            (rd / "feedback.txt").write_text(f"build worker exited {code}; see build-{attempt}.log\n", encoding="utf-8")
+            continue
+
+        guard_after = fingerprint(root, cfg, rd / f"guard-after-{attempt}.txt")
+        if guard_after != guard_before:
+            stop(rd, "STOPPED: protected spec/check files changed during build")
+        if current_branch(root) != branch or run(["git", "rev-parse", base], cwd=root, check=True).stdout.strip() != base_sha:
+            stop(rd, f"STOPPED: build changed branch or moved {base}")
+
+        commit_if_needed(root, s, attempt)
+
+        check_code = run_check(root, s.check, rd / f"check-{attempt}.log")
+        if check_code != 0:
+            (rd / "feedback.txt").write_text(f"done check still fails; see check-{attempt}.log\n", encoding="utf-8")
+            continue
+
+        diff = run(["git", "diff", f"{base}...HEAD"], cwd=root)
+        (rd / f"diff-{attempt}.patch").write_text(diff.stdout, encoding="utf-8")
+        code = run_role("review", root, cfg, s, rd, attempt, rd / f"review-{attempt}.log", {"ADLC_DIFF_FILE": str(rd / f"diff-{attempt}.patch")})
+        if code != 0:
+            (rd / "feedback.txt").write_text(f"review worker exited {code}; see review-{attempt}.log\n", encoding="utf-8")
+            continue
+        if review_passed(rd / f"review-{attempt}.log"):
+            passed = True
+            break
+        (rd / "feedback.txt").write_text(f"reviewer blocked the merge; see review-{attempt}.log\n", encoding="utf-8")
+
+    if not passed:
+        stop(rd, f"STOPPED after {attempts} attempts. Branch {branch} kept, not pushed.")
+
+    if cfg_bool(cfg, "ship", True):
+        pr = ship(root, cfg, s, branch, rd)
+        main_code = run_check(root, s.check, rd / "check-main.log")
+        if main_code != 0:
+            append_report(root, f"- MERGED {pr}, but `{s.check}` fails on `{base}`. Evidence: `{rd / 'check-main.log'}`.")
+            stop(rd, f"MERGED {pr}, but the done check fails on {base}")
+        mark_state(root, s.id, "done", pr)
+        append_report(root, f"- DONE: merged {pr}. `{s.check}` passes on `{base}`. Evidence: `{rd}`.")
+        print(f"DONE {s.id}: merged {pr}")
+    else:
+        mark_state(root, s.id, "done", str(rd))
+        append_report(root, f"- DONE: `{s.check}` passed and review said PASS. Ship disabled. Evidence: `{rd}`.")
+        print(f"DONE {s.id}: ship disabled")
+
+
+def cmd_resume(args: argparse.Namespace) -> None:
+    root = repo_root()
+    ensure_initialized(root)
+    path = adlc_dir(root) / "runs" / args.run_id
+    if not path.exists():
+        die(f"no such run: {path}")
+    print(f"resume is provider-specific for now. Run folder: {path}")
+    stopped = path / "STOPPED"
+    if stopped.exists():
+        print(stopped.read_text(encoding="utf-8").strip())
+
+
+def cmd_stop(args: argparse.Namespace) -> None:
+    root = repo_root()
+    ensure_initialized(root)
+    path = adlc_dir(root) / "runs" / args.run_id
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "STOP").write_text(f"stop requested at {dt.datetime.now().isoformat(timespec='seconds')}\n", encoding="utf-8")
+    print(f"wrote {path / 'STOP'}")
+
+
+def cmd_artifacts(args: argparse.Namespace) -> None:
+    root = repo_root()
+    ensure_initialized(root)
+    runs = adlc_dir(root) / "runs"
+    path = runs / args.run_id if args.run_id else sorted(runs.glob("*"))[-1] if any(runs.glob("*")) else None
+    if not path or not path.exists():
+        die("no run artifacts found")
+    print(path)
+    for child in sorted(path.iterdir()):
+        print(f"  {child.name}")
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="adlc")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    init = sub.add_parser("init")
+    init.add_argument("--no-skill", action="store_true")
+    init.set_defaults(func=cmd_init)
+
+    sub.add_parser("doctor").set_defaults(func=cmd_doctor)
+    sub.add_parser("status").set_defaults(func=cmd_status)
+
+    q = sub.add_parser("queue")
+    qsub = q.add_subparsers(dest="queue_cmd", required=True)
+    qsub.add_parser("list").set_defaults(func=cmd_queue_list)
+    add = qsub.add_parser("add")
+    add.add_argument("id")
+    add.add_argument("spec")
+    add.add_argument("section")
+    add.add_argument("check")
+    add.add_argument("previous_check", nargs="?")
+    add.set_defaults(func=cmd_queue_add)
+
+    verify = sub.add_parser("verify")
+    verify.add_argument("slice")
+    verify.set_defaults(func=cmd_verify)
+
+    runp = sub.add_parser("run")
+    runp.add_argument("slice", nargs="?", default="next")
+    runp.set_defaults(func=cmd_run)
+
+    resume = sub.add_parser("resume")
+    resume.add_argument("run_id")
+    resume.set_defaults(func=cmd_resume)
+
+    stop = sub.add_parser("stop")
+    stop.add_argument("run_id")
+    stop.set_defaults(func=cmd_stop)
+
+    artifacts = sub.add_parser("artifacts")
+    artifacts.add_argument("run_id", nargs="?")
+    artifacts.set_defaults(func=cmd_artifacts)
+    return p
+
+
+def main() -> None:
+    args = parser().parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

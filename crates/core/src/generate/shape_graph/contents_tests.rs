@@ -69,7 +69,7 @@ fn windows_come_one_to_each_three_to_five_metres_and_keep_clear() {
     for (w, h) in [(4000, 3000), (6000, 5000), (9000, 4000), (3200, 3200)] {
         let (poly, walls) = boxed(w, h);
         let doors = vec![door([w / 2, -125], 900)];
-        let p = place(&[room(&poly, true, &[])], &walls, &doors, &[]);
+        let p = place(&[room(&poly, true, &[])], &walls, &doors, &[], WallThickness::DEFAULT);
         let total = (2 * (w + h)) as f64;
         let (lo, hi) = ((total / 5000.0).floor() as usize, (total / 3000.0).ceil() as usize);
         assert!((lo..=hi).contains(&p.windows.len()), "{w}x{h}: {} windows, want {lo}..{hi}", p.windows.len());
@@ -89,16 +89,16 @@ fn windows_come_one_to_each_three_to_five_metres_and_keep_clear() {
 #[test]
 fn a_room_without_window_true_and_a_face_too_short_get_none() {
     let (poly, walls) = boxed(6000, 4000);
-    assert!(place(&[room(&poly, false, &[])], &walls, &[], &[]).windows.is_empty());
+    assert!(place(&[room(&poly, false, &[])], &walls, &[], &[], WallThickness::DEFAULT).windows.is_empty());
     // A face of 1100 mm cannot hold the narrowest window and its two clearances.
     let (poly, walls) = boxed(1100, 1100);
-    assert!(place(&[room(&poly, true, &[])], &walls, &[], &[]).windows.is_empty());
+    assert!(place(&[room(&poly, true, &[])], &walls, &[], &[], WallThickness::DEFAULT).windows.is_empty());
     // A room whose walls are all interior has no window.
     let (poly, mut walls) = boxed(6000, 4000);
     for w in &mut walls {
         w.exterior = false;
     }
-    assert!(place(&[room(&poly, true, &[])], &walls, &[], &[]).windows.is_empty());
+    assert!(place(&[room(&poly, true, &[])], &walls, &[], &[], WallThickness::DEFAULT).windows.is_empty());
 }
 
 #[test]
@@ -109,7 +109,7 @@ fn each_against_puts_the_box_where_it_says() {
         content("WC", &["400 x 650"], (1, 1), Against::Corner),
         content("Table", &["1200 x 800"], (1, 1), Against::Centre),
     ];
-    let p = place(&[room(&poly, false, &list)], &walls, &[], &[]);
+    let p = place(&[room(&poly, false, &list)], &walls, &[], &[], WallThickness::DEFAULT);
     assert_eq!(p.components.len(), 3, "{:?}", p.left_out);
     let sides_on_wall = |b: &[P; 4]| {
         let (x0, y0, x1, y1) = bounds(b);
@@ -132,7 +132,7 @@ fn each_against_puts_the_box_where_it_says() {
 fn a_bed_has_its_back_on_the_wall() {
     let (poly, walls) = boxed(4000, 4000);
     let list = [content("Bed", &["1600 x 2000"], (1, 1), Against::Wall)];
-    let p = place(&[room(&poly, false, &list)], &walls, &[], &[]);
+    let p = place(&[room(&poly, false, &list)], &walls, &[], &[], WallThickness::DEFAULT);
     let c = &p.components[0];
     // The back is at local y 0; turned by the angle, the box's side at the back is the one nearest the wall.
     let (s, k) = (c.angle.to_radians().sin().round(), c.angle.to_radians().cos().round());
@@ -160,7 +160,7 @@ fn doors_swings_and_openings_keep_their_clear_space() {
         content("Sofa", &["2000 x 900"], (1, 1), Against::Wall),
         content("Table", &["1200 x 800"], (1, 1), Against::Centre),
     ];
-    let p = place(&[room(&poly, false, &list)], &walls, &doors, &seps);
+    let p = place(&[room(&poly, false, &list)], &walls, &doors, &seps, WallThickness::DEFAULT);
     assert!(!p.components.is_empty());
     let zones: Vec<[P; 4]> = vec![
         rect([2500.0, -125.0], [1.0, 0.0], 450.0, 125.0 + 900.0),
@@ -182,7 +182,7 @@ fn components_overlap_nothing_and_a_room_too_small_leaves_them_out() {
         content("Bed", &["1600 x 2000"], (2, 2), Against::Wall),
         content("Sofa", &["2000 x 900"], (2, 2), Against::Wall),
     ];
-    let p = place(&[room(&poly, false, &list)], &walls, &[], &[]);
+    let p = place(&[room(&poly, false, &list)], &walls, &[], &[], WallThickness::DEFAULT);
     assert!(p.components.len() >= 4, "{:?}", p.components);
     for (i, a) in p.components.iter().enumerate() {
         for b in &p.components[i + 1..] {
@@ -191,7 +191,7 @@ fn components_overlap_nothing_and_a_room_too_small_leaves_them_out() {
     }
     let (small, walls) = boxed(1500, 1500);
     let list = [content("Bed", &["1600 x 2000"], (1, 1), Against::Wall)];
-    let p = place(&[room(&small, false, &list)], &walls, &[], &[]);
+    let p = place(&[room(&small, false, &list)], &walls, &[], &[], WallThickness::DEFAULT);
     assert!(p.components.is_empty());
     assert_eq!(p.left_out, vec![LeftOut { room: 0, family: "Bed".into() }]);
 }
@@ -202,7 +202,26 @@ fn placement_is_the_same_each_time() {
     let list =
         [content("Sofa", &["2000 x 900", "1600 x 900"], (1, 1), Against::Wall), content("Table", &["1200 x 800"], (0, 1), Against::Centre)];
     let doors = vec![door([1800, -125], 900)];
-    let a = place(&[room(&poly, true, &list)], &walls, &doors, &[]);
-    let b = place(&[room(&poly, true, &list)], &walls, &doors, &[]);
+    let a = place(&[room(&poly, true, &list)], &walls, &doors, &[], WallThickness::DEFAULT);
+    let b = place(&[room(&poly, true, &list)], &walls, &doors, &[], WallThickness::DEFAULT);
     assert_eq!((a.windows, a.components), (b.windows, b.components));
+}
+
+#[test]
+fn windows_adapt_to_varied_exterior_wall_thicknesses() {
+    for wt in [WallThickness { exterior: 200, interior: 100 }, WallThickness { exterior: 340, interior: 160 }] {
+        let half = wt.exterior / 2;
+        let (w, h) = (5000i64, 4000i64);
+        let poly = vec![[0.0, 0.0], [w as f64, 0.0], [w as f64, h as f64], [0.0, h as f64]];
+        let (x0, y0, x1, y1) = (-half, -half, w + half, h + half);
+        let wall = |a, b| WallAt { exterior: true, a, b };
+        let walls = vec![wall([x0, y0], [x1, y0]), wall([x1, y0], [x1, y1]), wall([x1, y1], [x0, y1]), wall([x0, y1], [x0, y0])];
+        let p = place(&[room(&poly, true, &[])], &walls, &[], &[], wt);
+        assert!(!p.windows.is_empty(), "windows placed for {wt:?}");
+        for win in &p.windows {
+            let on_y = win.at[1] == y0 || win.at[1] == y1;
+            let on_x = win.at[0] == x0 || win.at[0] == x1;
+            assert!(on_x || on_y, "window {:?} lies on exterior wall centreline for {wt:?}", win.at);
+        }
+    }
 }

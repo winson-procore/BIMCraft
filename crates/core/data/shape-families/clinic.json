@@ -34,8 +34,8 @@
         1
       ],
       "area_m2": [
-        8.0,
-        36.0
+        7.0,
+        60.0
       ],
       "max_side_ratio": 2.5,
       "min_side_mm": 2400,
@@ -75,7 +75,7 @@
       ],
       "area_m2": [
         8.0,
-        90.0
+        140.0
       ],
       "max_side_ratio": null,
       "min_side_mm": 1500,
@@ -114,7 +114,7 @@
       ],
       "area_m2": [
         10.0,
-        40.0
+        75.0
       ],
       "max_side_ratio": 2.5,
       "min_side_mm": 3000,
@@ -155,8 +155,8 @@
         12
       ],
       "area_m2": [
-        7.5,
-        14.0
+        6.5,
+        24.0
       ],
       "max_side_ratio": 1.8,
       "min_side_mm": 2400,
@@ -197,7 +197,7 @@
       ],
       "area_m2": [
         2.5,
-        8.0
+        14.0
       ],
       "max_side_ratio": 2.5,
       "min_side_mm": 1500,
@@ -237,7 +237,7 @@
       ],
       "area_m2": [
         7.0,
-        22.0
+        40.0
       ],
       "max_side_ratio": 2.2,
       "min_side_mm": 2400,
@@ -278,7 +278,7 @@
       ],
       "area_m2": [
         5.0,
-        16.0
+        28.0
       ],
       "max_side_ratio": 2.5,
       "min_side_mm": 2000,
@@ -317,7 +317,7 @@
       ],
       "area_m2": [
         2.5,
-        10.0
+        18.0
       ],
       "max_side_ratio": 3.0,
       "min_side_mm": 1500,

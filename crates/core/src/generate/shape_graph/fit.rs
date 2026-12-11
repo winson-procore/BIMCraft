@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use super::super::Rng;
 use super::family::Ty;
+use super::wall_thickness::WallThickness;
 
 /// One attempt could not be finished; the caller starts the next.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,12 +14,6 @@ pub struct Fail(pub &'static str);
 pub type R<T> = Result<T, Fail>;
 
 pub const GRID: i64 = 50;
-pub const TE: i64 = 250;
-pub const TI: i64 = 130;
-/// The most a cell loses across one direction in the usual case: half an exterior wall and half an interior one.
-pub const LOSS_MAX: i64 = TE / 2 + TI / 2;
-/// The least: an interior wall on both sides, half of each.
-pub const LOSS_MIN: i64 = TI;
 
 pub fn up(x: f64) -> i64 {
     ((x / GRID as f64 - 1e-9).ceil() as i64) * GRID
@@ -128,12 +123,13 @@ pub struct Fitter<'a> {
     pub room_ty: &'a [usize],
     /// Each room's wanted net area, m2.
     pub target: &'a [f64],
+    pub walls: WallThickness,
     cache: RefCell<Cache>,
 }
 
 impl<'a> Fitter<'a> {
-    pub fn new(types: &'a [Ty], room_ty: &'a [usize], target: &'a [f64]) -> Fitter<'a> {
-        Fitter { types, room_ty, target, cache: RefCell::new(BTreeMap::new()) }
+    pub fn new(types: &'a [Ty], room_ty: &'a [usize], target: &'a [f64], walls: WallThickness) -> Fitter<'a> {
+        Fitter { types, room_ty, target, walls, cache: RefCell::new(BTreeMap::new()) }
     }
 
     fn spec(&self, room: usize) -> &Ty {
@@ -143,14 +139,15 @@ impl<'a> Fitter<'a> {
     /// A room whose cell has one side `x`: the lengths the cell's other side may have. Which walls are outside walls is not
     /// known yet, so this is cautious: the smallest area and the shortest side are held with the larger loss, the largest area
     /// with the smaller.
-    pub fn other(spec: &Ty, x: i64) -> Option<Range> {
-        let (small, big) = ((x - LOSS_MAX) as f64, (x - LOSS_MIN) as f64);
+    pub fn other(&self, spec: &Ty, x: i64) -> Option<Range> {
+        let (loss_max, loss_min) = (self.walls.loss_max(), self.walls.loss_min());
+        let (small, big) = ((x - loss_max) as f64, (x - loss_min) as f64);
         if small < spec.min_side as f64 {
             return None;
         }
         let r = spec.ratio.unwrap_or(99.0);
-        let lo = (spec.min_side as f64 + LOSS_MAX as f64).max(spec.area.0 * 1e6 / small + LOSS_MAX as f64).max(big / r + LOSS_MIN as f64);
-        let hi = (spec.area.1 * 1e6 / big + LOSS_MIN as f64).min(small * r + LOSS_MAX as f64);
+        let lo = (spec.min_side as f64 + loss_max as f64).max(spec.area.0 * 1e6 / small + loss_max as f64).max(big / r + loss_min as f64);
+        let hi = (spec.area.1 * 1e6 / big + loss_min as f64).min(small * r + loss_max as f64);
         let (lo, hi) = (up(lo), dn(hi));
         (lo <= hi).then_some((lo, hi))
     }
@@ -165,7 +162,7 @@ impl<'a> Fitter<'a> {
     pub fn fit(&self, cl: &Cl, f: i64, d: i64, lat: (bool, bool), cover: Option<Range>, pref: usize) -> Option<Vec<Local>> {
         let spec = self.spec(cl.head);
         if cl.kids.is_empty() {
-            return Self::other(spec, f).filter(|iv| iv.0 <= d && d <= iv.1).map(|_| vec![(cl.head, 0, 0, f, d)]);
+            return self.other(spec, f).filter(|iv| iv.0 <= d && d <= iv.1).map(|_| vec![(cl.head, 0, 0, f, d)]);
         }
         let all = [0usize, 1, 2];
         let g: Vec<f64> = cl.kids.iter().map(|k| self.gross(k)).collect();
@@ -220,7 +217,7 @@ impl<'a> Fitter<'a> {
                 if !k.kids.is_empty() {
                     continue;
                 }
-                match Self::other(self.spec(k.head), *li) {
+                match self.other(self.spec(k.head), *li) {
                     Some(iv) => {
                         lo = lo.max(iv.0);
                         hi = hi.min(iv.1);
@@ -228,7 +225,7 @@ impl<'a> Fitter<'a> {
                     None => (lo, hi) = (1, 0),
                 }
             }
-            let Some(ivh) = Self::other(spec, length) else { continue };
+            let Some(ivh) = self.other(spec, length) else { continue };
             lo = lo.max(across - ivh.1);
             hi = hi.min(across - ivh.0);
             if lo > hi {
@@ -286,7 +283,7 @@ impl<'a> Fitter<'a> {
             return *hit;
         }
         let found = if cl.kids.is_empty() {
-            Self::other(self.spec(cl.head), d)
+            self.other(self.spec(cl.head), d)
         } else {
             // A cluster that must reach a wall may fill a whole side of the plan: its fronts are scanned further.
             let most = if cl.goal.is_some() { 40_000 } else { 14_000 };
@@ -310,7 +307,12 @@ impl<'a> Fitter<'a> {
 
     /// The depths a cap can have when its front is `f` long.
     pub fn drange(&self, cl: &Cl, f: i64, cover: Range) -> Option<Range> {
-        let mut ok = (1500..=16_000).step_by(100).filter(|d| self.fit(cl, f, *d, (false, false), Some(cover), 0).is_some());
+        if cl.kids.is_empty() {
+            let (lo, hi) = self.other(self.spec(cl.head), f)?;
+            let (lo, hi) = (lo.max(1500), hi.min(16_000));
+            return (lo <= hi).then_some((lo, hi));
+        }
+        let mut ok = (1500..=16_000).step_by(GRID as usize).filter(|d| self.fit(cl, f, *d, (false, false), Some(cover), 0).is_some());
         let first = ok.next();
         first.map(|a| (a, ok.last().unwrap_or(a)))
     }

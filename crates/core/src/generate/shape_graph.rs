@@ -42,6 +42,7 @@ mod tests;
 pub(crate) mod wall_lines;
 #[cfg(test)]
 mod wall_lines_tests;
+pub(crate) mod wall_thickness;
 #[cfg(test)]
 mod window_tests;
 
@@ -81,6 +82,8 @@ pub struct Request {
     pub interior: Interior,
     /// Whether one to three rooms push out past the outline or pull in from it.
     pub bumps: bool,
+    /// Optional whole-integer target gross area (m²) for area-driven layout; `None` keeps room-driven sizing.
+    pub target_area_m2: Option<i64>,
 }
 
 /// `--interior`.
@@ -105,8 +108,92 @@ impl Interior {
 impl Request {
     /// A request with the options' defaults, which `generate` and `deliver` share: a mixed interior and bumps on.
     pub fn new(archetype: String, seed: u64, rooms: i64, tolerance: i64, shape: Option<String>, gridlines: bool) -> Request {
-        Request { archetype, seed, rooms, tolerance, shape, gridlines, interior: Interior::Mixed, bumps: true }
+        Request { archetype, seed, rooms, tolerance, shape, gridlines, interior: Interior::Mixed, bumps: true, target_area_m2: None }
     }
+}
+
+/// Approximate achievable `(min_gross_m2, max_gross_m2)` for `fam` at `n` rooms, or `None` if `n` is unreachable.
+pub(crate) fn area_bounds(fam: &Family, n: i64) -> Option<(f64, f64)> {
+    let types = &fam.types;
+    let mut base: Vec<i64> = types.iter().map(|t| t.count.0).collect();
+    let follow = |cnt: &mut [i64]| {
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for (u, ty) in types.iter().enumerate() {
+                if let Some((owner, lo, _)) = ty.per {
+                    let need = lo.saturating_mul(cnt[owner]);
+                    if need > cnt[u] {
+                        cnt[u] = need;
+                        changed = true;
+                    }
+                }
+            }
+        }
+    };
+    follow(&mut base);
+    if base.iter().sum::<i64>() > n {
+        return None;
+    }
+    let can_add = |cnt: &[i64], t: usize| -> bool {
+        if cnt[t] >= types[t].count.1 {
+            return false;
+        }
+        types[t].per.is_none_or(|(owner, _, most)| cnt[t] < most.saturating_mul(cnt[owner]))
+    };
+    let greedy = |maximize: bool| -> Option<f64> {
+        let mut cnt = base.clone();
+        while cnt.iter().sum::<i64>() < n {
+            let cur_n = cnt.iter().sum::<i64>();
+            let rem = n - cur_n;
+            let mut best: Option<(f64, Vec<i64>)> = None;
+            for t in 0..types.len() {
+                if !can_add(&cnt, t) {
+                    continue;
+                }
+                let mut next = cnt.clone();
+                next[t] += 1;
+                follow(&mut next);
+                let added = next.iter().sum::<i64>() - cur_n;
+                if added <= 0 || added > rem {
+                    continue;
+                }
+                let valid = next.iter().enumerate().all(|(u, &c)| {
+                    c <= types[u].count.1 && types[u].per.is_none_or(|(owner, _, most)| c <= most.saturating_mul(next[owner]))
+                });
+                if !valid {
+                    continue;
+                }
+                let d_area: f64 = next
+                    .iter()
+                    .zip(&cnt)
+                    .enumerate()
+                    .map(|(u, (&a, &b))| (a - b) as f64 * if maximize { types[u].area.1 } else { types[u].area.0 })
+                    .sum();
+                let avg = d_area / added as f64;
+                let better = match &best {
+                    None => true,
+                    Some((cur, _)) => {
+                        if maximize {
+                            avg > *cur
+                        } else {
+                            avg < *cur
+                        }
+                    }
+                };
+                if better {
+                    best = Some((avg, next));
+                }
+            }
+            let (_, next) = best?;
+            cnt = next;
+        }
+        let net: f64 = cnt.iter().enumerate().map(|(u, &c)| c as f64 * if maximize { types[u].area.1 } else { types[u].area.0 }).sum();
+        Some(net)
+    };
+    let min_net = greedy(false)?;
+    let max_net = greedy(true)?;
+    Some((min_net / 0.92, max_net / 0.87))
 }
 
 /// The `building` of a plan: the family's name and the first 12 hex digits of a hash of its layout (types, families, walls,
@@ -133,12 +220,33 @@ pub(crate) fn building_id<S: AsRef<str>>(family: &str, lines: &[(S, Value)]) -> 
 }
 
 /// One attempt: the plan laid out, or why not.
-fn attempt(fam: &Family, shape: &Shape, requested: &Request, k: u64) -> Result<(Vec<plan::Room>, layout::Laid), Fail> {
+fn attempt(
+    fam: &Family,
+    shape: &Shape,
+    requested: &Request,
+    walls: wall_thickness::WallThickness,
+    k: u64,
+) -> Result<(Vec<plan::Room>, layout::Laid), Fail> {
     let mut rng = Rnd::new(requested.seed, k);
     let (lo, hi) = fam.count_limits();
     let (from, to) = ((requested.rooms - requested.tolerance).max(lo), (requested.rooms + requested.tolerance).min(hi));
     let count = from + rng.below((to - from + 1).max(1) as usize) as i64;
-    let rooms = plan::program(fam, count, &mut rng)?;
+    let target_area = requested.target_area_m2;
+    let area_tol = if target_area.is_some() {
+        let t = if requested.shape.is_some() { k } else { k % SHAPE_TRIES };
+        if t < 40 {
+            0.08
+        } else if t < 100 {
+            0.12
+        } else if t < 200 {
+            0.16
+        } else {
+            0.20
+        }
+    } else {
+        0.0
+    };
+    let rooms = plan::program(fam, count, target_area, &mut rng)?;
     let g = plan::graph(fam, &rooms, &mut rng)?;
     // A mixed interior is chosen by the seed alone, from a source of its own: every attempt of a seed has the same interior (a jogged
     // plan takes more attempts, so a choice made in each would favour aligned plans), and the attempt's own numbers are untouched.
@@ -149,11 +257,17 @@ fn attempt(fam: &Family, shape: &Shape, requested: &Request, k: u64) -> Result<(
     };
     let room_ty: Vec<usize> = rooms.iter().map(|r| r.ty).collect();
     let target: Vec<f64> = rooms.iter().map(|r| r.target).collect();
-    let fx = Fitter::new(&fam.types, &room_ty, &target);
-    let opts = layout::Options { jogged, bumps: requested.bumps };
+    let fx = Fitter::new(&fam.types, &room_ty, &target, walls);
+    let opts = layout::Options { jogged, bumps: requested.bumps, target_area_m2: target_area, area_tol };
     let laid = layout::layout(fam, &rooms, &g, &fx, shape, opts, &mut rng)?;
     if laid.verified.net_m2 < FILL_MIN * laid.verified.gross_m2 {
         return Err(Fail("rooms fill too little of the outline"));
+    }
+    if let Some(target) = target_area {
+        let target_f = target as f64;
+        if (laid.verified.gross_m2 - target_f).abs() > area_tol * target_f {
+            return Err(Fail("area outside target"));
+        }
     }
     Ok((rooms, laid))
 }
@@ -186,6 +300,7 @@ pub fn build_family_styled(fam: &Family, req: &Request, pins: &wall_lines::Pins,
     pins.check().map_err(|e| refuse("invalid_params", e))?;
     // From a source of its own: no attempt's numbers are touched, so the layout is the same whatever the style.
     let lines = wall_lines::choose(req.seed, pins);
+    let walls = wall_thickness::choose(req.seed, &fam.building_type);
     if fam.unreviewed() && !allow_unreviewed {
         return Err(refuse(
             "unreviewed_family",
@@ -229,15 +344,15 @@ pub fn build_family_styled(fam: &Family, req: &Request, pins: &wall_lines::Pins,
             Some(s) => s,
             None => &shapes[order[(k / SHAPE_TRIES) as usize % order.len()]],
         };
-        let (rooms, laid) = match attempt(fam, shape, req, k) {
+        let (rooms, laid) = match attempt(fam, shape, req, walls, k) {
             Ok(done) => done,
             Err(Fail(why)) => {
                 last = why.to_string();
                 continue;
             }
         };
-        match emit::verify(fam, &rooms, &laid, &shape.id, req.seed, req.gridlines, &lines) {
-            Ok(done) => return finish(fam, req, &shape.id, &rooms, &laid, done, &lines),
+        match emit::verify(fam, &rooms, &laid, &shape.id, req.seed, req.gridlines, &lines, walls) {
+            Ok(done) => return finish(fam, req, &shape.id, &rooms, &laid, done, &lines, walls),
             Err(emit::Trouble::Readback(e)) => {
                 last = e;
                 disagreements += 1;
@@ -262,6 +377,7 @@ pub fn build_family_styled(fam: &Family, req: &Request, pins: &wall_lines::Pins,
     ))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn finish(
     fam: &Family,
     req: &Request,
@@ -270,6 +386,7 @@ fn finish(
     laid: &layout::Laid,
     done: emit::Done,
     lines: &wall_lines::WallLines,
+    walls: wall_thickness::WallThickness,
 ) -> Result<Built, Refusal> {
     let topology_text = pretty(&done.graph)?;
     let topology_hash = fnv1a64(&topology_text);
@@ -307,14 +424,14 @@ fn finish(
     let texts = [
         pretty(&emit::program_json(fam, rooms, laid, req.seed, req.rooms, req.tolerance))?,
         topology_text,
-        pretty(&emit::building_json(fam, rooms, laid, &done.drawn, shape, req.seed, &topology_hash, edges))?,
+        pretty(&emit::building_json(fam, rooms, laid, &done.drawn, shape, req.seed, &topology_hash, edges, walls))?,
         done.script.text.clone(),
         pretty(&report)?,
     ];
     let named: Vec<Value> =
         FILES.iter().zip(&texts).map(|((key, name), text)| json!({"key": key, "path": name, "hash": fnv1a64(text)})).collect();
     let round2 = |v: f64| (v * 100.0).round() / 100.0;
-    let manifest = pretty(&json!({
+    let mut manifest_val = json!({
         "schema_version": SCHEMA_VERSION,
         "engine": "shape-graph",
         "generator_version": GENERATOR_VERSION,
@@ -326,6 +443,7 @@ fn finish(
         "shape": shape,
         "gridlines": req.gridlines,
         "wall_lines": lines.manifest_json(),
+        "wall_thickness": walls.manifest_json(),
         "mirror": laid.mirror,
         "quarter_turns": laid.quarter_turns,
         "interior": if laid.jogged { "jogged" } else { "aligned" },
@@ -336,7 +454,13 @@ fn finish(
         "hash_algorithm": "fnv1a64",
         "topology_hash": topology_hash,
         "files": named,
-    }))?;
+    });
+    if let Some(target) = req.target_area_m2
+        && let Some(obj) = manifest_val.as_object_mut()
+    {
+        obj.insert("target_area_m2".to_string(), json!(target));
+    }
+    let manifest = pretty(&manifest_val)?;
     let mut files: Vec<(&'static str, String)> = FILES.iter().map(|(_, name)| *name).zip(texts).collect();
     files.push((MANIFEST, manifest));
     let checks: Vec<Check> = done.checks;

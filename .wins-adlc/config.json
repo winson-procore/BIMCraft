@@ -1,0 +1,11 @@
+{
+  "base_branch": "v18-must-do",
+  "branch_prefix": "adlc/",
+  "build_command": "",
+  "artifact_retention": "local",
+  "protect_paths": ["done", "specs"],
+  "ship": true,
+  "provider_commands": {
+    "cursor": "cursor agent -p --force --model \"$ADLC_MODEL\" --output-format json --trust --workspace \"$ADLC_ROOT\" \"$(cat \"$ADLC_PROMPT_FILE\")\""
+  }
+}

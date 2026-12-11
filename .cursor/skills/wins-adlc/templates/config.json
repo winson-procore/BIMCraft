@@ -1,0 +1,35 @@
+{
+  "base_branch": "main",
+  "remote": "origin",
+  "branch_prefix": "adlc/",
+  "attempts": 3,
+  "check_author_attempts": 2,
+  "agent_provider": "cursor",
+  "check_model": "gemini-4-neon-high",
+  "plan_model": "gemini-4-neon-high",
+  "review_model": "gemini-4-neon-high",
+  "code_model": "gemini-4-neon-medium",
+  "role_workers": {
+    "check_author": { "provider": "cursor", "model": "gemini-4-neon-high" },
+    "plan": { "provider": "cursor", "model": "gemini-4-neon-high" },
+    "build": { "provider": "cursor", "model": "gemini-4-neon-medium" },
+    "review": { "provider": "cursor", "model": "gemini-4-neon-high" }
+  },
+  "provider_commands": {
+    "claude": "claude -p --model \"$ADLC_MODEL\" --no-session-persistence < \"$ADLC_PROMPT_FILE\"",
+    "cursor": "cursor agent -p --model \"$ADLC_MODEL\" --output-format text --trust --workspace \"$ADLC_ROOT\" \"$(cat \"$ADLC_PROMPT_FILE\")\"",
+    "codex": "",
+    "antigravity": ""
+  },
+  "check_author_command": "",
+  "plan_command": "",
+  "build_command": "",
+  "review_command": "",
+  "ship": true,
+  "pr_repo": "",
+  "pr_base": "",
+  "pr_create_command": "",
+  "pr_merge_command": "",
+  "artifact_retention": "local",
+  "protect_paths": ["done", "specs"]
+}

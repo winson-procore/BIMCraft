@@ -4,8 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::doors::cased_gap;
 use super::family::{Conn, Family, Use};
-use super::fit::{Fail, R, Rnd, TE, TI};
+use super::fit::{Fail, R, Rnd};
 use super::plan::{Graph, Parent, Room};
+use super::wall_thickness::WallThickness;
 
 /// A rectangle: x, y, width, depth.
 pub type Box4 = (i64, i64, i64, i64);
@@ -110,7 +111,8 @@ pub fn outside(rects: &[Rc], rect: Box4) -> Vec<Edge> {
 
 /// A room's area (m2) and its two clear sides (mm), on the wall faces, as BIMCraft's room tag will give them. The sides come twice:
 /// between solid wall faces, and as the extracted boundary has them, reaching a cased gap's separation line.
-pub fn measure(rects: &[Rc], linked: &Linked, i: usize) -> (f64, [(f64, f64); 2]) {
+pub fn measure(rects: &[Rc], linked: &Linked, i: usize, walls: WallThickness) -> (f64, [(f64, f64); 2]) {
+    let (te, ti) = (walls.exterior as f64, walls.interior as f64);
     let links = &linked.links;
     let by = by_room(rects);
     // The cased openings of the room: the gap's ends on the pair's longest wall, whose sides have no wall there.
@@ -151,7 +153,7 @@ pub fn measure(rects: &[Rc], linked: &Linked, i: usize) -> (f64, [(f64, f64); 2]
             }
             let len = side.len() as f64;
             // The sides a room is said to have are between wall faces: a cased gap does not widen them.
-            solid[k] = (free as f64 * TE as f64 / 2.0 + (side.len() - free - none) as f64 * TI as f64 / 2.0) / len;
+            solid[k] = (free as f64 * te / 2.0 + (side.len() - free - none) as f64 * ti / 2.0) / len;
             for (other, e, (g0, g1)) in &cased {
                 if e.vertical == side.vertical && e.at == side.at {
                     for r in rects.iter().filter(|r| r.0 == *other) {
@@ -164,14 +166,14 @@ pub fn measure(rects: &[Rc], linked: &Linked, i: usize) -> (f64, [(f64, f64); 2]
                     }
                 }
             }
-            loss[k] = (free as f64 * TE as f64 / 2.0 + (side.len() - free - none) as f64 * TI as f64 / 2.0) / len;
+            loss[k] = (free as f64 * te / 2.0 + (side.len() - free - none) as f64 * ti / 2.0) / len;
             // The extracted boundary's box reaches the side's furthest point: an open or cased stretch, else an interior face.
             reach[k] = if none > 0 {
                 0.0
             } else if side.len() > free {
-                TI as f64 / 2.0
+                ti / 2.0
             } else {
-                TE as f64 / 2.0
+                te / 2.0
             };
         }
         area += (rect.2 as f64 - loss[2] - loss[3]) * (rect.3 as f64 - loss[0] - loss[1]) / 1e6;
@@ -257,14 +259,15 @@ pub struct Linked {
 }
 
 /// The links, the extra links where rooms happen to share a wall, and the outside door.
-pub fn connect(fam: &Family, rooms: &[Room], g: &Graph, rects: &[Rc], n_main: usize, rng: &mut Rnd) -> R<Linked> {
+pub fn connect(fam: &Family, rooms: &[Room], g: &Graph, rects: &[Rc], n_main: usize, walls: WallThickness, rng: &mut Rnd) -> R<Linked> {
+    let margin = walls.door_margin();
     let by = by_room(rects);
     let ty = |i: usize| rooms[i].ty;
     let length = |i: usize, j: usize| wall(&by, i, j).map_or(0, |e| e.len());
     let mut links: BTreeMap<(usize, usize), Conn> = BTreeMap::new();
     let mut closed = Vec::new();
     let join = |i: usize, j: usize, types: &[Conn], rng: &mut Rnd, links: &mut BTreeMap<(usize, usize), Conn>| -> R<()> {
-        let ok: Vec<Conn> = types.iter().copied().filter(|t| length(i, j) >= t.need()).collect();
+        let ok: Vec<Conn> = types.iter().copied().filter(|t| length(i, j) >= t.need_for(margin)).collect();
         links.insert((i.min(j), i.max(j)), rng.pick(&ok).map_err(|_| Fail("no wall for a link"))?);
         Ok(())
     };
@@ -332,7 +335,7 @@ pub fn connect(fam: &Family, rooms: &[Room], g: &Graph, rects: &[Rc], n_main: us
                 if ty(a) != l.from || ty(b) != l.to || a == b || links.contains_key(&(a.min(b), a.max(b))) {
                     continue;
                 }
-                let ok: Vec<Conn> = l.types.iter().copied().filter(|t| length(a, b) >= t.need()).collect();
+                let ok: Vec<Conn> = l.types.iter().copied().filter(|t| length(a, b) >= t.need_for(margin)).collect();
                 if !ok.is_empty()
                     && count.get(&a).copied().unwrap_or(0) < fam.types[ty(a)].max_links
                     && count.get(&b).copied().unwrap_or(0) < fam.types[ty(b)].max_links
@@ -359,8 +362,9 @@ pub fn connect(fam: &Family, rooms: &[Room], g: &Graph, rects: &[Rc], n_main: us
                 }
             }
         }
+        let entry_min = fam.entry.as_ref().and_then(|en| en.types.first().map(|c| c.need_for(margin))).unwrap_or(1300).max(1300);
         match best {
-            Some(e) if e.len() >= 1300 => entry = Some((root, e)),
+            Some(e) if e.len() >= entry_min => entry = Some((root, e)),
             _ => return Err(Fail("no outside wall for the entry")),
         }
     }
@@ -378,7 +382,7 @@ pub struct Verified {
 
 /// What every plan must hold: no overlap, one loop (with the catalogue's corner count when given), every room inside its type's
 /// limits, every room that has a link reached.
-pub fn verify(fam: &Family, rooms: &[Room], rects: &[Rc], linked: &Linked, corners: Option<usize>) -> R<Verified> {
+pub fn verify(fam: &Family, rooms: &[Room], rects: &[Rc], linked: &Linked, corners: Option<usize>, walls: WallThickness) -> R<Verified> {
     for (n, a) in rects.iter().enumerate() {
         for b in &rects[n + 1..] {
             if a.1 < b.1 + b.3 && b.1 < a.1 + a.3 && a.2 < b.2 + b.4 && b.2 < a.2 + a.4 {
@@ -394,7 +398,7 @@ pub fn verify(fam: &Family, rooms: &[Room], rects: &[Rc], linked: &Linked, corne
     let mut net = 0.0;
     for &i in &ids {
         let spec = &fam.types[rooms[i].ty];
-        let (area, sides) = measure(rects, linked, i);
+        let (area, sides) = measure(rects, linked, i, walls);
         net += area;
         if area < spec.area.0 * 1.003 || area > spec.area.1 * 0.997 || sides.iter().any(|(w, h)| w.min(*h) < spec.min_side as f64) {
             return Err(Fail("a room is out of range"));

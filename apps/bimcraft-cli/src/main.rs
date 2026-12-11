@@ -28,13 +28,13 @@ const USAGE: &str = "USAGE:
                                  ID-rerun/ for N seeds (50; 0 for none) spread through them, made again; J threads. Each DWG
                                  holds the generator_version drawing property. schema_version 1 briefs are frozen; schema_version 2
                                  batches choose reviewed shape-graph families, shape, room count, interior, bumps and gridlines from
-                                 the seed unless building_types/interior/bumps/gridlines pin them. Never overwrites
-  bimcraft-cli generate (--archetype clinic|hospital|house|medical-day|office-pattern|school|studio-office | --family-file FILE) --seed N --rooms R [--rooms-tol T] [--shape ID] [--interior aligned|jogged|mixed] [--bumps on|off] [--gridlines on|off] [--ext-pen 8..14] [--ext-light 0..45] [--int-pen 3..9] [--int-light 0..65] [--unreviewed allow] --out DIR
+                                 the seed unless building_types/max_rooms/area_m2/min_area_m2/max_area_m2/interior/bumps/gridlines pin them. Never overwrites
+  bimcraft-cli generate (--archetype clinic|commercial-retail|dining-restaurant|hospital|house|medical-day|office-pattern|school|studio-office | --family-file FILE) --seed N --rooms R [--rooms-tol T] [--area M2] [--shape ID] [--interior aligned|jogged|mixed] [--bumps on|off] [--gridlines on|off] [--ext-pen 8..14] [--ext-light 0..45] [--int-pen 3..9] [--int-light 0..65] [--unreviewed allow] --out DIR
                                  the shape graph engine: R rooms (between R-T and R+T) laid out in one of nine outlines (bar, narrow_bar,
                                  l_shape, corner_notch, stepped, t_shape, side_nub, opposite_wings, court; --shape pins one) by the
                                  family file of the archetype (crates/core/data/shape-families), or the family file given with
-                                 --family-file (checked like a built-in one: invalid_family if wrong). The area is a result, not an input;
-                                 --rooms with --area is refused, as is an option of this form without --rooms. Same six files
+                                 --family-file (checked like a built-in one: invalid_family if wrong). Optional whole-integer --area targets
+                                 gross area (m²); --rooms with --area-sqft is refused, as is an option of this form without --rooms. Same six files
   bimcraft-cli topology --model FILE.bimcraft --out FILE.json
                                  read a saved project and write its 2D topology graph from geometry alone: rooms as nodes, door,
                                  open and adjacent edges, the entry, the footprint and typed diagnostics (a room no walls enclose).

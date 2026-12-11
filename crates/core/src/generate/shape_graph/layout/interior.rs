@@ -91,8 +91,8 @@ fn refit(fx: &Fitter, c: &Cell, deeper: i64, shift: i64) -> Option<Vec<Rc>> {
 fn passes(step: &Step, rects: &[Rc], corners: Option<usize>) -> bool {
     let cx = step.cx;
     let mut trial = Rnd::new(0, 0);
-    connect(cx.fam, cx.rooms, cx.g, rects, step.n_main, &mut trial)
-        .and_then(|linked| verify(cx.fam, cx.rooms, rects, &linked, corners))
+    connect(cx.fam, cx.rooms, cx.g, rects, step.n_main, cx.fx.walls, &mut trial)
+        .and_then(|linked| verify(cx.fam, cx.rooms, rects, &linked, corners, cx.fx.walls))
         .is_ok()
 }
 

@@ -83,7 +83,7 @@ pub static ALL: &[Command] = &[
          `int_light` 0 to 65 pin the wall lines (pens, and lightness in percent grey; the seed chooses what is not pinned, the \
          exterior pen is never thinner than the interior's; `invalid_params` otherwise); the manifest lists `interior`, `bumps`, \
          `wall_lines` and `base_outline`) \
-         plans by room count in the shape graph engine, and takes `family_file` (the path of a family JSON file, at most 1 MiB, \
+         plans by room count in the shape graph engine (optionally also taking a whole-integer `area_m2` in 1..=5000 to target a gross area), and takes `family_file` (the path of a family JSON file, at most 1 MiB, \
          checked against the rule pack it names: `invalid_family` when it is wrong) in place of `archetype`; the two exclude each \
          other and `family_file` needs `rooms`. `delivery: on` (with `area_m2` or `area_sqft`, never `rooms`; `off` is the default) draws \
          the same plan to the delivery drawing rules: its script carries `cad_profile {name: delivery}`, rooms are numbered 101 \
@@ -104,9 +104,11 @@ pub static ALL: &[Command] = &[
          `<delivery_id>-rerun/` (the same for `rerun` seeds, 50 by default, spread through the delivery and made again; 0 makes no \
          rerun folder and a null rerun_folder). Every DWG holds the build's version as the `generator_version` drawing property. v1 \
          briefs are frozen for reproducibility. v2 briefs use only reviewed built-in shape-graph families: a batch gives `first_seed`, \
-         `count`, optional `building_types`, optional `interior: aligned|jogged`, optional `bumps: on|off` and optional \
+         `count`, optional `building_types`, optional `max_rooms` (1..=50; 15 by default), optional whole-integer `area_m2` or \
+         `min_area_m2` and `max_area_m2` (1..=5000 m²), optional `interior: aligned|jogged`, optional `bumps: on|off` and optional \
          `gridlines: on|off`; the seed chooses the building type, family, shape and room count, and any unpinned option. v2 DWGs also \
-         stamp `building_type`, `archetype`, `shape`, `rooms`, `interior`, `bumps`, `gridlines` and `brief_schema`, and v2 manifests \
+         stamp `building_type`, `archetype`, `shape`, `rooms`, `interior`, `bumps`, `gridlines` and `brief_schema` (plus additive \
+         `layout_engine`, `target_area_m2` and `gross_area_m2` when area-driven), and v2 manifests \
          add those columns. `brief` is \
          the path of a JSON file `{schema_version: 1, batches: [{archetype: house, first_seed, count, rooms: [lo, hi], rooms_tol?, \
          unreviewed?: allow}]}`; each seed's room count is chosen between `lo` and `hi` by the seed, and the plan is what `generate` \

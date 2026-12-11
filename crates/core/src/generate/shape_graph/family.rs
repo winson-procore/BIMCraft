@@ -55,13 +55,20 @@ impl Conn {
         }
     }
 
-    /// The shortest shared wall the type needs, mm: its narrowest leaf plus 300 mm, or the opening.
-    pub fn need(self) -> i64 {
+    /// The shortest shared wall the type needs with `margin` mm each side of a door.
+    pub fn need_for(self, margin: i64) -> i64 {
         match self {
             Conn::OpenFull => 900,
-            Conn::Cased | Conn::Double | Conn::UnequalDouble | Conn::DoubleSliding => 1500,
-            Conn::Single | Conn::Sliding | Conn::Pocket | Conn::Bifold => 1050,
+            Conn::Cased => 1500,
+            Conn::Double | Conn::UnequalDouble | Conn::DoubleSliding => 1200 + 2 * margin,
+            Conn::Single | Conn::Sliding | Conn::Pocket | Conn::Bifold => 750 + 2 * margin,
         }
+    }
+
+    /// The shortest shared wall the type needs, mm: its narrowest leaf plus 300 mm, or the opening.
+    #[cfg(test)]
+    pub fn need(self) -> i64 {
+        self.need_for(super::doors::MARGIN)
     }
 
     /// The pack's means for it.
