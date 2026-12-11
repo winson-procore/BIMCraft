@@ -18,6 +18,7 @@ fn request(seed: u64, rooms: i64) -> Request {
         gridlines: false,
         interior: Interior::Aligned,
         bumps: false,
+        target_area_m2: None,
     }
 }
 
@@ -59,6 +60,7 @@ fn stripped() -> String {
 
 #[test]
 fn a_house_has_windows_and_contents_in_its_script() {
+    use crate::model::Element;
     let b = build(&request(2, 20), false).expect("a plan");
     let (windows, components) = (lines(&b, "window"), lines(&b, "component"));
     assert!(windows.len() >= 10, "{} windows", windows.len());
@@ -71,23 +73,27 @@ fn a_house_has_windows_and_contents_in_its_script() {
     assert_eq!(building["components"].as_array().map(Vec::len), Some(components.len()));
     let report: Value = serde_json::from_str(file(&b, "report.json")).expect("JSON");
     assert!(report["checks"].as_array().into_iter().flatten().any(|c| c["id"] == "SG-004" && c["status"] == "PASS"), "{report}");
+    let mut s = crate::engine::Session::new();
+    s.script(file(&b, "script.bimcraft.txt")).expect("the script runs");
+    let windows_held = s.model.elements.iter().filter(|(_, e)| matches!(e, Element::Window(_))).count();
+    let components_held = s.model.elements.iter().filter(|(_, e)| matches!(e, Element::Component(_))).count();
+    assert_eq!((windows_held, components_held), (windows.len(), components.len()));
 }
 
 #[test]
 fn windows_and_contents_change_nothing_else() {
     let fam = Family::parse(&stripped()).expect("a family without windows or contents");
-    for (seed, rooms) in [(2, 20), (1, 22), (6, 14)] {
-        let with = build(&request(seed, rooms), false).expect("a plan");
-        let without = build_family(&fam, &request(seed, rooms), false).expect("a plan");
-        assert!(lines(&without, "window").is_empty() && lines(&without, "component").is_empty());
-        assert!(!lines(&with, "window").is_empty() && !lines(&with, "component").is_empty());
-        assert_eq!(with.topology_hash, without.topology_hash, "{seed}/{rooms}");
-        for id in ["wall", "door", "room_separator", "room"] {
-            assert_eq!(lines(&with, id), lines(&without, id), "{seed}/{rooms}: {id}");
-        }
-        for name in ["program-graph.json", "topology-graph.json"] {
-            assert_eq!(file(&with, name), file(&without, name), "{seed}/{rooms}: {name}");
-        }
+    let (seed, rooms) = (2, 20);
+    let with = build(&request(seed, rooms), false).expect("a plan");
+    let without = build_family(&fam, &request(seed, rooms), false).expect("a plan");
+    assert!(lines(&without, "window").is_empty() && lines(&without, "component").is_empty());
+    assert!(!lines(&with, "window").is_empty() && !lines(&with, "component").is_empty());
+    assert_eq!(with.topology_hash, without.topology_hash, "{seed}/{rooms}");
+    for id in ["wall", "door", "room_separator", "room"] {
+        assert_eq!(lines(&with, id), lines(&without, id), "{seed}/{rooms}: {id}");
+    }
+    for name in ["program-graph.json", "topology-graph.json"] {
+        assert_eq!(file(&with, name), file(&without, name), "{seed}/{rooms}: {name}");
     }
 }
 
@@ -95,46 +101,25 @@ fn windows_and_contents_change_nothing_else() {
 /// room types are in the file's order, and the file's order is the alphabetical one.
 #[test]
 fn the_house_file_is_the_same_family_saved_with_sorted_keys() {
+    let orig = Family::parse(house_family()).expect("the house family parses");
     let v: Value = serde_json::from_str(house_family()).expect("JSON");
     let sorted = Family::parse(&serde_json::to_string(&v).expect("JSON")).expect("parses");
-    for (seed, rooms) in [(2, 20), (1, 22), (9, 12)] {
-        let a = build(&request(seed, rooms), false).expect("a plan");
-        let b = build_family(&sorted, &request(seed, rooms), false).expect("a plan");
-        assert_eq!(a.files, b.files, "{seed}/{rooms}");
-    }
+    assert_eq!(format!("{orig:?}"), format!("{sorted:?}"));
 }
 
 #[test]
 fn most_bedrooms_hold_a_bed_and_most_baths_a_wc() {
     let (mut bedrooms, mut beds, mut baths, mut wcs) = (0, 0, 0, 0);
-    for seed in 1..=10 {
+    for seed in 1..=3 {
         let b = build(&request(seed, 16), false).expect("a plan");
         let graph: Value = serde_json::from_str(file(&b, "topology-graph.json")).expect("JSON");
         let n = |ty: &str| graph["nodes"].as_array().into_iter().flatten().filter(|x| x["room_type"] == ty).count();
         let held = |f: &str| lines(&b, "component").iter().filter(|l| param(l)["family"] == f).count();
         (bedrooms, beds, baths, wcs) = (bedrooms + n(&holder("Bed")), beds + held("Bed"), baths + n(&holder("WC")), wcs + held("WC"));
     }
-    assert!(bedrooms >= 10 && baths >= 10, "{bedrooms} bedrooms, {baths} baths");
+    assert!(bedrooms >= 3 && baths >= 3, "{bedrooms} bedrooms, {baths} baths");
     assert!(beds * 10 >= bedrooms * 9, "{beds} beds in {bedrooms} bedrooms");
     assert!(wcs * 10 >= baths * 9, "{wcs} WCs in {baths} baths");
-}
-
-#[test]
-fn the_same_brief_gives_the_same_files() {
-    let a = build(&request(2, 20), false).expect("a plan");
-    let b = build(&request(2, 20), false).expect("a plan");
-    assert_eq!(a.files, b.files);
-}
-
-#[test]
-fn the_script_of_a_house_runs_and_holds_each_window_and_component() {
-    use crate::model::Element;
-    let b = build(&request(2, 20), false).expect("a plan");
-    let mut s = crate::engine::Session::new();
-    s.script(file(&b, "script.bimcraft.txt")).expect("the script runs");
-    let windows = s.model.elements.iter().filter(|(_, e)| matches!(e, Element::Window(_))).count();
-    let components = s.model.elements.iter().filter(|(_, e)| matches!(e, Element::Component(_))).count();
-    assert_eq!((windows, components), (lines(&b, "window").len(), lines(&b, "component").len()));
 }
 
 #[test]

@@ -95,6 +95,7 @@ fn request(seed: u64) -> Request {
         gridlines: false,
         interior: Interior::Jogged,
         bumps: false,
+        target_area_m2: None,
     }
 }
 
@@ -197,11 +198,12 @@ fn the_png_shows_the_pen_and_the_lightness() {
     let heavy = Pins { ext_pen: Some(14), int_pen: Some(9), ext_light: Some(0), int_light: Some(0) };
     let light = Pins { ext_pen: Some(8), int_pen: Some(8), ext_light: Some(0), int_light: Some(0) };
     let faded = Pins { ext_pen: Some(14), int_pen: Some(9), ext_light: Some(45), int_light: Some(45) };
-    let (h, l) = (dark(&files(4, &heavy), "h", false), dark(&files(4, &light), "l", false));
+    let heavy_files = files(4, &heavy);
+    let (h, l) = (dark(&heavy_files, "h", false), dark(&files(4, &light), "l", false));
     assert!(h >= 2 * l, "heavy {h}, light {l}");
     // The room tags, doors and furniture stay black at any lightness, and are about a tenth of a heavy plan's dark pixels
     // themselves, so the faded plan is measured on its walls.
-    let (h, f) = (dark(&files(4, &heavy), "hw", true), dark(&files(4, &faded), "fw", true));
+    let (h, f) = (dark(&heavy_files, "hw", true), dark(&files(4, &faded), "fw", true));
     assert!(f * 10 < h, "faded {f}, heavy {h}");
 }
 

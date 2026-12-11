@@ -6,7 +6,6 @@
 
 use serde_json::{Value, json};
 
-use super::emit::{EXTERIOR, INTERIOR};
 use super::fit::Rnd;
 use crate::pen::Pen;
 
@@ -134,14 +133,14 @@ pub fn choose(seed: u64, pins: &Pins) -> WallLines {
 
 impl WallLines {
     /// The commands that draw them, for the end of the script: a view filter for each wall type, and the plan's cut overrides.
-    pub fn script_lines(&self) -> Vec<(&'static str, Value)> {
+    pub fn script_lines(&self, exterior_type: &str, interior_type: &str) -> Vec<(&'static str, Value)> {
         let filter = |name: &str, ty: &str| {
             ("filter", json!({"name": name, "categories": ["walls"], "rules": [{"field": "Type", "op": "equals", "value": ty}]}))
         };
         let cut = |name: &str, s: &Side| json!({"filter": name, "cut": {"weight": s.pen, "color": s.color(), "fill": s.fill}});
         vec![
-            filter("Exterior walls", EXTERIOR),
-            filter("Interior walls", INTERIOR),
+            filter("Exterior walls", exterior_type),
+            filter("Interior walls", interior_type),
             ("graphics", json!({"filters": [cut("Exterior walls", &self.exterior), cut("Interior walls", &self.interior)]})),
         ]
     }

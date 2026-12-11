@@ -15,7 +15,7 @@ pub struct Room {
 }
 
 /// The room program: how many rooms of each type, adding up to `n`.
-pub fn program(fam: &Family, n: i64, rng: &mut Rnd) -> R<Vec<Room>> {
+pub fn program(fam: &Family, n: i64, target_area_m2: Option<i64>, rng: &mut Rnd) -> R<Vec<Room>> {
     let types = &fam.types;
     let mut cnt: Vec<i64> = types.iter().map(|t| t.count.0).collect();
     let follow = |cnt: &mut Vec<i64>, start: usize| {
@@ -41,9 +41,32 @@ pub fn program(fam: &Family, n: i64, rng: &mut Rnd) -> R<Vec<Room>> {
         }
         types[t].per.is_none_or(|(owner, _, most)| cnt[t] < most * cnt[owner])
     };
+    let target_net = target_area_m2.map(|a| a as f64 * 0.90);
     while cnt.iter().sum::<i64>() < n {
         let cands: Vec<usize> = (0..types.len()).filter(|t| can_add(&cnt, *t)).collect();
-        let weights: Vec<f64> = cands.iter().map(|t| types[*t].weight).collect();
+        let weights: Vec<f64> = if let Some(tnet) = target_net {
+            let cur_n = cnt.iter().sum::<i64>();
+            let rem = (n - cur_n).max(1) as f64;
+            let cur_mid: f64 = cnt.iter().enumerate().map(|(u, &c)| c as f64 * 0.5 * (types[u].area.0 + types[u].area.1)).sum();
+            let need_avg = ((tnet - cur_mid) / rem).max(1.0);
+            cands
+                .iter()
+                .map(|&t| {
+                    let ty = &types[t];
+                    let mid = 0.5 * (ty.area.0 + ty.area.1);
+                    let factor = if need_avg > ty.area.1 {
+                        (ty.area.1 / need_avg).powf(1.5).max(0.15)
+                    } else if need_avg < ty.area.0 {
+                        (need_avg / ty.area.0).powf(1.5).max(0.15)
+                    } else {
+                        1.0 + 0.5 * (1.0 - (mid - need_avg).abs() / (ty.area.1 - ty.area.0).max(1.0))
+                    };
+                    ty.weight * factor
+                })
+                .collect()
+        } else {
+            cands.iter().map(|t| types[*t].weight).collect()
+        };
         let t = cands[rng.weighted(&weights)?];
         cnt[t] += 1;
         follow(&mut cnt, t);
@@ -51,11 +74,25 @@ pub fn program(fam: &Family, n: i64, rng: &mut Rnd) -> R<Vec<Room>> {
     if cnt.iter().sum::<i64>() != n {
         return Err(Fail("program"));
     }
+    let alpha = if let Some(tnet) = target_net {
+        let sum_lo: f64 = cnt.iter().enumerate().map(|(u, &c)| c as f64 * types[u].area.0).sum();
+        let sum_hi: f64 = cnt.iter().enumerate().map(|(u, &c)| c as f64 * types[u].area.1).sum();
+        if sum_lo > tnet * 1.25 || sum_hi < tnet * 0.75 {
+            return Err(Fail("area_program"));
+        }
+        Some(((tnet - sum_lo) / (sum_hi - sum_lo).max(1e-6)).clamp(0.05, 0.95))
+    } else {
+        None
+    };
     let mut rooms = Vec::new();
     for (t, ty) in types.iter().enumerate() {
         for i in 0..cnt[t] {
             let id = if cnt[t] == 1 { ty.key.clone() } else { format!("{}_{}", ty.key, i + 1) };
-            rooms.push(Room { id, ty: t, target: ty.area.0 + (ty.area.1 - ty.area.0) * rng.uniform(0.15, 0.6) });
+            let frac = match alpha {
+                Some(a) => (a + rng.uniform(-0.15, 0.15)).clamp(0.02, 0.98),
+                None => rng.uniform(0.15, 0.6),
+            };
+            rooms.push(Room { id, ty: t, target: ty.area.0 + (ty.area.1 - ty.area.0) * frac });
         }
     }
     Ok(rooms)
@@ -220,12 +257,12 @@ pub fn graph(fam: &Family, rooms: &[Room], rng: &mut Rnd) -> R<Graph> {
 }
 
 /// The clusters and groups the layout places: the start end room's cluster, the far end room's, and the groups of cells.
-pub fn clusters(g: &Graph) -> (Option<Cl>, Option<Cl>, Vec<Group>) {
-    fn mk(g: &Graph, i: usize) -> Cl {
+pub fn clusters(g: &Graph, margin: i64) -> (Option<Cl>, Option<Cl>, Vec<Group>) {
+    fn mk(g: &Graph, i: usize, margin: i64) -> Cl {
         Cl {
             head: i,
-            kids: g.strip[i].iter().map(|k| mk(g, *k)).collect(),
-            need: g.ltypes.get(&i).and_then(|t| t.iter().map(|c| c.need()).min()).unwrap_or(0),
+            kids: g.strip[i].iter().map(|k| mk(g, *k, margin)).collect(),
+            need: g.ltypes.get(&i).and_then(|t| t.iter().map(|c| c.need_for(margin)).min()).unwrap_or(0),
             goal: None,
         }
     }
@@ -247,7 +284,7 @@ pub fn clusters(g: &Graph) -> (Option<Cl>, Option<Cl>, Vec<Group>) {
         left.reverse();
         let order: Vec<usize> = left.into_iter().chain([i]).chain(right).collect();
         let last = order.len() - 1;
-        groups.push(order.iter().enumerate().map(|(k, j)| (mk(g, *j), k > 0, k < last)).collect());
+        groups.push(order.iter().enumerate().map(|(k, j)| (mk(g, *j, margin), k > 0, k < last)).collect());
     }
-    (g.root.map(|r| mk(g, r)), g.cap1.map(|c| mk(g, c)), groups)
+    (g.root.map(|r| mk(g, r, margin)), g.cap1.map(|c| mk(g, c, margin)), groups)
 }

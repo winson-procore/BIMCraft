@@ -149,7 +149,7 @@ fn largest_rect(poly: &[Pt], prefer: Option<Pt>) -> Option<Rect> {
     best.map(|(r, _)| r)
 }
 
-/// Each side of a finish-face rectangle pushed out to the nearest parallel wall or separation centre line within 200 mm that runs
+/// Each side of a finish-face rectangle pushed out to the nearest parallel wall or separation centre line within 250 mm that runs
 /// along it.
 fn expand(r: Rect, segs: &[(Pt, Pt)]) -> Rect {
     let search = |vertical: bool, coord: f64, lo: f64, hi: f64, sign: f64| {
@@ -163,7 +163,7 @@ fn expand(r: Rect, segs: &[(Pt, Pt)]) -> Rect {
                 continue;
             };
             let d = (c - coord) * sign;
-            if (-0.5..=200.0).contains(&d) && hi.min(s1) - lo.max(s0) > 1.0 {
+            if (-0.5..=250.0).contains(&d) && hi.min(s1) - lo.max(s0) > 1.0 {
                 best = Some(best.map_or(d, |x| x.min(d)));
             }
         }

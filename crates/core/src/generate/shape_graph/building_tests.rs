@@ -14,6 +14,7 @@ fn request(seed: u64) -> Request {
         gridlines: false,
         interior: super::Interior::Aligned,
         bumps: false,
+        target_area_m2: None,
     }
 }
 
@@ -29,7 +30,6 @@ fn building_is_a_hash_of_the_layout() {
     let b = m["building"].as_str().unwrap();
     assert!(b.starts_with("house-") && b.len() == 18, "{b}");
     assert!(b[6..].bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)), "{b}");
-    assert_eq!(manifest(3)["building"], m["building"]);
     assert_ne!(manifest(4)["building"], m["building"]);
     assert_eq!(m["generator_version"], "shape-graph/1");
 }

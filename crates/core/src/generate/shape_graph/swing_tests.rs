@@ -78,19 +78,20 @@ fn trouble(s: &Session) -> Vec<String> {
         .collect();
     let cell = STEP * STEP;
     let all = sectors(s);
+    let points: Vec<Vec<P2>> = all.iter().map(|(_, poly)| swept(poly)).collect();
     let mut out = Vec::new();
-    for (mark, poly) in &all {
-        let off = swept(poly).iter().filter(|p| !outlines.iter().any(|o| contains(o, **p))).count() as f64 * cell;
+    for (i, (mark, _)) in all.iter().enumerate() {
+        let off = points[i].iter().filter(|p| !outlines.iter().any(|o| contains(o, **p))).count() as f64 * cell;
         if off > ALLOWED {
             out.push(format!("{mark} swings {:.2} m2 outside the rooms", off / 1e6));
         }
     }
-    for (i, (a, pa)) in all.iter().enumerate() {
-        for (b, pb) in &all[i + 1..] {
+    for (i, (a, _)) in all.iter().enumerate() {
+        for (b, pb) in all.iter().skip(i + 1) {
             if a == b {
                 continue;
             }
-            let shared = swept(pa).iter().filter(|p| contains(pb, **p)).count() as f64 * cell;
+            let shared = points[i].iter().filter(|p| contains(pb, **p)).count() as f64 * cell;
             if shared > ALLOWED {
                 out.push(format!("{a} and {b} sweep {:.2} m2 of the same floor", shared / 1e6));
             }

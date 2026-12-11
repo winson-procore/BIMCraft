@@ -9,8 +9,6 @@ type P = [f64; 2];
 
 /// The families' `Frame Width`: how far inside its jamb a leaf hangs.
 const FRAME: f64 = 50.0;
-/// Half an interior wall: how far a room's face lies inside its box.
-const HALF_WALL: f64 = 65.0;
 /// How far a swing may pass a face, or two swings meet, and still be clear, mm.
 const SLACK: f64 = 1.0;
 /// Chords an arc is taken as.
@@ -56,7 +54,7 @@ pub fn sectors(family: &str, d: &Placed, flip_facing: bool, flip_hand: bool) -> 
 
 /// Whether `p` is in the room made of `boxes` (on the walls' centre lines), inside its faces: a box's side that another box of
 /// the room continues across is no face.
-fn in_room(boxes: &[Box4], p: P) -> bool {
+fn in_room(boxes: &[Box4], p: P, half_wall: f64) -> bool {
     boxes.iter().any(|b| {
         let (x0, y0, x1, y1) = (b.0 as f64, b.1 as f64, (b.0 + b.2) as f64, (b.1 + b.3) as f64);
         let open = |side: usize| {
@@ -71,14 +69,14 @@ fn in_room(boxes: &[Box4], p: P) -> bool {
                     }
             })
         };
-        let inset = |side: usize| if open(side) { 0.0 } else { HALF_WALL - SLACK };
+        let inset = |side: usize| if open(side) { 0.0 } else { half_wall - SLACK };
         p[0] >= x0 + inset(0) && p[0] <= x1 - inset(1) && p[1] >= y0 + inset(2) && p[1] <= y1 - inset(3)
     })
 }
 
 /// Whether every point of the swing is in the room.
-pub fn inside(boxes: &[Box4], swing: &[Vec<P>]) -> bool {
-    swing.iter().flatten().all(|p| in_room(boxes, *p))
+pub fn inside(boxes: &[Box4], swing: &[Vec<P>], half_wall: f64) -> bool {
+    swing.iter().flatten().all(|p| in_room(boxes, *p, half_wall))
 }
 
 /// Whether two convex polygons overlap by more than the slack (separating axes).
@@ -146,12 +144,12 @@ mod tests {
         // A closet 700 deep behind a wall along y = 0: a 900 door into it passes its back wall.
         let closet = [(-1000, 0, 2000, 700)];
         let s = sectors("Single Door", &door([0.0, 0.0], [1.0, 0.0]), false, false);
-        assert!(!inside(&closet, &s));
+        assert!(!inside(&closet, &s, 65.0));
         let room = [(-1000, 0, 2000, 1200)];
-        assert!(inside(&room, &s));
+        assert!(inside(&room, &s, 65.0));
         // The same room in two boxes: their seam is no face.
         let halves = [(-1000, 0, 1000, 1200), (0, 0, 1000, 1200)];
-        assert!(inside(&halves, &s));
+        assert!(inside(&halves, &s, 65.0));
     }
 
     #[test]

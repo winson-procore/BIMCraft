@@ -6,3 +6,14 @@
 /COMPILADO/
 /COMPILADO_COMPLETO/
 .vscode/
+
+# wins-adlc generated artifacts
+.wins-adlc/runs/
+.wins-adlc/*.log
+
+# wins-adlc generated artifacts
+.wins-adlc/runs/
+.wins-adlc/*.log
+.wins-adlc/state.tsv
+.wins-adlc/ledger.tsv
+.wins-adlc/REPORT.md

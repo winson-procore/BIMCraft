@@ -11,12 +11,10 @@ use std::sync::OnceLock;
 
 use super::emit::{DoorAt, WallAt};
 use super::family::{Against, Content};
+use super::wall_thickness::WallThickness;
 
 type P = [f64; 2];
 
-/// The exterior wall's thickness is not known here; a room's exterior face lies this far from the wall's centre line. Walls are
-/// told apart by their `exterior` flag, whose thickness is 250.
-const EXTERIOR_HALF: f64 = 125.0;
 /// Where a face is taken to be the face of a wall, mm.
 const FACE_TOL: f64 = 3.0;
 /// A window's clearance from a room's corner, a door and another window (the spec's 300), and what is added to be sure.
@@ -301,8 +299,9 @@ struct DoorBox {
     zone: [P; 4],
 }
 
-fn door_boxes(walls: &[WallAt], doors: &[DoorAt]) -> Vec<DoorBox> {
-    let segs: Vec<(Seg, f64)> = walls.iter().map(|w| (seg_of(w.a, w.b), if w.exterior { 250.0 } else { 130.0 })).collect();
+fn door_boxes(walls: &[WallAt], doors: &[DoorAt], wt: WallThickness) -> Vec<DoorBox> {
+    let segs: Vec<(Seg, f64)> =
+        walls.iter().map(|w| (seg_of(w.a, w.b), if w.exterior { wt.exterior as f64 } else { wt.interior as f64 })).collect();
     doors
         .iter()
         .filter_map(|d| {
@@ -332,7 +331,7 @@ struct Face {
 
 /// The faces of a room's exterior walls: each polygon edge parallel to an exterior wall and half its thickness from its centre
 /// line, and the length of exterior wall they hold together.
-fn faces(poly: &[P], ext: &[Seg]) -> (Vec<Face>, f64) {
+fn faces(poly: &[P], ext: &[Seg], ext_half: f64) -> (Vec<Face>, f64) {
     let mut out = Vec::new();
     let mut total = 0.0;
     for (a, b) in edges(poly) {
@@ -342,7 +341,7 @@ fn faces(poly: &[P], ext: &[Seg]) -> (Vec<Face>, f64) {
         }
         let mut on_segs = Vec::new();
         for (k, s) in ext.iter().enumerate() {
-            if cross(u, s.u).abs() >= 1e-3 || (on(s, a).0.abs() - EXTERIOR_HALF).abs() > FACE_TOL {
+            if cross(u, s.u).abs() >= 1e-3 || (on(s, a).0.abs() - ext_half).abs() > FACE_TOL {
                 continue;
             }
             let (t0, t1) = {
@@ -362,7 +361,7 @@ fn faces(poly: &[P], ext: &[Seg]) -> (Vec<Face>, f64) {
     (out, total)
 }
 
-fn windows(rooms: &[RoomIn], walls: &[WallAt], boxes: &[DoorBox]) -> (Vec<WindowAt>, Vec<[P; 4]>) {
+fn windows(rooms: &[RoomIn], walls: &[WallAt], boxes: &[DoorBox], ext_half: f64) -> (Vec<WindowAt>, Vec<[P; 4]>) {
     let ext: Vec<Seg> = walls.iter().filter(|w| w.exterior).map(|w| seg_of(w.a, w.b)).collect();
     let mut out: Vec<WindowAt> = Vec::new();
     let mut spans: Vec<(P, P)> = Vec::new();
@@ -371,7 +370,7 @@ fn windows(rooms: &[RoomIn], walls: &[WallAt], boxes: &[DoorBox]) -> (Vec<Window
         if !r.window {
             continue;
         }
-        let (faces, total) = faces(&r.poly, &ext);
+        let (faces, total) = faces(&r.poly, &ext, ext_half);
         let want = (total / PER_WINDOW).ceil() as usize;
         // Centres put on each face so far, along it.
         let mut held: Vec<Vec<f64>> = vec![Vec::new(); faces.len()];
@@ -394,7 +393,7 @@ fn windows(rooms: &[RoomIn], walls: &[WallAt], boxes: &[DoorBox]) -> (Vec<Window
                     let steps = ((hi - lo) / SLIDE).floor() as i64;
                     for k in 0..=steps {
                         let t = lo + k as f64 * SLIDE;
-                        let Some((c, span)) = centre(face, &ext, t, w) else { continue };
+                        let Some((c, span)) = centre(face, &ext, t, w, ext_half) else { continue };
                         let far = CLEAR + CLEAR_PLUS;
                         if boxes.iter().any(|d| seg_seg(span, d.span) < far) || spans.iter().any(|s| seg_seg(span, *s) < far) {
                             continue;
@@ -407,7 +406,7 @@ fn windows(rooms: &[RoomIn], walls: &[WallAt], boxes: &[DoorBox]) -> (Vec<Window
                     if let Some((_, t, c, span)) = best {
                         held[f].push(t);
                         spans.push(span);
-                        zones.push(rect(c, face.u, w / 2.0 + WINDOW_SIDE, EXTERIOR_HALF + WINDOW_DEEP));
+                        zones.push(rect(c, face.u, w / 2.0 + WINDOW_SIDE, ext_half + WINDOW_DEEP));
                         out.push(WindowAt { at: [c[0].round() as i64, c[1].round() as i64], ty, width: w as i64, room });
                         done = true;
                         break 'faces;
@@ -423,11 +422,11 @@ fn windows(rooms: &[RoomIn], walls: &[WallAt], boxes: &[DoorBox]) -> (Vec<Window
 }
 
 /// The point on the wall's centre line for the window at `t` along the face, and its span along it, when it is on an exterior wall.
-fn centre(face: &Face, ext: &[Seg], t: f64, w: f64) -> Option<(P, (P, P))> {
+fn centre(face: &Face, ext: &[Seg], t: f64, w: f64, ext_half: f64) -> Option<(P, (P, P))> {
     let p = add(face.a, mul(face.u, t));
     let s = face.on.iter().map(|k| &ext[*k]).find(|s| {
         let (off, along) = on(s, p);
-        off.abs() <= EXTERIOR_HALF + FACE_TOL && (0.0..=s.len).contains(&along)
+        off.abs() <= ext_half + FACE_TOL && (0.0..=s.len).contains(&along)
     })?;
     let c = sub(p, mul(normal(s.u), on(s, p).0));
     Some((c, (sub(c, mul(face.u, w / 2.0)), add(c, mul(face.u, w / 2.0)))))
@@ -603,10 +602,10 @@ fn components(rooms: &[RoomIn], boxes: &[DoorBox], seps: &[Vec<[i64; 2]>], windo
 
 /// The windows and components of a plan: `rooms` hold their measured boundaries (in the plan's order), `walls`, `doors` and
 /// `separators` as drawn.
-pub fn place(rooms: &[RoomIn], walls: &[WallAt], doors: &[DoorAt], separators: &[Vec<[i64; 2]>]) -> Placed {
+pub fn place(rooms: &[RoomIn], walls: &[WallAt], doors: &[DoorAt], separators: &[Vec<[i64; 2]>], wt: WallThickness) -> Placed {
     let rooms: Vec<RoomIn> = rooms.iter().map(|r| RoomIn { poly: simplify(&r.poly), window: r.window, contents: r.contents }).collect();
-    let boxes = door_boxes(walls, doors);
-    let (windows, window_zones) = windows(&rooms, walls, &boxes);
+    let boxes = door_boxes(walls, doors, wt);
+    let (windows, window_zones) = windows(&rooms, walls, &boxes, wt.exterior as f64 / 2.0);
     let (components, left_out) = components(&rooms, &boxes, separators, window_zones);
     Placed { windows, components, left_out }
 }

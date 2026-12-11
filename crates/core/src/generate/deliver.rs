@@ -27,6 +27,9 @@ const MAX_SEEDS: u64 = 1_000_000;
 const MAX_RERUN: i64 = 100_000;
 const MAX_JOBS: i64 = 64;
 const DEFAULT_RERUN: i64 = 50;
+/// The most rooms a `schema_version: 2` batch draws when it names no `max_rooms`, and the most it may name.
+const DEFAULT_MAX_ROOMS: i64 = 15;
+const MAX_ROOMS_BATCH: i64 = 50;
 const SALT: u64 = 0x5EED_0F0A_C0DE_1234;
 /// The area of an `area` batch's seed has a salt of its own, so a brief's rooms and areas never move together.
 const AREA_SALT: u64 = 0x5EED_A4EA_0F0A_77B1;
@@ -37,11 +40,12 @@ const V2_ROOMS_SALT: u64 = 0x325F_524F_4F4D_5321;
 const V2_INTERIOR_SALT: u64 = 0x325F_494E_5445_5221;
 const V2_BUMPS_SALT: u64 = 0x325F_4255_4D50_5321;
 const V2_GRIDLINES_SALT: u64 = 0x325F_4752_4944_5321;
+const V2_AREA_SALT: u64 = 0x325F_4152_4541_5321;
 /// A delivered building's name: this prefix and its running number in seed order, zero-padded so names sort as they count.
 const BUILDING_PREFIX: &str = "b";
 const BUILDING_DIGITS: usize = 9;
 const HEADER: &str = "seed,file,sha256,generator_version,units,wall_layers,door_layers,window_layers,building,floor,drawing";
-const HEADER_V2: &str = "seed,file,sha256,generator_version,units,wall_layers,door_layers,window_layers,building,floor,drawing,building_type,archetype,shape,rooms,interior,bumps,gridlines";
+const HEADER_V2: &str = "seed,file,sha256,generator_version,units,wall_layers,door_layers,window_layers,building,floor,drawing,building_type,archetype,shape,rooms,interior,bumps,gridlines,layout";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -92,6 +96,14 @@ struct BatchV2 {
     interior: Option<String>,
     bumps: Option<String>,
     gridlines: Option<String>,
+    /// The most rooms a plan of this batch may have, from 1 to 50; 15 when left out.
+    max_rooms: Option<i64>,
+    /// Pin a whole-integer target gross area (m²) for every seed of this batch.
+    area_m2: Option<i64>,
+    /// Lower bound of a whole-integer target gross area range (m²), paired with `max_area_m2`.
+    min_area_m2: Option<i64>,
+    /// Upper bound of a whole-integer target gross area range (m²), paired with `min_area_m2`.
+    max_area_m2: Option<i64>,
 }
 
 #[derive(Clone)]
@@ -101,6 +113,8 @@ pub(super) struct Job {
     pub(super) rooms: i64,
     /// The gross area, whole m2, of a seed of an `area` batch; `rooms` is then unused.
     pub(super) area: Option<i64>,
+    /// Optional whole-integer target gross area (m²) for a `schema_version: 2` shape-graph job.
+    pub(super) target_area_m2: Option<i64>,
     pub(super) tol: i64,
     pub(super) unreviewed: bool,
     pub(super) schema_version: i64,
@@ -109,6 +123,8 @@ pub(super) struct Job {
     pub(super) interior: Option<shape_graph::Interior>,
     pub(super) bumps: bool,
     pub(super) gridlines: bool,
+    /// The most rooms the plan may have (`schema_version: 2` only): a plan over it is an error, never delivered.
+    pub(super) max_rooms: Option<i64>,
 }
 
 struct RowMeta {
@@ -183,7 +199,9 @@ struct ReviewedFamily {
     building_type: String,
     weight: f64,
     rooms: (i64, i64),
+    limit_hi: i64,
     tol: i64,
+    area_by_rooms: BTreeMap<i64, (f64, f64)>,
 }
 
 /// The plain building type SD records. v1 still writes whatever the family file says.
@@ -210,18 +228,64 @@ fn reviewed_families() -> Result<BTreeMap<String, Vec<ReviewedFamily>>, Refusal>
         }
         let Some(building_type) = plain_building_type(&fam.building_type) else { continue };
         let (lo, hi, tol) = family_defaults(&fam);
+        let (_, limit_hi) = fam.count_limits();
+        let mut area_by_rooms = BTreeMap::new();
+        for n in lo..=limit_hi.min(MAX_ROOMS_BATCH) {
+            if let Some(bounds) = shape_graph::area_bounds(&fam, n) {
+                area_by_rooms.insert(n, bounds);
+            }
+        }
         groups.entry(building_type.clone()).or_default().push(ReviewedFamily {
             name: (*name).to_string(),
             building_type,
             weight: fam.weight,
             rooms: (lo, hi),
+            limit_hi,
             tol,
+            area_by_rooms,
         });
     }
     for fams in groups.values_mut() {
         fams.sort_by(|a, b| a.name.cmp(&b.name));
     }
     Ok(groups)
+}
+
+/// Choose a room count in `lo..=hi` for an area-driven v2 seed, preferring counts whose achievable gross area brackets `target`.
+fn rooms_for_target_area(fam: &ReviewedFamily, seed: u64, target: i64) -> i64 {
+    let (lo, hi) = fam.rooms;
+    let tf = target as f64;
+    let pick_from = |cands: &[i64]| cands[pick_index(seed, V2_ROOMS_SALT, cands.len())];
+    let comfortable: Vec<i64> =
+        (lo..=hi).filter(|n| fam.area_by_rooms.get(n).is_some_and(|&(a_lo, a_hi)| a_lo * 1.05 <= tf && tf <= a_hi * 0.90)).collect();
+    if !comfortable.is_empty() {
+        return pick_from(&comfortable);
+    }
+    let feasible: Vec<i64> =
+        (lo..=hi).filter(|n| fam.area_by_rooms.get(n).is_some_and(|&(a_lo, a_hi)| a_lo * 0.90 <= tf && tf <= a_hi * 1.08)).collect();
+    if !feasible.is_empty() {
+        return pick_from(&feasible);
+    }
+    let mut best_dist = f64::INFINITY;
+    let mut closest = Vec::new();
+    for n in lo..=hi {
+        let Some(&(a_lo, a_hi)) = fam.area_by_rooms.get(&n) else { continue };
+        let dist = if tf < a_lo {
+            a_lo - tf
+        } else if tf > a_hi {
+            tf - a_hi
+        } else {
+            0.0
+        };
+        if dist < best_dist - 1e-6 {
+            best_dist = dist;
+            closest.clear();
+            closest.push(n);
+        } else if (dist - best_dist).abs() <= 1e-6 {
+            closest.push(n);
+        }
+    }
+    if !closest.is_empty() { pick_from(&closest) } else { range_for(seed, V2_ROOMS_SALT, lo, hi) }
 }
 
 fn pick_index(seed: u64, salt: u64, n: usize) -> usize {
@@ -358,6 +422,7 @@ fn read_brief_v1(value: Value) -> Result<Vec<Job>, Refusal> {
                 seed,
                 rooms: rooms_for(seed, lo, hi),
                 area: b.area.map(|_| area_for(seed, alo.ceil() as i64, ahi.floor() as i64)),
+                target_area_m2: None,
                 tol: b.rooms_tol.unwrap_or(0),
                 unreviewed: b.unreviewed.is_some(),
                 schema_version: 1,
@@ -366,6 +431,7 @@ fn read_brief_v1(value: Value) -> Result<Vec<Job>, Refusal> {
                 interior: None,
                 bumps: true,
                 gridlines: false,
+                max_rooms: None,
             });
         }
     }
@@ -379,18 +445,49 @@ fn read_brief_v2(value: Value) -> Result<Vec<Job>, Refusal> {
         return Err(bad(format!("`batches` holds 1 to {MAX_BATCHES} batches")));
     }
     let groups = reviewed_families()?;
-    let all_types: Vec<String> = groups.keys().cloned().collect();
     let shapes = family::shapes().map_err(|e| bad(format!("the embedded shape catalogue: {e}")))?;
     let shape_ids: Vec<String> = shapes.iter().map(|s| s.id.clone()).collect();
     let mut ranges: Vec<(u64, u64)> = Vec::new();
     let mut total = 0u64;
     let mut batch_types: Vec<Vec<String>> = Vec::new();
     let mut batch_options: Vec<ShapedOptions> = Vec::new();
+    let mut batch_fits: Vec<BTreeMap<String, Vec<ReviewedFamily>>> = Vec::new();
+    let mut batch_caps: Vec<i64> = Vec::new();
+    let mut batch_areas: Vec<Option<(i64, i64)>> = Vec::new();
+    let max_area_int = MAX_AREA_M2 as i64;
     for (i, b) in brief.batches.iter().enumerate() {
         let at = |what: &str| bad(format!("batch {i}: {what}"));
         validate_ranges(&mut ranges, &mut total, b.first_seed, b.count, at)?;
+        let cap = b.max_rooms.unwrap_or(DEFAULT_MAX_ROOMS);
+        if !(1..=MAX_ROOMS_BATCH).contains(&cap) {
+            return Err(at(&format!("`max_rooms` is a whole number from 1 to {MAX_ROOMS_BATCH}")));
+        }
+        let area_range = match (b.area_m2, b.min_area_m2, b.max_area_m2) {
+            (None, None, None) => None,
+            (Some(a), None, None) => {
+                if !(1..=max_area_int).contains(&a) {
+                    return Err(at(&format!("`area_m2` is a whole number from 1 to {max_area_int}")));
+                }
+                Some((a, a))
+            }
+            (None, Some(lo), Some(hi)) => {
+                if !(1..=max_area_int).contains(&lo) || !(1..=max_area_int).contains(&hi) || lo > hi {
+                    return Err(at(&format!(
+                        "`min_area_m2` and `max_area_m2` are whole numbers from 1 to {max_area_int} with `min_area_m2 <= max_area_m2`"
+                    )));
+                }
+                Some((lo, hi))
+            }
+            (Some(_), Some(_), _) | (Some(_), _, Some(_)) => {
+                return Err(at("`area_m2` cannot be combined with `min_area_m2` or `max_area_m2`"));
+            }
+            (None, Some(_), None) | (None, None, Some(_)) => {
+                return Err(at("`min_area_m2` and `max_area_m2` must be given together"));
+            }
+        };
+        let fits = fitting_families(&groups, cap);
         let types = match &b.building_types {
-            None => all_types.clone(),
+            None => fits.keys().cloned().collect::<Vec<String>>(),
             Some(list) => {
                 if list.is_empty() {
                     return Err(at("`building_types` is non-empty"));
@@ -403,28 +500,50 @@ fn read_brief_v2(value: Value) -> Result<Vec<Job>, Refusal> {
                     if !groups.contains_key(bt) {
                         return Err(at(&format!("`building_types` names a type no reviewed family covers: {bt:?}")));
                     }
+                    if !fits.contains_key(bt) {
+                        return Err(at(&format!("`building_types` names {bt:?}, which has no reviewed family of at most {cap} rooms")));
+                    }
                 }
                 list.clone()
             }
         };
+        if types.is_empty() {
+            return Err(at(&format!("no reviewed family has at most {cap} rooms")));
+        }
         let opts = ShapedOptions::parse(b.interior.as_deref(), b.bumps.as_deref(), b.gridlines.as_deref()).map_err(|e| at(&e))?;
         if matches!(opts.interior, Some(shape_graph::Interior::Mixed)) {
             return Err(at("`interior` is `aligned` or `jogged`; got \"mixed\""));
         }
         batch_types.push(types);
         batch_options.push(opts);
+        batch_fits.push(fits);
+        batch_caps.push(cap);
+        batch_areas.push(area_range);
     }
     check_overlaps(&mut ranges)?;
     let mut jobs = Vec::with_capacity(total as usize);
-    for (b, (types, opts)) in brief.batches.iter().zip(batch_types.iter().zip(batch_options.iter())) {
+    let per_batch = brief
+        .batches
+        .iter()
+        .zip(batch_types.iter().zip(batch_options.iter()))
+        .zip(batch_fits.iter().zip(batch_caps.iter().zip(batch_areas.iter())));
+    for ((b, (types, opts)), (fits, (cap, area_range))) in per_batch {
         for seed in b.first_seed..b.first_seed + b.count {
             let bt = types[pick_index(seed, V2_BUILDING_TYPE_SALT, types.len())].clone();
-            let Some(fams) = groups.get(&bt) else {
+            let Some(fams) = fits.get(&bt) else {
                 return Err(bad(format!("`building_types` names a type no reviewed family covers: {bt:?}")));
             };
             let fam = &fams[pick_weighted(seed, V2_FAMILY_SALT, fams)];
-            let (lo, hi) = fam.rooms;
-            let rooms = range_for(seed, V2_ROOMS_SALT, lo, hi);
+            let (rooms, target_area_m2) = match *area_range {
+                Some((alo, ahi)) => {
+                    let target = if alo == ahi { alo } else { range_for(seed, V2_AREA_SALT, alo, ahi) };
+                    (rooms_for_target_area(fam, seed, target), Some(target))
+                }
+                None => {
+                    let (lo, hi) = fam.rooms;
+                    (range_for(seed, V2_ROOMS_SALT, lo, hi), None)
+                }
+            };
             let shape = shape_ids[pick_index(seed, V2_SHAPE_SALT, shape_ids.len())].clone();
             let interior = opts.interior.unwrap_or(if seed_bool(seed, V2_INTERIOR_SALT) {
                 shape_graph::Interior::Jogged
@@ -438,7 +557,9 @@ fn read_brief_v2(value: Value) -> Result<Vec<Job>, Refusal> {
                 seed,
                 rooms,
                 area: None,
-                tol: fam.tol,
+                target_area_m2,
+                // The tolerance never takes a plan past the cap: the plan may have up to `rooms + tol`.
+                tol: fam.tol.min(*cap - rooms).max(0),
                 unreviewed: false,
                 schema_version: 2,
                 building_type: Some(fam.building_type.clone()),
@@ -446,11 +567,33 @@ fn read_brief_v2(value: Value) -> Result<Vec<Job>, Refusal> {
                 interior: Some(interior),
                 bumps,
                 gridlines,
+                max_rooms: Some(*cap),
             });
         }
     }
     jobs.sort_by_key(|j| j.seed);
     Ok(jobs)
+}
+
+/// The reviewed families a batch capped at `cap` rooms may draw from: those whose fewest rooms fit under it, each with its most
+/// cut to `cap`. When the brief asks for more than the default 15, a family whose reviewed most already reaches 15 is raised up to
+/// `cap` within its own room limit; one reviewed below 15 keeps its range. A type none of whose families fit is left out.
+fn fitting_families(groups: &BTreeMap<String, Vec<ReviewedFamily>>, cap: i64) -> BTreeMap<String, Vec<ReviewedFamily>> {
+    let mut out = BTreeMap::new();
+    for (bt, fams) in groups {
+        let kept: Vec<ReviewedFamily> = fams
+            .iter()
+            .filter(|f| f.rooms.0 <= cap)
+            .map(|f| {
+                let hi = if cap > DEFAULT_MAX_ROOMS && f.rooms.1 >= DEFAULT_MAX_ROOMS { cap.min(f.limit_hi) } else { f.rooms.1.min(cap) };
+                ReviewedFamily { rooms: (f.rooms.0, hi.max(f.rooms.0)), ..f.clone() }
+            })
+            .collect();
+        if !kept.is_empty() {
+            out.insert(bt.clone(), kept);
+        }
+    }
+    out
 }
 
 fn valid_id(id: &str) -> bool {
@@ -493,6 +636,7 @@ fn make_one(job: &Job, writer: &crate::cad::DwgWriter, gv: &str, dir: &Path) -> 
                 shape_graph::Request::new(job.archetype.clone(), job.seed, job.rooms, job.tol, job.shape.clone(), job.gridlines);
             request.interior = job.interior.unwrap_or(request.interior);
             request.bumps = job.bumps;
+            request.target_area_m2 = job.target_area_m2;
             match shape_graph::build(&request, job.unreviewed) {
                 Ok(b) => b,
                 Err(Refusal { code, message }) => return Ok(Outcome::Skipped { seed: job.seed, code, message }),
@@ -519,6 +663,11 @@ fn make_one(job: &Job, writer: &crate::cad::DwgWriter, gv: &str, dir: &Path) -> 
     } else {
         None
     };
+    if let (Some(cap), Some(m)) = (job.max_rooms, &meta)
+        && m.rooms as i64 > cap
+    {
+        return Err(format!("generation_failed: seed {} made {} rooms, over `max_rooms` {cap}", job.seed, m.rooms));
+    }
     let name = format!("{}_s{}.dwg", job.archetype, job.seed);
     let at = dir.join("dwg").join(&name);
     crate::ids::keeping_reproducible(|| -> Result<(), String> {
@@ -541,6 +690,29 @@ fn make_one(job: &Job, writer: &crate::cad::DwgWriter, gv: &str, dir: &Path) -> 
                 scratch
                     .execute("drawing_property", &json!({"name": name, "value": value}))
                     .map_err(|e| format!("generation_failed: {e}"))?;
+            }
+            if let Some(ext) = manifest["wall_thickness"]["exterior_mm"].as_i64() {
+                scratch
+                    .execute("drawing_property", &json!({"name": "exterior_wall_mm", "value": ext.to_string()}))
+                    .map_err(|e| format!("generation_failed: {e}"))?;
+            }
+            if let Some(int) = manifest["wall_thickness"]["interior_mm"].as_i64() {
+                scratch
+                    .execute("drawing_property", &json!({"name": "interior_wall_mm", "value": int.to_string()}))
+                    .map_err(|e| format!("generation_failed: {e}"))?;
+            }
+            if let Some(target) = job.target_area_m2 {
+                let target_s = target.to_string();
+                for (name, value) in [("layout_engine", "shape-graph-area"), ("target_area_m2", target_s.as_str())] {
+                    scratch
+                        .execute("drawing_property", &json!({"name": name, "value": value}))
+                        .map_err(|e| format!("generation_failed: {e}"))?;
+                }
+                if let Some(gross) = manifest["gross_area_m2"].as_f64() {
+                    scratch
+                        .execute("drawing_property", &json!({"name": "gross_area_m2", "value": format!("{gross:.2}")}))
+                        .map_err(|e| format!("generation_failed: {e}"))?;
+                }
             }
         }
         scratch
@@ -616,7 +788,10 @@ fn csv_row(r: &Row, gv: &str) -> String {
 fn csv_row_v2(r: &Row, gv: &str) -> String {
     let base = csv_row(r, gv);
     match &r.meta {
-        Some(m) => format!("{base},{},{},{},{},{},{},{}", m.building_type, m.archetype, m.shape, m.rooms, m.interior, m.bumps, m.gridlines),
+        Some(m) => format!(
+            "{base},{},{},{},{},{},{},{},{}",
+            m.building_type, m.archetype, m.shape, m.rooms, m.interior, m.bumps, m.gridlines, r.layout
+        ),
         None => base,
     }
 }
@@ -634,6 +809,101 @@ fn manifest(rows: &[&Row], gv: &str) -> String {
         text.push('\n');
     }
     text
+}
+
+/// A share of `whole`, to four places; 0 when there is nothing whole.
+fn share(part: usize, whole: usize) -> f64 {
+    if whole == 0 { 0.0 } else { ((part as f64 / whole as f64) * 10_000.0).round() / 10_000.0 }
+}
+
+/// G4: how often a layout repeats in a delivery. A layout is its canonical hash, so one layout from two seeds or two chunks
+/// counts as one; the top layouts are the ten most copied, the most first, then by hash.
+fn layout_diversity(rows: &[&Row]) -> Value {
+    let mut copies: BTreeMap<&str, usize> = BTreeMap::new();
+    for r in rows {
+        *copies.entry(r.layout.as_str()).or_default() += 1;
+    }
+    let delivered = rows.len();
+    let distinct = copies.len();
+    let mut top: Vec<(&str, usize)> = copies.iter().map(|(l, n)| (*l, *n)).collect();
+    top.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    let top10: usize = top.iter().take(10).map(|t| t.1).sum();
+    let mut per_type: BTreeMap<&str, BTreeMap<&str, usize>> = BTreeMap::new();
+    for r in rows {
+        if let Some(m) = &r.meta {
+            *per_type.entry(m.building_type.as_str()).or_default().entry(r.layout.as_str()).or_default() += 1;
+        }
+    }
+    let mut by_type = serde_json::Map::new();
+    for (t, layouts) in &per_type {
+        let n: usize = layouts.values().sum();
+        let d = layouts.len();
+        by_type.insert(t.to_string(), json!({"delivered_rows": n, "distinct_layouts": d, "duplicate_layout_rate": share(n - d, n)}));
+    }
+    json!({
+        "delivered_rows": delivered,
+        "distinct_layouts": distinct,
+        "duplicate_rows": delivered - distinct,
+        "duplicate_layout_rate": share(delivered - distinct, delivered),
+        "max_copies_per_layout": top.first().map_or(0, |t| t.1),
+        "top10_layout_share": share(top10, delivered),
+        "top_layouts": top.iter().take(10).map(|(l, n)| json!({"layout": l, "copies": n})).collect::<Vec<Value>>(),
+        "by_building_type": by_type,
+    })
+}
+
+/// How many of a group's seeds were asked for, delivered and skipped.
+#[derive(Default)]
+struct Tally {
+    requested: usize,
+    delivered: usize,
+}
+
+fn tally_json(groups: &BTreeMap<String, Tally>) -> Value {
+    let mut out = serde_json::Map::new();
+    for (k, t) in groups {
+        let skipped = t.requested - t.delivered;
+        out.insert(
+            k.clone(),
+            json!({"requested": t.requested, "delivered": t.delivered, "skipped": skipped, "failure_rate": share(skipped, t.requested)}),
+        );
+    }
+    Value::Object(out)
+}
+
+/// G2: the seeds asked for, delivered and skipped; the skip codes; the failure rate overall, per building type and per shape.
+fn failure_report(jobs: &[Job], rows: &[&Row], skipped: &[Value]) -> Value {
+    let delivered: BTreeSet<u64> = rows.iter().map(|r| r.seed).collect();
+    let mut codes: BTreeMap<String, usize> = BTreeMap::new();
+    for s in skipped {
+        if let Some(code) = s["error"].as_str() {
+            *codes.entry(code.to_string()).or_default() += 1;
+        }
+    }
+    let mut by_type: BTreeMap<String, Tally> = BTreeMap::new();
+    let mut by_shape: BTreeMap<String, Tally> = BTreeMap::new();
+    for job in jobs {
+        let ok = delivered.contains(&job.seed);
+        if let Some(t) = &job.building_type {
+            let e = by_type.entry(t.clone()).or_default();
+            e.requested += 1;
+            e.delivered += usize::from(ok);
+        }
+        if let Some(sh) = &job.shape {
+            let e = by_shape.entry(sh.clone()).or_default();
+            e.requested += 1;
+            e.delivered += usize::from(ok);
+        }
+    }
+    json!({
+        "requested_seeds": jobs.len(),
+        "delivered_seeds": rows.len(),
+        "skipped_seeds": skipped.len(),
+        "failure_rate": share(skipped.len(), jobs.len()),
+        "skip_codes": codes,
+        "failure_by_building_type": tally_json(&by_type),
+        "failure_by_shape": tally_json(&by_shape),
+    })
 }
 
 /// What this run made, so a failure takes exactly that away again.
@@ -846,7 +1116,9 @@ fn write_delivery(
         }
     }
     let _ = &given.brief;
-    Ok(json!({
+    let failures = failure_report(jobs, &rows, &skipped);
+    let diversity = layout_diversity(&rows);
+    let mut reply = json!({
         "folder": dfold.display().to_string(),
         "rerun_folder": rfold.map(|r| r.display().to_string()),
         "generator_version": gv,
@@ -855,5 +1127,12 @@ fn write_delivery(
         "average_file_bytes": total as f64 / files as f64,
         "skipped": skipped,
         "sources": sources,
-    }))
+    });
+    if let Some(o) = reply.as_object_mut() {
+        if let Value::Object(extra) = failures {
+            o.extend(extra);
+        }
+        o.insert("layout_diversity".to_string(), diversity);
+    }
+    Ok(reply)
 }

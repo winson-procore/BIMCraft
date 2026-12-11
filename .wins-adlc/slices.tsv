@@ -1,0 +1,6 @@
+# id	spec	section	done_check	previous_check
+v18-g4-layout-gate	specs/v18-synthetic-drawing-handoff.md	G4	done/v18-g4-layout-gate.sh	
+v18-g2-failure-gate	specs/v18-synthetic-drawing-handoff.md	G2	done/v18-g2-failure-gate.sh	done/v18-g4-layout-gate.sh
+v18-g5-wall-thickness	specs/v18-synthetic-drawing-handoff.md	G5	done/v18-g5-wall-thickness.sh	done/v18-g2-failure-gate.sh
+v18-g3-building-types	specs/v18-synthetic-drawing-handoff.md	G3	done/v18-g3-building-types.sh	done/v18-g5-wall-thickness.sh
+v18-g1-area-engine	specs/v18-synthetic-drawing-handoff.md	G1	done/v18-g1-area-engine.sh	done/v18-g3-building-types.sh

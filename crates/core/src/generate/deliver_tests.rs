@@ -1,4 +1,7 @@
 //! `deliver` through `Session::execute`, with a fake DWG writer (the DXF text as the file's bytes).
+//!
+//! Each plan a delivery builds costs seconds in a debug build, so the tests that build share one small brief each and check all
+//! they can on it; what a brief alone decides is checked on the jobs it reads (`read_brief_for_tests`), which builds nothing.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -57,6 +60,14 @@ fn brief3(d: &Path) -> String {
     )
 }
 
+fn brief1(d: &Path) -> String {
+    put(
+        d,
+        "brief1.json",
+        br#"{"schema_version": 1, "batches": [{"archetype": "house", "first_seed": 1, "count": 1, "rooms": [8, 12], "rooms_tol": 2}]}"#,
+    )
+}
+
 fn params(d: &Path, brief: &str, id: &str, rights: Option<&str>, root: &Path) -> Value {
     let mut p = json!({"brief": brief, "delivery_id": id, "path": root.display().to_string(), "rerun": 2, "jobs": 2});
     if let Some(r) = rights {
@@ -86,108 +97,51 @@ fn tree(root: &Path) -> BTreeMap<String, (bool, u64, std::time::SystemTime, Vec<
     out
 }
 
+fn names(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir).expect("ls").flatten().map(|e| e.file_name().to_string_lossy().into()).collect();
+    names.sort();
+    names
+}
+
+/// One v1 delivery with a rights file and a rerun of two: the folder holds the delivery and its rerun and nothing else, each with
+/// the rights, a manifest numbered in seed order and drawings that carry the generator version; the first drawing's bytes are pinned.
 #[test]
-fn a_delivery_writes_the_folder_and_nothing_else() {
-    let d = dir("layout");
+fn a_v1_delivery_writes_its_folder_manifest_and_drawings() {
+    let d = dir("v1");
     let root = d.join("root");
     std::fs::create_dir_all(&root).expect("root");
     let rights = put(&d, "rights.txt", RIGHTS);
     let brief = brief3(&d);
-    let mut s = session();
-    let reply = s.execute("deliver", &params(&d, &brief, "t1", Some(&rights), &root)).expect("deliver");
+    let reply = session().execute("deliver", &params(&d, &brief, "t1", Some(&rights), &root)).expect("deliver");
     assert_eq!(reply["generator_version"], GV);
     assert_eq!(reply["files"], 4);
     assert!(reply["skipped"].as_array().is_some_and(Vec::is_empty));
+    assert!(reply["folder"].as_str().is_some_and(|f| Path::new(f).ends_with(Path::new(GV).join("t1"))));
+    assert!(reply["rerun_folder"].as_str().is_some_and(|f| Path::new(f).ends_with(Path::new(GV).join("t1-rerun"))));
+    assert!(reply["sources"]["house"].as_array().is_some_and(|a| !a.is_empty()));
+
     let gv = root.join(GV);
-    assert_eq!(std::fs::read_dir(&root).expect("ls").count(), 1);
-    let mut inner: Vec<String> = std::fs::read_dir(&gv).expect("ls").flatten().map(|e| e.file_name().to_string_lossy().into()).collect();
-    inner.sort();
-    assert_eq!(inner, ["t1", "t1-rerun"]);
+    assert_eq!(names(&root), [GV]);
+    assert_eq!(names(&gv), ["t1", "t1-rerun"]);
+    let want = format!("  9\n$CUSTOMPROPERTYTAG\n  1\ngenerator_version\n  9\n$CUSTOMPROPERTY\n  1\n{GV}\n");
     for (folder, n) in [("t1", 4), ("t1-rerun", 2)] {
         let f = gv.join(folder);
-        let mut names: Vec<String> = std::fs::read_dir(&f).expect("ls").flatten().map(|e| e.file_name().to_string_lossy().into()).collect();
-        names.sort();
-        assert_eq!(names, ["RIGHTS.txt", "dwg", "manifest.csv"]);
+        assert_eq!(names(&f), ["RIGHTS.txt", "dwg", "manifest.csv"]);
         assert_eq!(std::fs::read(f.join("RIGHTS.txt")).expect("rights"), RIGHTS);
-        assert_eq!(std::fs::read_dir(f.join("dwg")).expect("ls").count(), n);
-    }
-    assert!(reply["folder"].as_str().is_some_and(|f| f.ends_with(&format!("{GV}/t1"))));
-    assert!(reply["rerun_folder"].as_str().is_some_and(|f| f.ends_with(&format!("{GV}/t1-rerun"))));
-    assert!(reply["sources"]["house"].as_array().is_some_and(|a| !a.is_empty()));
-}
-
-#[test]
-fn every_delivered_dwg_carries_the_generator_version_as_a_drawing_property() {
-    let d = dir("property");
-    let root = d.join("root");
-    std::fs::create_dir_all(&root).expect("root");
-    let brief = brief3(&d);
-    session().execute("deliver", &params(&d, &brief, "p", Some("emailed"), &root)).expect("deliver");
-    let want = format!("  9\n$CUSTOMPROPERTYTAG\n  1\ngenerator_version\n  9\n$CUSTOMPROPERTY\n  1\n{GV}\n");
-    let mut n = 0;
-    for folder in ["p", "p-rerun"] {
-        for e in std::fs::read_dir(root.join(GV).join(folder).join("dwg")).expect("ls").flatten() {
-            let dwg = std::fs::read_to_string(e.path()).expect("the fake writer's DXF text");
-            assert!(dwg.contains(&want), "{} has no generator_version property", e.path().display());
-            n += 1;
+        assert_eq!(names(&f.join("dwg")).len(), n);
+        for name in names(&f.join("dwg")) {
+            let dwg = std::fs::read_to_string(f.join("dwg").join(&name)).expect("the fake writer's DXF text");
+            assert!(dwg.contains(&want), "{folder}/{name} has no generator_version property");
         }
     }
-    assert_eq!(n, 4 + 2);
-}
 
-#[test]
-fn rerun_0_makes_no_rerun_folder_and_no_rerun_dwg() {
-    let d = dir("rerun0");
-    let root = d.join("root");
-    std::fs::create_dir_all(&root).expect("root");
-    let brief = brief3(&d);
-    let mut s = session();
-    let mut p = params(&d, &brief, "z", Some("emailed"), &root);
-    p["rerun"] = json!(0);
-    let reply = s.execute("deliver", &p).expect("deliver");
-    assert_eq!(reply["files"], 4);
-    assert_eq!(reply["rerun_folder"], Value::Null);
-    let inner: Vec<String> =
-        std::fs::read_dir(root.join(GV)).expect("ls").flatten().map(|e| e.file_name().to_string_lossy().into()).collect();
-    assert_eq!(inner, ["z"]);
-    assert!(tree(&root).keys().all(|k| !k.contains("rerun")), "{:?}", tree(&root).keys());
-    p["rerun"] = json!(-1);
-    p["delivery_id"] = json!("z2");
-    refused(&mut s, &p, "invalid_params");
-}
-
-#[test]
-fn v1_rooms_delivery_sha_is_golden() {
-    let d = dir("v1-golden");
-    let root = d.join("root");
-    std::fs::create_dir_all(&root).expect("root");
-    let brief = brief3(&d);
-    let mut p = params(&d, &brief, "gold", Some("emailed"), &root);
-    p["rerun"] = json!(0);
-    session().execute("deliver", &p).expect("deliver");
-    let csv = std::fs::read_to_string(root.join(GV).join("gold").join("manifest.csv")).expect("csv");
-    let first = csv.lines().nth(1).expect("row").split(',').collect::<Vec<_>>();
-    assert_eq!(first[1], "dwg/house_s1.dwg");
-    assert_eq!(first[2], "c785e6e0cccc4dd93d198179c2d1802f93bc485f87fa86724861f2af87f4f0ee");
-}
-
-#[test]
-fn the_manifest_numbers_its_buildings_in_seed_order() {
-    let d = dir("manifest");
-    let root = d.join("root");
-    std::fs::create_dir_all(&root).expect("root");
-    let rights = put(&d, "rights.txt", RIGHTS);
-    let brief = brief3(&d);
-    let mut s = session();
-    let reply = s.execute("deliver", &params(&d, &brief, "m1", Some(&rights), &root)).expect("deliver");
-    let f = root.join(GV).join("m1");
+    let f = gv.join("t1");
     let text = std::fs::read_to_string(f.join("manifest.csv")).expect("csv");
     assert!(!text.contains('\r') && text.ends_with('\n'));
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(lines[0], "seed,file,sha256,generator_version,units,wall_layers,door_layers,window_layers,building,floor,drawing");
     assert_eq!(lines.len(), 5);
     let mut total = 0;
-    let mut buildings = std::collections::BTreeSet::new();
     for (i, line) in lines[1..].iter().enumerate() {
         let c: Vec<&str> = line.split(',').collect();
         assert_eq!(c.len(), 11, "{line}");
@@ -198,81 +152,151 @@ fn the_manifest_numbers_its_buildings_in_seed_order() {
         total += bytes.len();
         assert_eq!(&c[3..8], [GV, "mm", "A-WALL", "A-DOOR", "A-GLAZ"]);
         assert_eq!(c[8], format!("b{:09}", i + 1));
-        buildings.insert(c[8].to_string());
         assert_eq!((c[9], c[10]), ("1", ""));
     }
-    assert_eq!(buildings.len(), 4);
+    let first: Vec<&str> = lines[1].split(',').collect();
+    // Re-recorded when wall thicknesses came to vary by seed (G5).
+    assert_eq!(first[2], "9f684efef48de2124141e4ddd0c5f5fd4ea2439e5e297c1be7287852da0d99d8", "past deliveries depend on these bytes");
     assert!(reply["buildings"].as_u64().is_some_and(|n| (1..=4).contains(&n)), "{reply}");
     assert_eq!(reply["average_file_bytes"].as_f64().map(|a| a.round() as usize), Some((total as f64 / 4.0).round() as usize));
-    // The rerun's rows are the delivery's rows for its seeds.
-    let rerun = std::fs::read_to_string(root.join(GV).join("m1-rerun").join("manifest.csv")).expect("rerun csv");
+    // The rerun's rows are the delivery's rows for its seeds, seeds 2 and 4 of four: spread through the delivery.
+    let rerun = std::fs::read_to_string(gv.join("t1-rerun").join("manifest.csv")).expect("rerun csv");
     let rl: Vec<&str> = rerun.lines().collect();
     assert_eq!(rl.len(), 3);
-    for l in &rl[1..] {
-        assert!(lines.contains(l), "{l}");
-    }
-    // Seeds 2 and 4 of four: spread through the delivery.
+    assert!(rl[1..].iter().all(|l| lines.contains(l)), "{rl:?}");
     assert!(rl[1].starts_with("2,") && rl[2].starts_with("4,"), "{rl:?}");
 }
 
+/// `rerun: 0` writes no rerun folder and `rights: "emailed"` no rights file: the delivery's own folder alone.
 #[test]
-fn the_tree_does_not_depend_on_the_jobs() {
+fn rerun_0_and_emailed_rights_write_the_delivery_alone() {
+    let d = dir("rerun0");
+    let root = d.join("root");
+    std::fs::create_dir_all(&root).expect("root");
+    let brief = brief1(&d);
+    let mut s = session();
+    let mut p = params(&d, &brief, "z", Some("emailed"), &root);
+    p["rerun"] = json!(0);
+    let reply = s.execute("deliver", &p).expect("deliver");
+    assert_eq!(reply["files"], 1);
+    assert_eq!(reply["rerun_folder"], Value::Null);
+    assert_eq!(names(&root.join(GV)), ["z"]);
+    assert_eq!(names(&root.join(GV).join("z")), ["dwg", "manifest.csv"]);
+    p["rerun"] = json!(-1);
+    p["delivery_id"] = json!("z2");
+    refused(&mut s, &p, "invalid_params");
+}
+
+/// Plans are built on several threads; how many changes no byte of the delivery.
+#[test]
+fn the_jobs_do_not_change_the_bytes() {
     let d = dir("jobs");
-    let rights = put(&d, "rights.txt", RIGHTS);
-    let brief = brief3(&d);
+    let brief = v2_brief(
+        &d,
+        "brief.json",
+        r#"{"schema_version": 2, "batches": [{"first_seed": 21, "count": 3, "building_types": ["residential"], "gridlines": "off"}]}"#,
+    );
     let mut trees = Vec::new();
     for jobs in [1, 3] {
         let root = d.join(format!("root{jobs}"));
         std::fs::create_dir_all(&root).expect("root");
-        let mut p = params(&d, &brief, "j", Some(&rights), &root);
+        let mut p = params(&d, &brief, "j", Some("emailed"), &root);
+        p["rerun"] = json!(0);
         p["jobs"] = json!(jobs);
         session().execute("deliver", &p).expect("deliver");
-        let t: BTreeMap<String, Vec<u8>> = tree(&root).into_iter().filter(|(_, v)| !v.0).map(|(k, v)| (k, v.3)).collect();
-        trees.push(t);
+        trees.push(tree(&root).into_iter().filter(|(_, v)| !v.0).map(|(k, v)| (k, v.3)).collect::<BTreeMap<_, _>>());
     }
     assert!(!trees[0].is_empty());
     assert_eq!(trees[0], trees[1]);
 }
 
+/// One small v2 delivery: the header, each drawing's properties against its row, the layout and failure reports against the rows,
+/// and the first plan rebuilt by `generate` from the values read back from its drawing.
 #[test]
-fn v2_stamps_properties_and_manifest_columns_for_every_delivered_dwg() {
-    let d = dir("v2-props");
+fn a_v2_delivery_stamps_its_rows_drawings_and_reports_alike() {
+    let d = dir("v2");
     let root = d.join("root");
     std::fs::create_dir_all(&root).expect("root");
     let brief = v2_brief(
         &d,
         "v2.json",
-        r#"{"schema_version": 2, "batches": [{"first_seed": 1, "count": 8, "building_types": ["office", "hospital"], "gridlines": "on"}]}"#,
+        r#"{"schema_version": 2, "batches": [{"first_seed": 1, "count": 3, "building_types": ["residential"], "gridlines": "on"}]}"#,
     );
+    let jobs = read_brief_for_tests(&brief).expect("jobs");
     let mut p = params(&d, &brief, "v2", Some("emailed"), &root);
     p["rerun"] = json!(0);
     let reply = session().execute("deliver", &p).expect("deliver");
     assert_eq!(reply["rerun_folder"], Value::Null);
     let folder = root.join(GV).join("v2");
-    assert!(!root.join(GV).join("v2-rerun").exists());
     let csv = std::fs::read_to_string(folder.join("manifest.csv")).expect("csv");
     let lines: Vec<&str> = csv.lines().collect();
     assert_eq!(
         lines[0],
-        "seed,file,sha256,generator_version,units,wall_layers,door_layers,window_layers,building,floor,drawing,building_type,archetype,shape,rooms,interior,bumps,gridlines"
+        "seed,file,sha256,generator_version,units,wall_layers,door_layers,window_layers,building,floor,drawing,building_type,archetype,shape,rooms,interior,bumps,gridlines,layout"
     );
-    assert!(lines.len() > 1, "{reply}");
-    for line in &lines[1..] {
-        let c: Vec<&str> = line.split(',').collect();
-        assert_eq!(c.len(), 18, "{line}");
+    let rows: Vec<Vec<&str>> = lines[1..].iter().map(|l| l.split(',').collect()).collect();
+    assert!(!rows.is_empty(), "{reply}");
+    let mut copies: BTreeMap<&str, usize> = BTreeMap::new();
+    for c in &rows {
+        assert_eq!(c.len(), 19, "{c:?}");
+        assert!(c[18].contains('-'), "the layout column holds the plan's layout hash: {c:?}");
+        *copies.entry(c[18]).or_default() += 1;
         let p = props(&std::fs::read_to_string(folder.join(c[1])).expect("dwg text"));
         assert_eq!(p["generator_version"], GV);
         assert_eq!(p["brief_schema"], "2");
-        assert_eq!(p["building_type"], c[11]);
-        assert_eq!(p["archetype"], c[12]);
-        assert_eq!(p["shape"], c[13]);
-        assert_eq!(p["rooms"], c[14]);
-        assert_eq!(p["interior"], c[15]);
-        assert_eq!(p["bumps"], c[16]);
-        assert_eq!(p["gridlines"], "on");
+        assert_eq!(
+            [&p["building_type"], &p["archetype"], &p["shape"], &p["rooms"], &p["interior"], &p["bumps"], &p["gridlines"]],
+            [c[11], c[12], c[13], c[14], c[15], c[16], c[17]]
+        );
         assert_eq!(c[17], "on");
-        assert!(matches!(p["building_type"].as_str(), "office" | "hospital"));
+        assert_eq!(c[11], "residential");
+        let ext: i64 = p["exterior_wall_mm"].parse().expect("exterior_wall_mm");
+        let int: i64 = p["interior_wall_mm"].parse().expect("interior_wall_mm");
+        assert!((200..=400).contains(&ext) && (100..=200).contains(&int) && ext > int, "ext={ext}, int={int}");
     }
+
+    let div = &reply["layout_diversity"];
+    assert_eq!(div["delivered_rows"], rows.len());
+    assert_eq!(div["distinct_layouts"], copies.len());
+    assert_eq!(div["duplicate_rows"], rows.len() - copies.len());
+    let most = *copies.values().max().expect("a layout");
+    assert_eq!(div["max_copies_per_layout"], most);
+    assert_eq!(div["top_layouts"][0]["copies"], most);
+    assert_eq!(div["top_layouts"].as_array().map(Vec::len), Some(copies.len().min(10)));
+    assert_eq!(reply["requested_seeds"], 3);
+    assert_eq!(reply["delivered_seeds"], rows.len());
+    assert_eq!(reply["skipped_seeds"], 3 - rows.len());
+    for key in ["failure_by_building_type", "failure_by_shape"] {
+        let total: u64 = reply[key].as_object().expect(key).values().map(|g| g["requested"].as_u64().expect("requested")).sum();
+        assert_eq!(total, 3, "{key} covers every requested seed");
+    }
+
+    let c = &rows[0];
+    let seed: u64 = c[0].parse().expect("seed");
+    let prop = props(&std::fs::read_to_string(folder.join(c[1])).expect("dwg text"));
+    let job = jobs.iter().find(|j| j.seed == seed).expect("job");
+    let out = d.join("generate");
+    session()
+        .execute(
+            "generate",
+            &json!({
+                "path": out.display().to_string(),
+                "archetype": prop["archetype"],
+                "seed": seed,
+                "rooms": prop["rooms"].parse::<i64>().expect("rooms"),
+                "rooms_tol": job.tol,
+                "shape": prop["shape"],
+                "interior": prop["interior"],
+                "bumps": prop["bumps"],
+                "gridlines": prop["gridlines"]
+            }),
+        )
+        .expect("generate");
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).expect("manifest")).expect("json");
+    assert_eq!(manifest["building"], c[18], "generate rebuilds the delivered layout");
+    assert_eq!(manifest["rooms"]["actual"].to_string(), prop["rooms"]);
+    assert_eq!(manifest["wall_thickness"]["exterior_mm"].to_string(), prop["exterior_wall_mm"]);
+    assert_eq!(manifest["wall_thickness"]["interior_mm"].to_string(), prop["interior_wall_mm"]);
 }
 
 #[test]
@@ -282,9 +306,22 @@ fn v2_seed_draws_cover_options_and_pins_do_not_move_other_draws() {
     let jobs = read_brief_for_tests(&all).expect("brief");
     assert_eq!(jobs.len(), 1000);
     let types: BTreeSet<_> = jobs.iter().filter_map(|j| j.building_type.as_deref()).collect();
-    assert_eq!(types, BTreeSet::from(["clinic", "educational", "hospital", "office", "residential"]));
+    assert_eq!(types, BTreeSet::from(["clinic", "commercial", "dining", "educational", "hospital", "office", "residential"]));
     let families: BTreeSet<_> = jobs.iter().map(|j| j.archetype.as_str()).collect();
-    assert_eq!(families, BTreeSet::from(["clinic", "hospital", "house", "medical-day", "office-pattern", "school", "studio-office"]));
+    assert_eq!(
+        families,
+        BTreeSet::from([
+            "clinic",
+            "commercial-retail",
+            "dining-restaurant",
+            "hospital",
+            "house",
+            "medical-day",
+            "office-pattern",
+            "school",
+            "studio-office",
+        ])
+    );
     let shapes: BTreeSet<String> = jobs.iter().filter_map(|j| j.shape.clone()).collect();
     let expected_shapes: BTreeSet<String> = shape_graph::family::shapes().expect("shapes").into_iter().map(|s| s.id).collect();
     assert_eq!(shapes, expected_shapes);
@@ -307,65 +344,6 @@ fn v2_seed_draws_cover_options_and_pins_do_not_move_other_draws() {
             (a.seed, &a.building_type, &a.archetype, &a.shape, a.rooms),
             (p.seed, &p.building_type, &p.archetype, &p.shape, p.rooms)
         );
-    }
-}
-
-#[test]
-fn v2_matches_generate_for_values_read_back_from_the_dwg() {
-    let d = dir("v2-matches-generate");
-    let root = d.join("root");
-    std::fs::create_dir_all(&root).expect("root");
-    let brief = v2_brief(
-        &d,
-        "brief.json",
-        r#"{"schema_version": 2, "batches": [{"first_seed": 11, "count": 3, "building_types": ["office"], "gridlines": "off"}]}"#,
-    );
-    let jobs = read_brief_for_tests(&brief).expect("jobs");
-    let mut p = params(&d, &brief, "match", Some("emailed"), &root);
-    p["rerun"] = json!(0);
-    session().execute("deliver", &p).expect("deliver");
-    let folder = root.join(GV).join("match");
-    let csv = std::fs::read_to_string(folder.join("manifest.csv")).expect("csv");
-    for (i, line) in csv.lines().skip(1).enumerate() {
-        let c: Vec<&str> = line.split(',').collect();
-        let seed: u64 = c[0].parse().unwrap();
-        assert_eq!(c[8], format!("b{:09}", i + 1));
-        let prop = props(&std::fs::read_to_string(folder.join(c[1])).expect("dwg text"));
-        let job = jobs.iter().find(|j| j.seed == seed).expect("job");
-        let out = d.join(format!("generate-{seed}"));
-        let generated = session()
-            .execute(
-                "generate",
-                &json!({
-                    "path": out.display().to_string(),
-                    "archetype": prop["archetype"],
-                    "seed": seed,
-                    "rooms": prop["rooms"].parse::<i64>().unwrap(),
-                    "rooms_tol": job.tol,
-                    "shape": prop["shape"],
-                    "interior": prop["interior"],
-                    "bumps": prop["bumps"],
-                    "gridlines": prop["gridlines"]
-                }),
-            )
-            .expect("generate");
-        let manifest: Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).expect("manifest")).expect("json");
-        let mut request = shape_graph::Request::new(
-            prop["archetype"].clone(),
-            seed,
-            prop["rooms"].parse::<i64>().unwrap(),
-            job.tol,
-            Some(prop["shape"].clone()),
-            prop["gridlines"] == "on",
-        );
-        request.interior = shape_graph::Interior::parse(&prop["interior"]).unwrap();
-        request.bumps = prop["bumps"] == "on";
-        let built = shape_graph::build(&request, false).expect("shape graph build");
-        assert_eq!(manifest["topology_hash"], generated["topology_hash"]);
-        assert_eq!(built.topology_hash, generated["topology_hash"]);
-        assert_eq!(manifest["shape"], prop["shape"]);
-        assert_eq!(manifest["rooms"]["actual"].to_string(), prop["rooms"]);
-        assert_eq!(manifest["interior"], prop["interior"]);
     }
 }
 
@@ -415,40 +393,10 @@ fn shared_option_errors_match_generate_word_for_word() {
 }
 
 #[test]
-fn v2_jobs_do_not_change_the_bytes() {
-    let d = dir("v2-jobs");
-    let brief = v2_brief(&d, "brief.json", r#"{"schema_version": 2, "batches": [{"first_seed": 21, "count": 6, "gridlines": "off"}]}"#);
-    let mut trees = Vec::new();
-    for jobs in [1, 8] {
-        let root = d.join(format!("root{jobs}"));
-        std::fs::create_dir_all(&root).expect("root");
-        let mut p = params(&d, &brief, "j", Some("emailed"), &root);
-        p["rerun"] = json!(0);
-        p["jobs"] = json!(jobs);
-        session().execute("deliver", &p).expect("deliver");
-        trees.push(tree(&root).into_iter().filter(|(_, v)| !v.0).map(|(k, v)| (k, v.3)).collect::<BTreeMap<_, _>>());
-    }
-    assert_eq!(trees[0], trees[1]);
-}
-
-#[test]
 fn v2_hundred_thousand_seed_brief_validates_without_building() {
     let d = dir("v2-scale-validate");
     let brief = v2_brief(&d, "brief.json", r#"{"schema_version": 2, "batches": [{"first_seed": 1, "count": 100000}]}"#);
     assert_eq!(read_brief_for_tests(&brief).expect("brief").len(), 100_000);
-}
-
-#[test]
-fn rights_emailed_leaves_no_rights_file() {
-    let d = dir("emailed");
-    let root = d.join("root");
-    std::fs::create_dir_all(&root).expect("root");
-    let brief = brief3(&d);
-    session().execute("deliver", &params(&d, &brief, "e", Some("emailed"), &root)).expect("deliver");
-    for f in ["e", "e-rerun"] {
-        let p = root.join(GV).join(f);
-        assert!(p.join("manifest.csv").is_file() && !p.join("RIGHTS.txt").exists());
-    }
 }
 
 fn refused(s: &mut Session, p: &Value, code: &str) {
@@ -463,7 +411,7 @@ fn refusals_write_nothing_at_all() {
     std::fs::create_dir_all(&root).expect("root");
     let rights = put(&d, "rights.txt", RIGHTS);
     let empty = put(&d, "empty.txt", b"");
-    let brief = brief3(&d);
+    let brief = brief1(&d);
     let overlap = put(
         &d,
         "overlap.json",
@@ -489,9 +437,11 @@ fn refusals_write_nothing_at_all() {
     assert_eq!(tree(&root), before);
 
     // A second delivery of the same id, and a rerun folder alone: refused, and nothing under ROOT changes.
-    s.execute("deliver", &params(&d, &brief, "x", Some(&rights), &root)).expect("deliver");
+    let mut once = params(&d, &brief, "x", Some(&rights), &root);
+    once["rerun"] = json!(0);
+    s.execute("deliver", &once).expect("deliver");
     let before = tree(&root);
-    refused(&mut s, &params(&d, &brief, "x", Some(&rights), &root), "delivery_exists");
+    refused(&mut s, &once, "delivery_exists");
     assert_eq!(tree(&root), before);
     std::fs::create_dir(root.join(GV).join("y-rerun")).expect("rerun folder");
     let before = tree(&root);
@@ -499,8 +449,9 @@ fn refusals_write_nothing_at_all() {
     assert_eq!(tree(&root), before);
 }
 
+/// Seeds no plan can meet are skipped with their code and take no building number, and the failure report counts them.
 #[test]
-fn a_batch_no_family_can_meet_is_skipped_with_its_code() {
+fn seeds_no_family_can_meet_are_skipped_counted_and_take_no_number() {
     let d = dir("skipped");
     let root = d.join("root");
     std::fs::create_dir_all(&root).expect("root");
@@ -509,27 +460,32 @@ fn a_batch_no_family_can_meet_is_skipped_with_its_code() {
         &d,
         "brief.json",
         br#"{"schema_version": 1, "batches": [
-        {"archetype": "house", "first_seed": 1, "count": 3, "rooms": [8, 12], "rooms_tol": 2},
+        {"archetype": "house", "first_seed": 1, "count": 2, "rooms": [8, 12], "rooms_tol": 2},
         {"archetype": "house", "first_seed": 101, "count": 2, "rooms": [2, 2], "rooms_tol": 0}]}"#,
     );
     let reply = s_deliver(&d, &brief, &rights, &root);
-    assert_eq!(reply["files"], 3);
+    assert_eq!(reply["files"], 2);
     let skipped = reply["skipped"].as_array().expect("skipped");
     assert_eq!(skipped.len(), 2);
     for (k, s) in skipped.iter().enumerate() {
         assert_eq!(s["seed"], 101 + k);
         assert_eq!(s["error"], "unsatisfiable_rooms");
     }
+    assert_eq!(reply["requested_seeds"], 4);
+    assert_eq!(reply["delivered_seeds"], 2);
+    assert_eq!(reply["skipped_seeds"], 2);
+    assert_eq!(reply["failure_rate"].as_f64(), Some(0.5));
+    assert_eq!(reply["skip_codes"], json!({"unsatisfiable_rooms": 2}));
     let csv = std::fs::read_to_string(root.join(GV).join("sk").join("manifest.csv")).expect("csv");
-    assert_eq!(csv.lines().count(), 4);
-    // Skipped seeds take no number: the delivered rows run on without a gap.
     let names: Vec<&str> = csv.lines().skip(1).filter_map(|l| l.split(',').nth(8)).collect();
-    assert_eq!(names, ["b000000001", "b000000002", "b000000003"]);
+    assert_eq!(names, ["b000000001", "b000000002"]);
     assert!(!root.join(GV).join("sk").join("dwg").join("house_s101.dwg").exists());
 }
 
 fn s_deliver(d: &Path, brief: &str, rights: &str, root: &Path) -> Value {
-    session().execute("deliver", &params(d, brief, "sk", Some(rights), root)).expect("deliver")
+    let mut p = params(d, brief, "sk", Some(rights), root);
+    p["rerun"] = json!(0);
+    session().execute("deliver", &p).expect("deliver")
 }
 
 #[test]
@@ -555,6 +511,10 @@ fn briefs_the_schema_does_not_allow_are_invalid() {
         r#"{"schema_version": 1, "batches": [{"archetype": "house", "first_seed": 1, "count": 1, "rooms": [12, 8]}]}"#,
         r#"{"schema_version": 1, "batches": [{"archetype": "house", "first_seed": 1, "count": 5000000, "rooms": [8, 12]}]}"#,
         r#"{"schema_version": 1, "batches": [{"archetype": "house", "first_seed": 1, "count": 1, "rooms": [8, 12], "extra": 1}]}"#,
+        r#"{"schema_version": 1, "batches": [{"archetype": "clinic", "first_seed": 1, "count": 1, "rooms": [8, 12], "area": [600, 700]}]}"#,
+        r#"{"schema_version": 1, "batches": [{"archetype": "clinic", "first_seed": 1, "count": 1}]}"#,
+        r#"{"schema_version": 1, "batches": [{"archetype": "office", "first_seed": 1, "count": 1, "rooms": [8, 12]}]}"#,
+        r#"{"schema_version": 1, "batches": [{"archetype": "no-such-family", "first_seed": 1, "count": 1, "rooms": [12, 12], "unreviewed": "allow"}]}"#,
         "not json",
     ]
     .iter()
@@ -601,43 +561,16 @@ fn a_seeds_room_count_depends_on_the_seed_alone_and_stays_pinned() {
 
 const PINNED: [i64; 5] = [5, 19, 5, 17, 16];
 
+/// Every family file can be named by a v1 rooms batch, reviewed or not.
 #[test]
-fn a_batch_with_both_rooms_and_area_or_neither_is_invalid() {
-    let d = dir("both");
-    let root = d.join("root");
-    std::fs::create_dir_all(&root).expect("root");
-    let rights = put(&d, "rights.txt", RIGHTS);
-    let mut s = session();
-    for (i, text) in [
-        r#"{"schema_version": 1, "batches": [{"archetype": "clinic", "first_seed": 1, "count": 1, "rooms": [8, 12], "area": [600, 700]}]}"#,
-        r#"{"schema_version": 1, "batches": [{"archetype": "clinic", "first_seed": 1, "count": 1}]}"#,
-        r#"{"schema_version": 1, "batches": [{"archetype": "office", "first_seed": 1, "count": 1, "rooms": [8, 12]}]}"#,
-    ]
-    .iter()
-    .enumerate()
-    {
-        let brief = put(&d, &format!("b{i}.json"), text.as_bytes());
-        refused(&mut s, &params(&d, &brief, "b", Some(&rights), &root), "invalid_brief");
-    }
-    assert_eq!(std::fs::read_dir(&root).expect("ls").count(), 0);
-}
-
-#[test]
-fn a_rooms_batch_is_accepted_for_every_family_file_and_refused_for_none() {
+fn a_rooms_batch_is_accepted_for_every_family_file() {
     let d = dir("family-files");
-    let rights = put(&d, "rights.txt", RIGHTS);
     let names = super::shape_graph::register_tests::family_file_names();
     let batch = |archetype: &str, first_seed: usize| json!({"archetype": archetype, "first_seed": first_seed, "count": 1, "rooms": [12, 12], "rooms_tol": 2, "unreviewed": "allow"});
     let all: Vec<Value> = names.iter().enumerate().map(|(i, n)| batch(n, 100 * (i + 1))).collect();
     let brief = put(&d, "all.json", json!({"schema_version": 1, "batches": all}).to_string().as_bytes());
-    let root = d.join("root");
-    std::fs::create_dir_all(&root).expect("root");
-    let out = session().execute("deliver", &params(&d, &brief, "all", Some(&rights), &root));
-    assert!(out.is_ok(), "{out:?}");
-    let none = put(&d, "none.json", json!({"schema_version": 1, "batches": [batch("no-such-family", 1)]}).to_string().as_bytes());
-    let root2 = d.join("root2");
-    std::fs::create_dir_all(&root2).expect("root");
-    refused(&mut session(), &params(&d, &none, "none", Some(&rights), &root2), "invalid_brief");
+    let jobs = read_brief_for_tests(&brief).expect("every family file is accepted");
+    assert_eq!(jobs.len(), names.len());
 }
 
 /// A v2 delivery draws each seed's room count from its family's `deliver.rooms`; the receiver's token limit holds a plan of about
@@ -661,24 +594,19 @@ fn a_reviewed_family_is_delivered_with_or_without_unreviewed_allow() {
     let d = dir("unreviewed");
     let rights = put(&d, "rights.txt", RIGHTS);
     let batch = |allow: bool| {
-        let mut b = json!({"archetype": "medical-day", "first_seed": 701, "count": 3, "rooms": [24, 30], "rooms_tol": 3});
+        let mut b = json!({"archetype": "medical-day", "first_seed": 701, "count": 1, "rooms": [12, 12], "rooms_tol": 2});
         if allow {
             b["unreviewed"] = json!("allow");
         }
         b
     };
     let brief = |name: &str, batches: Value| put(&d, name, json!({"schema_version": 1, "batches": batches}).to_string().as_bytes());
-    let root = |name: &str| {
-        let r = d.join(name);
-        std::fs::create_dir_all(&r).expect("root");
-        r
-    };
     let mut trees = Vec::new();
     for allow in [false, true] {
-        let r = root(if allow { "allowed" } else { "plain" });
+        let r = d.join(if allow { "allowed" } else { "plain" });
+        std::fs::create_dir_all(&r).expect("root");
         let reply = s_deliver(&d, &brief(&format!("{allow}.json"), json!([batch(allow)])), &rights, &r);
-        assert_eq!(reply["files"], 3, "{reply}");
-        assert_eq!(reply["skipped"], json!([]));
+        assert_eq!(reply["files"], 1, "{reply}");
         let dwg = r.join(GV).join("sk").join("dwg");
         assert!(dwg.join("medical-day_s701.dwg").exists());
         trees.push(tree(&dwg).into_iter().map(|(name, (.., bytes))| (name, bytes)).collect::<BTreeMap<_, _>>());

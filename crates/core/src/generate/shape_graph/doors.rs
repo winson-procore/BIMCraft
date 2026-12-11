@@ -12,8 +12,8 @@ const CASED_SIDE: i64 = 300;
 const CASED_MIN: i64 = 900;
 const CASED_MAX: i64 = 2400;
 
-/// A door's family, type name, width and operation, by its connection type and how long a run of wall it has.
-pub fn door_for(conn: Conn, run: i64) -> Option<(&'static str, String, i64, &'static str)> {
+/// A door's family, type name, width and operation, by its connection type, run length, and wall margin each side.
+pub fn door_for_margin(conn: Conn, run: i64, margin: i64) -> Option<(&'static str, String, i64, &'static str)> {
     let (family, op) = conn.door()?;
     let widths: &[i64] = match conn {
         Conn::Single => &[900, 800, 750],
@@ -24,14 +24,27 @@ pub fn door_for(conn: Conn, run: i64) -> Option<(&'static str, String, i64, &'st
         Conn::Pocket => &[900, 800, 750],
         _ => &[900, 800, 750],
     };
-    widths.iter().copied().find(|w| run >= w + 2 * MARGIN).map(|w| (family, format!("{w} x 2100"), w, op))
+    widths.iter().copied().find(|w| run >= w + 2 * margin).map(|w| (family, format!("{w} x 2100"), w, op))
+}
+
+/// A door's family, type name, width and operation, by its connection type and how long a run of wall it has.
+#[cfg(test)]
+pub fn door_for(conn: Conn, run: i64) -> Option<(&'static str, String, i64, &'static str)> {
+    door_for_margin(conn, run, MARGIN)
+}
+
+/// The along-wall position of a door of width `w` on a stretch of `len` from `lo`: `t` (from 0 up to 1) picks anywhere that
+/// leaves at least `margin` mm of wall each side.
+pub fn door_centre_margin(lo: i64, len: i64, w: i64, t: f64, margin: i64) -> i64 {
+    let room = (len - w - 2 * margin).max(0);
+    lo + margin + w / 2 + (t.clamp(0.0, 0.999_999) * room as f64).floor() as i64
 }
 
 /// The along-wall position of a door of width `w` on a stretch of `len` from `lo`: `t` (from 0 up to 1) picks anywhere that
 /// leaves at least 150 mm of wall each side.
+#[cfg(test)]
 pub fn door_centre(lo: i64, len: i64, w: i64, t: f64) -> i64 {
-    let room = (len - w - 2 * MARGIN).max(0);
-    lo + MARGIN + w / 2 + (t.clamp(0.0, 0.999_999) * room as f64).floor() as i64
+    door_centre_margin(lo, len, w, t, MARGIN)
 }
 
 /// A cased opening in a stretch of `len` from `lo`: its two ends. The gap is 900 to 2400 mm, at least 600 shorter than the
@@ -133,5 +146,25 @@ mod tests {
             }
         }
         assert!(cased_gap(0, 1400, 0.5, 0.5).is_none());
+    }
+
+    #[test]
+    fn wider_door_margins_require_longer_runs_and_keep_margin_each_side() {
+        for margin in [MARGIN, 175, 195, 250] {
+            for conn in [Conn::Single, Conn::Double, Conn::UnequalDouble, Conn::Sliding, Conn::DoubleSliding, Conn::Pocket, Conn::Bifold] {
+                let need = conn.need_for(margin);
+                assert!(door_for_margin(conn, need - 1, margin).is_none(), "{conn:?} margin={margin} run={}", need - 1);
+                for len in (need..=6000).step_by(130) {
+                    let (_, _, w, _) = door_for_margin(conn, len, margin).expect("run >= need_for(margin) fits a door");
+                    for t in [0.0, 0.5, 0.9999] {
+                        let c = door_centre_margin(1000, len, w, t, margin);
+                        assert!(
+                            c - w / 2 - 1000 >= margin && 1000 + len - (c + w / 2) >= margin,
+                            "{conn:?} margin={margin} len={len} t={t}: c={c} w={w}"
+                        );
+                    }
+                }
+            }
+        }
     }
 }

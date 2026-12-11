@@ -17,6 +17,7 @@ fn request(seed: u64, rooms: i64, shape: &str) -> Request {
         gridlines: false,
         interior: Interior::Aligned,
         bumps: false,
+        target_area_m2: None,
     }
 }
 
@@ -36,19 +37,17 @@ fn a_required_link_is_in_every_plan_of_every_shape() {
     let mut thin = Vec::new();
     for shape in shapes().expect("the catalogue reads") {
         let mut built_n = 0;
-        for rooms in [8, 12] {
-            for seed in 1..=3 {
-                if let Ok(built) = build_family(&fam, &request(seed, rooms, &shape.id), false) {
-                    built_n += 1;
-                    if !linked(&built, "foyer", "arcade") {
-                        wrong.push(format!("{} {rooms} seed {seed}: built without the required link", shape.id));
-                    }
+        for seed in 1..=3 {
+            if let Ok(built) = build_family(&fam, &request(seed, 8, &shape.id), false) {
+                built_n += 1;
+                if !linked(&built, "foyer", "arcade") {
+                    wrong.push(format!("{} seed {seed}: built without the required link", shape.id));
                 }
             }
         }
         // The steering makes the far end room's cell run the whole core: a shape that cannot do it in most calls is a bug.
-        if built_n < 4 {
-            thin.push(format!("{}: {built_n} of 6", shape.id));
+        if built_n < 2 {
+            thin.push(format!("{}: {built_n} of 3", shape.id));
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");

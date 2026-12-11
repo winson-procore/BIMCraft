@@ -172,36 +172,23 @@ fn a_family_may_list_any_link_under_the_medical_day_pack_and_no_kind_outside_it(
 }
 
 #[test]
-fn a_family_under_a_pack_with_no_tables_gets_a_passing_check_for_each_of_its_rules() {
-    for (name, rooms) in [("hospital", 30), ("clinic", 16)] {
-        let fam = Family::parse(&naming(family::builtin(name).expect("built in"), name)).unwrap_or_else(|e| panic!("{name}: {e}"));
-        assert_eq!(fam.pack_id.as_deref(), Some(name));
-        let built =
-            build_family(&fam, &Request::new(name.into(), 1, rooms, 0, None, false), true).unwrap_or_else(|r| panic!("{name}: {r}"));
-        let report = file(&built.files, "report.json");
-        assert_eq!(report["rule_set"], format!("{name}-pack"));
-        let pack = Pack::embedded(name).expect("its pack");
-        assert!(!pack.rules.is_empty());
-        let checks = report["checks"].as_array().expect("checks");
-        for rule in &pack.rules {
-            let found: Vec<&Value> = checks.iter().filter(|c| c["id"] == rule.id.as_str()).collect();
-            assert_eq!(found.len(), 1, "{name}: one check for {}", rule.id);
-            assert_eq!(found[0]["status"], "PASS", "{name} {}: {}", rule.id, found[0]["detail"]);
-        }
-        assert_eq!(report["rules"].as_array().map(Vec::len), Some(pack.rules.len()), "{name}");
-        assert_eq!(report["summary"]["fail"], 0);
-        assert!(checks.iter().any(|c| c["id"] == "SG-003" && c["status"] == "PASS"), "{name}: the built plan is judged too");
-    }
-}
-
-#[test]
 fn a_graph_that_fails_a_rule_of_a_pack_with_no_tables_is_thrown_away() {
-    // The clinic family's kinds do not make the hospital pack's minimum program, so no attempt's graph passes it.
+    // The clinic family's kinds do not make the hospital pack's minimum program, so a laid-out attempt is thrown away.
+    // Judging the first attempt that lays out is enough: the engine's other attempts would meet the same rules.
     let fam = Family::parse(&naming(family::builtin("clinic").expect("built in"), "hospital")).expect("no table refuses its kinds");
     let (fewest, _) = fam.count_limits();
-    let refused = build_family(&fam, &Request::new("clinic".into(), 1, fewest, 0, None, false), true).err().expect("no plan passes");
-    assert_eq!(refused.code, "unplaceable_graph");
-    assert!(refused.message.contains("fails the hospital rules") && refused.message.contains("PR-001"), "{}", refused.message);
+    let req = Request::new("clinic".into(), 1, fewest, 0, Some("bar".into()), false);
+    let shapes = super::family::shapes().expect("the catalogue reads");
+    let shape = shapes.iter().find(|s| s.id == "bar").expect("the catalogue has a bar");
+    let walls = super::wall_thickness::choose(req.seed, &fam.building_type);
+    let (rooms, laid) =
+        (0..super::ATTEMPTS).find_map(|k| super::attempt(&fam, shape, &req, walls, k).ok()).expect("some attempt lays out a bar");
+    let lines = super::wall_lines::choose(req.seed, &super::wall_lines::Pins::default());
+    let Err(err) = super::emit::verify(&fam, &rooms, &laid, &shape.id, req.seed, req.gridlines, &lines, walls) else {
+        panic!("the hospital rules refuse it");
+    };
+    let super::emit::Trouble::Plan(msg) = err else { panic!("the rules refuse the plan itself, not the read-back") };
+    assert!(msg.contains("fails the hospital rules") && msg.contains("PR-001"), "{msg}");
 }
 
 #[test]

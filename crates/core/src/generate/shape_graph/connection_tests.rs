@@ -40,6 +40,7 @@ fn house(seed: u64, rooms: i64) -> crate::generate::Built {
         gridlines: false,
         interior: Interior::Aligned,
         bumps: false,
+        target_area_m2: None,
     };
     build(&req, false).unwrap_or_else(|r| panic!("house {seed}/{rooms}: {r}"))
 }
@@ -62,6 +63,7 @@ fn a_family_naming_all_nine_types_draws_each_of_them() {
         gridlines: false,
         interior: Interior::Aligned,
         bumps: false,
+        target_area_m2: None,
     };
     let built = build_family(&fam, &req, false).unwrap_or_else(|r| panic!("seed 11: {r}"));
     let mut seen = BTreeMap::new();
@@ -95,8 +97,9 @@ fn house_plans_draw_the_new_types_and_read_them_back() {
     let built = house(5, 17);
     count(&graph(&built.files), &mut seen);
     // The script runs, and the extractor finds each door as the table says.
+    let text = script(&built.files);
     let mut s = Session::new();
-    let replies = s.script(&script(&built.files)).expect("the script runs");
+    let replies = s.script(&text).expect("the script runs");
     assert!(!replies.is_empty());
     let ext = topology::extract(&s.model);
     for e in ext["edges"].as_array().into_iter().flatten() {
@@ -111,39 +114,8 @@ fn house_plans_draw_the_new_types_and_read_them_back() {
         assert!(seen.get(t).is_some_and(|n| *n > 0), "{t} never drawn: {seen:?}");
     }
     assert!(!seen.contains_key("unequal_double"), "the house family does not use unequal_double: {seen:?}");
-}
-
-#[test]
-fn a_cased_opening_is_a_separation_line_across_a_gap_in_the_wall() {
-    for seed in 1..=30u64 {
-        let built = house(seed, 12);
-        let g = graph(&built.files);
-        let cased = g["edges"].as_array().into_iter().flatten().filter(|e| e["connection"] == "cased").count();
-        if cased == 0 {
-            continue;
-        }
-        let text = script(&built.files);
-        let seps: Vec<f64> = text
-            .lines()
-            .filter_map(|l| l.strip_prefix("room_separator "))
-            .filter_map(|l| serde_json::from_str::<Value>(l).ok())
-            .map(|v| {
-                let p = |i: usize, k: usize| v["points"][i][k].as_f64().unwrap_or(0.0);
-                (p(1, 0) - p(0, 0)).abs() + (p(1, 1) - p(0, 1)).abs()
-            })
-            .collect();
-        assert!(seps.iter().any(|l| (900.0..=2400.0).contains(l)), "seed {seed}: separators {seps:?}");
-        return;
-    }
-    panic!("no cased link in thirty houses");
-}
-
-#[test]
-fn doors_do_not_all_stand_in_the_middle() {
-    let built = house(5, 14);
     let mut mids = 0;
     let mut off = 0;
-    let text = script(&built.files);
     let walls: Vec<([f64; 2], [f64; 2])> = text
         .lines()
         .filter_map(|l| l.strip_prefix("wall "))
@@ -171,4 +143,29 @@ fn doors_do_not_all_stand_in_the_middle() {
         }
     }
     assert!(off > 0, "{mids} doors in the middle, {off} off it");
+}
+
+#[test]
+fn a_cased_opening_is_a_separation_line_across_a_gap_in_the_wall() {
+    for seed in 1..=30u64 {
+        let built = house(seed, 12);
+        let g = graph(&built.files);
+        let cased = g["edges"].as_array().into_iter().flatten().filter(|e| e["connection"] == "cased").count();
+        if cased == 0 {
+            continue;
+        }
+        let text = script(&built.files);
+        let seps: Vec<f64> = text
+            .lines()
+            .filter_map(|l| l.strip_prefix("room_separator "))
+            .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+            .map(|v| {
+                let p = |i: usize, k: usize| v["points"][i][k].as_f64().unwrap_or(0.0);
+                (p(1, 0) - p(0, 0)).abs() + (p(1, 1) - p(0, 1)).abs()
+            })
+            .collect();
+        assert!(seps.iter().any(|l| (900.0..=2400.0).contains(l)), "seed {seed}: separators {seps:?}");
+        return;
+    }
+    panic!("no cased link in thirty houses");
 }
