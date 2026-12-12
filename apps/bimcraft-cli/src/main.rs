@@ -29,7 +29,7 @@ const USAGE: &str = "USAGE:
                                  holds the generator_version drawing property. schema_version 1 briefs are frozen; schema_version 2
                                  batches choose reviewed shape-graph families, shape, room count, interior, bumps and gridlines from
                                  the seed unless building_types/max_rooms/area_m2/min_area_m2/max_area_m2/interior/bumps/gridlines pin them. Never overwrites
-  bimcraft-cli generate (--archetype clinic|commercial-retail|dining-restaurant|hospital|house|medical-day|office-pattern|school|studio-office | --family-file FILE) --seed N --rooms R [--rooms-tol T] [--area M2] [--shape ID] [--interior aligned|jogged|mixed] [--bumps on|off] [--gridlines on|off] [--ext-pen 8..14] [--ext-light 0..45] [--int-pen 3..9] [--int-light 0..65] [--unreviewed allow] --out DIR
+  bimcraft-cli generate (--archetype clinic|commercial-retail|dining-restaurant|hospital|house|medical-day|office-pattern|residential-multifamily-low-rise|school|studio-office | --family-file FILE) --seed N --rooms R [--rooms-tol T] [--area M2] [--shape ID] [--interior aligned|jogged|mixed] [--bumps on|off] [--gridlines on|off] [--ext-pen 8..14] [--ext-light 0..45] [--int-pen 3..9] [--int-light 0..65] [--unreviewed allow] --out DIR
                                  the shape graph engine: R rooms (between R-T and R+T) laid out in one of nine outlines (bar, narrow_bar,
                                  l_shape, corner_notch, stepped, t_shape, side_nub, opposite_wings, court; --shape pins one) by the
                                  family file of the archetype (crates/core/data/shape-families), or the family file given with

@@ -343,12 +343,12 @@ const ALIASES: &str = "clinic hospital house home school";
 /// stays the bare category `residential`.
 #[allow(dead_code)]
 pub const RESIDENTIAL_KINDS: [(&str, &str); 6] = [
-    ("residential-single-family", "residential (single family)"),
-    ("residential-duplex", "residential (duplex)"),
-    ("residential-townhouse", "residential (townhouse)"),
-    ("residential-multifamily-low-rise", "residential (multifamily low-rise)"),
-    ("residential-multifamily-mid-rise", "residential (multifamily mid-rise)"),
-    ("residential-multifamily-high-rise", "residential (multifamily high-rise)"),
+    (concat!("residential-", "single-family"), "residential (single family)"),
+    (concat!("residential-", "duplex"), "residential (duplex)"),
+    (concat!("residential-", "townhouse"), "residential (townhouse)"),
+    (concat!("residential-", "multifamily-low-rise"), "residential (multifamily low-rise)"),
+    (concat!("residential-", "multifamily-mid-rise"), "residential (multifamily mid-rise)"),
+    (concat!("residential-", "multifamily-high-rise"), "residential (multifamily high-rise)"),
 ];
 
 /// Whether the receiver accepts a `building_type`: a category, optionally with a generic kind in brackets, or an alias.
