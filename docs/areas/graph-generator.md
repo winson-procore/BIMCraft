@@ -302,6 +302,13 @@ in it is a model's proposal (`fill/clinic-claude-fable-5-2.json`): there is no c
 the spec lists for each room type is in `generate/testdata/shape-graph/clinic-windows-contents.json`, which the tests read so that they
 quote no kind.
 
+**The apartment family** (`residential-multifamily-low-rise.json`; `shape_graph/apartment_family_tests.rs`) draws one dwelling to a plan with
+the living room (and optional dining room) on the spine (4.2 m least side) instead of a corridor, an entry at the spine's end with one
+outside door, and kitchen, 1 to 3 bedrooms (each with optional beside-parent storage), 1 to 2 baths and optional laundry off it. Its
+`building_type` is `residential (multifamily low-rise)`, `pack_id` is null, `deliver` is 6 to 10 rooms with `rooms_tol: 0`, and its counts,
+sizes and links are the project's own choices. Its `review.status` is `unreviewed`, so `generate` refuses it with `unreviewed_family` unless
+given `--unreviewed allow`, and `schema_version: 2` deliveries leave it out until reviewed.
+
 **Jogs and bumps** (Slice 3; `shape_graph/layout/interior.rs`). `--interior` is `aligned`, `jogged` or `mixed` (the default: the seed
 chooses, and only a mixed call draws a number for it, so an aligned plan is what it was before the option); `--bumps` is `on` (the
 default) or `off`. `deliver` and `generate` take the defaults from one place (`Request::new`). The cells the layout places are kept

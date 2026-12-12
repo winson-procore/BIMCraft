@@ -4,6 +4,8 @@
 //! counts, the sizes and the links come from `data/shape-families/<family>.json`. Detail: `docs/areas/graph-generator.md`.
 
 #[cfg(test)]
+mod apartment_family_tests;
+#[cfg(test)]
 mod building_tests;
 #[cfg(test)]
 mod clinic_family_tests;

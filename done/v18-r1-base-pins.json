@@ -1,0 +1,4272 @@
+{
+  "base_commit": "5793e3722af2444d63a54943cda943cd5a6e2541",
+  "deliver_area": {
+    "brief": {
+      "batches": [
+        {
+          "building_types": [
+            "clinic"
+          ],
+          "count": 20,
+          "first_seed": 9200000,
+          "max_area_m2": 420,
+          "min_area_m2": 200
+        },
+        {
+          "building_types": [
+            "commercial"
+          ],
+          "count": 20,
+          "first_seed": 9200020,
+          "max_area_m2": 780,
+          "min_area_m2": 300
+        },
+        {
+          "building_types": [
+            "dining"
+          ],
+          "count": 20,
+          "first_seed": 9200040,
+          "max_area_m2": 780,
+          "min_area_m2": 320
+        },
+        {
+          "building_types": [
+            "educational"
+          ],
+          "count": 20,
+          "first_seed": 9200060,
+          "max_area_m2": 860,
+          "min_area_m2": 400
+        },
+        {
+          "building_types": [
+            "hospital"
+          ],
+          "count": 20,
+          "first_seed": 9200080,
+          "max_area_m2": 560,
+          "min_area_m2": 260
+        },
+        {
+          "building_types": [
+            "office"
+          ],
+          "count": 20,
+          "first_seed": 9200100,
+          "max_area_m2": 700,
+          "min_area_m2": 300
+        },
+        {
+          "building_types": [
+            "residential"
+          ],
+          "count": 20,
+          "first_seed": 9200120,
+          "max_area_m2": 230,
+          "min_area_m2": 130
+        }
+      ],
+      "schema_version": 2
+    },
+    "rows": {
+      "9200000": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-f67ba880bf36",
+        "rooms": "10",
+        "sha256": "62d26acc0f0f98043fb6d0aa1d1c6d5154952d4f2fa29a6f7d9cc3ff994cb0e0",
+        "shape": "t_shape"
+      },
+      "9200001": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-d59b520c73e9",
+        "rooms": "11",
+        "sha256": "0a6a18b11f230d590b4c4e353c1fd6a2b0b16a4bb65f15e0ef7245128c320486",
+        "shape": "corner_notch"
+      },
+      "9200002": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-069f0e12a11e",
+        "rooms": "11",
+        "sha256": "cf5e5f833e726107c736f16aefdb3d37504551b36190058a1690707ec7cec63b",
+        "shape": "side_nub"
+      },
+      "9200003": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-1f94d4509641",
+        "rooms": "14",
+        "sha256": "a3667f0fae8fbb6679ceebff9a9a5d4e9b6ac68d4c86876bf5d0a8bc69c9dc42",
+        "shape": "bar"
+      },
+      "9200004": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-8770cb0f1973",
+        "rooms": "13",
+        "sha256": "b2d96297622350736aeccf82d5a787dbe22e9de6d74c4686a6d69847fe0f32fc",
+        "shape": "court"
+      },
+      "9200005": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-25eef2ad4e87",
+        "rooms": "10",
+        "sha256": "f7c18661d76202a7719967671af0fe7684de9a417d96856aca071e8b040ce229",
+        "shape": "bar"
+      },
+      "9200006": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-7337a344db58",
+        "rooms": "13",
+        "sha256": "f7e06637d6666a8d02d093bd010c463cf9e8e2433401c9dd00ce1160906a9c88",
+        "shape": "opposite_wings"
+      },
+      "9200007": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-c9762e31995b",
+        "rooms": "14",
+        "sha256": "4a73b079e65ca42eb8664f208e0df56a6e7c9a2cc2bc1c20199e6b3b0f253b03",
+        "shape": "corner_notch"
+      },
+      "9200008": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-81abee40d9ad",
+        "rooms": "12",
+        "sha256": "36e1052cb1b21df9528ca970986f68a327719b1f6302143f79365dcbdb9c533b",
+        "shape": "t_shape"
+      },
+      "9200009": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-cd87ca0bbe15",
+        "rooms": "13",
+        "sha256": "d1540e8eea8897018684d893ff7287f251b992091c67e8f8c3ab968b2585c034",
+        "shape": "l_shape"
+      },
+      "9200010": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-77ca01ceb1e8",
+        "rooms": "14",
+        "sha256": "0f4401f3cfc197a7bb794d01ce1154f04edd9a93cc3757d9f121f917400441c0",
+        "shape": "opposite_wings"
+      },
+      "9200011": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-cb88180ff40d",
+        "rooms": "14",
+        "sha256": "67ed640bcf50e718a1fa2c228812698d1ab9d3fe8da765ed621f0a32b680e17e",
+        "shape": "t_shape"
+      },
+      "9200012": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-cbabde12bc3b",
+        "rooms": "13",
+        "sha256": "51cc0cbbb679c7074afd63b1239a50fbfab1b64cb9ace8e6a1095f48e56923d0",
+        "shape": "court"
+      },
+      "9200013": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-49bd3f366d40",
+        "rooms": "12",
+        "sha256": "231a4a17396fbfbe36dd9cdce00e907aa1e56ed81ceeaae67e1ffe2aa8e6dc46",
+        "shape": "side_nub"
+      },
+      "9200014": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-bfbcbae240fb",
+        "rooms": "13",
+        "sha256": "9bcca44894caad8cc1f7850bc8439c9d09efd0c40593d7ad874683ed19168d8d",
+        "shape": "court"
+      },
+      "9200015": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-fdf38f2528b8",
+        "rooms": "14",
+        "sha256": "44ece6d7372f37cd701d6c0bf16d526c62064674dee10d15d20911f0c5e261e8",
+        "shape": "l_shape"
+      },
+      "9200016": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-ab1b038dff37",
+        "rooms": "11",
+        "sha256": "fbf907768c5ac743e9f936ca346dc6d6f546fbe225886f4d5ca65dd39441d645",
+        "shape": "bar"
+      },
+      "9200017": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-ce30349f0ad7",
+        "rooms": "14",
+        "sha256": "d041115acc9ce3ba1cb2e22c57ab1019ef9f131ad2dda95a86aeff053cca0d5b",
+        "shape": "narrow_bar"
+      },
+      "9200018": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-5e6444904f8f",
+        "rooms": "12",
+        "sha256": "ddecdc6195ae08172972e3199c2b5fdf19437292407b427c2c5e5848da1812dd",
+        "shape": "l_shape"
+      },
+      "9200019": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-506809521f2a",
+        "rooms": "14",
+        "sha256": "0069a6d93297f5871726bab8ddd9a5ab7d913c16fde441030f2c1c028a9d6f1b",
+        "shape": "t_shape"
+      },
+      "9200020": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-7000a7278fca",
+        "rooms": "11",
+        "sha256": "0446ae11ce12d0a582c3a01f3bb1a15b03010a9c703d81eea7fa0342c1c7e902",
+        "shape": "court"
+      },
+      "9200021": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-154c2b46ef5b",
+        "rooms": "9",
+        "sha256": "7739b34ae6862290ae9eb246c45eec7503830cf326c7b2635a4e7f3aad78acc2",
+        "shape": "l_shape"
+      },
+      "9200022": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-167906bba76c",
+        "rooms": "15",
+        "sha256": "c2bd582dba529cdca8ae1412cc6f0990da2608e9d2343a7a13e58ad1284c4f0b",
+        "shape": "bar"
+      },
+      "9200023": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-d1fd0b38adea",
+        "rooms": "13",
+        "sha256": "b9a73260f5a86d923ebb8803a1a013740bb78ae30b33d22a89b68b7b4aa5ebd2",
+        "shape": "stepped"
+      },
+      "9200024": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-32b76edc115e",
+        "rooms": "15",
+        "sha256": "13f61432c52d5de961511dd720cc2a5d0c1352360340703a542790739ced47b2",
+        "shape": "stepped"
+      },
+      "9200025": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-f75b60c3f08f",
+        "rooms": "15",
+        "sha256": "0839e5286226a843a1b2a414b0bdb906b7f4bccd526f81fe6fab08421b3e1cc2",
+        "shape": "narrow_bar"
+      },
+      "9200026": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-d887cf376654",
+        "rooms": "10",
+        "sha256": "5c50e1ad0ed3eecf3b2cb9c8a8f0a425b380d62c1453019717c38d7e8ca9a574",
+        "shape": "side_nub"
+      },
+      "9200027": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-2d727e3454c8",
+        "rooms": "13",
+        "sha256": "c6c55ef49f28dec4aefef1e09e408c09d62a05e2fc5f6e76c32e7e2ecb21f597",
+        "shape": "side_nub"
+      },
+      "9200028": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-f2b8d680c6b6",
+        "rooms": "10",
+        "sha256": "84c9db9f16fac879ad550b6c5999b1c6b292a102d9f12563fe8389ae0ddb1d9a",
+        "shape": "stepped"
+      },
+      "9200029": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-25dd1965b300",
+        "rooms": "13",
+        "sha256": "04536313a76638986a55a4f5f6d4440dd8ab42db38c1278cb8e47de809b7ef0a",
+        "shape": "court"
+      },
+      "9200030": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-434fe604814a",
+        "rooms": "11",
+        "sha256": "457532e35b54d6cd6450b48d5c9f00a0df5427723132537205a20f004a31f158",
+        "shape": "side_nub"
+      },
+      "9200031": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-65a18ca18946",
+        "rooms": "10",
+        "sha256": "a8acccd8c31987c66a2d67c418afa6bc9cc328fc252075339547be6afcf7b29b",
+        "shape": "side_nub"
+      },
+      "9200032": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-ca624b440564",
+        "rooms": "13",
+        "sha256": "4b2aaeaf4782f46f19f98eb564c128f8c12552655d179e27649269a0ab12a376",
+        "shape": "corner_notch"
+      },
+      "9200033": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-e377305f4af5",
+        "rooms": "12",
+        "sha256": "810a21fb259a64ad1117216a2d74c25b133a5a687467faebd2022555db775dd8",
+        "shape": "l_shape"
+      },
+      "9200034": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-f31c3245dd80",
+        "rooms": "10",
+        "sha256": "3fd636cfcde0a71a70d83301cebce6fbbbbcd8aa805f11d7f8a27ad6239408fb",
+        "shape": "t_shape"
+      },
+      "9200035": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-e7937bc40d19",
+        "rooms": "14",
+        "sha256": "c23b469e3827b704f26d1abf3bdf9d8a04ef90c65df5f5c5c73e63de4533f49e",
+        "shape": "stepped"
+      },
+      "9200036": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-692f79ce7e6d",
+        "rooms": "11",
+        "sha256": "a09978231f51dc15ed38fae15ea16b159d603d1e4eda5fb62ff166577dddbb99",
+        "shape": "t_shape"
+      },
+      "9200037": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-c836a43aeb8f",
+        "rooms": "11",
+        "sha256": "05274bdbe7c002b6ca05dcaf38d0c00177fe6846a0c1c8eb863ed605789f3a11",
+        "shape": "narrow_bar"
+      },
+      "9200038": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-0b411a50f52f",
+        "rooms": "11",
+        "sha256": "5b65ec1b4adc32fb960f7c0d26dbd1f3a67ca3ea1dc08c627f500146a97266a6",
+        "shape": "bar"
+      },
+      "9200039": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-e8a8713ab60f",
+        "rooms": "9",
+        "sha256": "de030c96e1d2a0f7ed1772ecda26cdb5bde67a7823d9c81778d6ce46165b2afe",
+        "shape": "side_nub"
+      },
+      "9200040": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-d19b36f65d0b",
+        "rooms": "10",
+        "sha256": "88434da1133e436d81fd2bbc31d41aedc3ed58d25e4abd5cd82ad4656baad475",
+        "shape": "corner_notch"
+      },
+      "9200041": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-4761df64c381",
+        "rooms": "13",
+        "sha256": "6777b4d6d4f7cf4ea9eeec1287d525e6c9cf1a828a28f1ba2a605d95471b57d2",
+        "shape": "corner_notch"
+      },
+      "9200042": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-da8e6d7c5c27",
+        "rooms": "10",
+        "sha256": "c7a31004d40d339343e13afbe9cc6d53ef1a6c2b442df8506f37ec61290ffcc8",
+        "shape": "l_shape"
+      },
+      "9200043": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-e917fbafbc07",
+        "rooms": "12",
+        "sha256": "68642222ec1b4d7aa9e35b4dff5b9b0123e2457eef75eb6c7dc9727301a6e918",
+        "shape": "opposite_wings"
+      },
+      "9200044": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-21ddc0ead440",
+        "rooms": "14",
+        "sha256": "3a0e1eb2f50dee8bc63afa986e8771e9edcc384ae8bee53bbcf3d74f2e2fe31b",
+        "shape": "court"
+      },
+      "9200045": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-21091425804a",
+        "rooms": "12",
+        "sha256": "2bf9fef965f826ad75ba11921204b6290c3b1876510bc6ce3eefb3330053092b",
+        "shape": "bar"
+      },
+      "9200046": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-8d4d6a6beeab",
+        "rooms": "13",
+        "sha256": "b11e82b03685050c5a5237f31986ca3e9a7936a882d2cc89881cfd280a126f3f",
+        "shape": "corner_notch"
+      },
+      "9200047": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-21b553225375",
+        "rooms": "12",
+        "sha256": "3f74a7682ae8229e03e13c102c5c0b4b499c23990db48752045acf0d0ef5e63f",
+        "shape": "corner_notch"
+      },
+      "9200048": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-0abefb827282",
+        "rooms": "11",
+        "sha256": "cfb45aa8d583a0384719fbd9a5dfd0a6ad6d6316792b634398d4a466a7e75279",
+        "shape": "narrow_bar"
+      },
+      "9200049": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-9d3dc3d3287b",
+        "rooms": "15",
+        "sha256": "3687af8775f3196e89e0016191f59caab697fea2cf8ebfaf47eba7a316b9d841",
+        "shape": "stepped"
+      },
+      "9200050": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-be3735a32284",
+        "rooms": "12",
+        "sha256": "54e0c033a7427c758d02fd49083123e88223a22080ccad632ea0c64949c78e04",
+        "shape": "t_shape"
+      },
+      "9200051": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-51bb08f27f08",
+        "rooms": "11",
+        "sha256": "1001c46e6c4c9c5b94bb79ebf3904a12f4a887502a023de2d673a04691f57482",
+        "shape": "court"
+      },
+      "9200052": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-d8192f2b9312",
+        "rooms": "13",
+        "sha256": "e41975cbe2183b924c3a33a141b991450be28ebe4e3cf54492572655266be55d",
+        "shape": "narrow_bar"
+      },
+      "9200053": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-3a638742a9c0",
+        "rooms": "9",
+        "sha256": "c17d0e60d2c776cb8305011d78de8a770117615ed99092734c1ee95465cbf707",
+        "shape": "t_shape"
+      },
+      "9200054": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-6b33b434d50b",
+        "rooms": "15",
+        "sha256": "64b74bcd36f016f70489a1ffc25d8c16770e6d296eaa4f18be0ae631a30f6f50",
+        "shape": "side_nub"
+      },
+      "9200055": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-60ff497fae2a",
+        "rooms": "9",
+        "sha256": "def808d1dd8f4c0765faa7b815de5ae3946fe0d9890e34018306664c24e2f646",
+        "shape": "opposite_wings"
+      },
+      "9200056": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-5f494d03c61e",
+        "rooms": "13",
+        "sha256": "3f9d21a047859189507ebcceaab903bb5c82ecbae7e4eff4ef43eb7fa7b8c6c9",
+        "shape": "bar"
+      },
+      "9200057": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-f513dabe23c8",
+        "rooms": "9",
+        "sha256": "df23a2ccb8f718601c033a43adc2fe4b590e080f844f2569c1546c267156df45",
+        "shape": "opposite_wings"
+      },
+      "9200058": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-f85cb63ac057",
+        "rooms": "11",
+        "sha256": "a6cc8f7d3d22ad92b18df5c83e70208ad482a8729f1a6fbb8bb4d2654c162384",
+        "shape": "corner_notch"
+      },
+      "9200059": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-39bc372b6eaa",
+        "rooms": "15",
+        "sha256": "2c9d73bd1519f4cfd49cda03adbc700898239d2a8aafeb2ed24dcc881c329d93",
+        "shape": "side_nub"
+      },
+      "9200060": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-e26f12a4c50b",
+        "rooms": "10",
+        "sha256": "9aaa772560055e1e351b050d902a899fdad8bd8d95eb18d35cde556084080f19",
+        "shape": "stepped"
+      },
+      "9200061": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-7f98e0200d20",
+        "rooms": "10",
+        "sha256": "d2bffb3083637837ea2da987af19c3f3b7b50ed8728e6cd1c1c1e331e1362183",
+        "shape": "side_nub"
+      },
+      "9200062": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-954dfde6939e",
+        "rooms": "12",
+        "sha256": "ee0edc75a0a53662168dcc9a07687b5a910245c20edb0fad6a12c5e454e8c3a1",
+        "shape": "opposite_wings"
+      },
+      "9200063": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-b6eaa9ef21bd",
+        "rooms": "13",
+        "sha256": "3bf5f4328e9dbdfb3cfefc918ad253d806ad9c093c68e063ddc58a833c727905",
+        "shape": "court"
+      },
+      "9200064": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-f31afe97597a",
+        "rooms": "12",
+        "sha256": "943483794717b4f995f21481c38efb73d4d5be8c5b3d3b4f2ff7d64203962e77",
+        "shape": "corner_notch"
+      },
+      "9200065": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-721eddec31f0",
+        "rooms": "10",
+        "sha256": "4a5cd3d7935ec1cb2f3c4b533437c5f34045f0532a94121c9abbf405ed8baf27",
+        "shape": "corner_notch"
+      },
+      "9200066": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-1345a36ac0ac",
+        "rooms": "12",
+        "sha256": "4c9d57ec195453c299ebfb6cb52c25af74c37a5f2ecc7577106dcceb0fbdf334",
+        "shape": "l_shape"
+      },
+      "9200067": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-8c1fde92150a",
+        "rooms": "10",
+        "sha256": "ac0922c6791d9804dc34f8102c55f17562ab8cd8f115164366c02a64a9f42699",
+        "shape": "t_shape"
+      },
+      "9200068": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-3bddca2db471",
+        "rooms": "12",
+        "sha256": "63fe4002ceda8c2ef1fa95561a0be62bb648da3da21047c80a415891a742a6c1",
+        "shape": "side_nub"
+      },
+      "9200069": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-6e9144cf23c7",
+        "rooms": "13",
+        "sha256": "fd4ce92c823fcc9a37f47beddc1403d1f438b97b95b2f7b8ad42abaee291c9ed",
+        "shape": "t_shape"
+      },
+      "9200070": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-606148f55858",
+        "rooms": "10",
+        "sha256": "cea74eef530941028fc4147429b0c36a8de13d511da61ded55093b9862a05748",
+        "shape": "corner_notch"
+      },
+      "9200071": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-3406829ac5ef",
+        "rooms": "13",
+        "sha256": "9130aae75981d1fbafd1378f0ca97a00e708815f34bc51c2c39585ef6c80b6eb",
+        "shape": "court"
+      },
+      "9200072": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-f3d2f862e56d",
+        "rooms": "13",
+        "sha256": "63264f12bbf94d1058705f29f27efc444070e360e6e7a0f85a122249f35041f0",
+        "shape": "t_shape"
+      },
+      "9200073": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-ec221520ce00",
+        "rooms": "10",
+        "sha256": "0228a8e1684c3fd828bc388bd4b412ed3fe939946ccd25a6c72630ce82be4cf1",
+        "shape": "stepped"
+      },
+      "9200074": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-6154cab007db",
+        "rooms": "13",
+        "sha256": "7e5b45c3b1fa5080e26c8c73483a0d5e86fa8c6e9386bc9183301fdf611c26ff",
+        "shape": "court"
+      },
+      "9200075": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-4e95a88f01ee",
+        "rooms": "12",
+        "sha256": "c16a4e340989503ae6d048dcb549b7826c1b559c24f139f5ab47015f5c443722",
+        "shape": "court"
+      },
+      "9200076": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-0ae7dfeb805c",
+        "rooms": "13",
+        "sha256": "e51b5931396bba4ab7457fd75746a68cd384d930e480452245b2e87c4a408645",
+        "shape": "side_nub"
+      },
+      "9200077": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-40fff6718325",
+        "rooms": "10",
+        "sha256": "d980397efe6362a5efa90abe67359246adebe361302c706864eb45aa8518ab90",
+        "shape": "opposite_wings"
+      },
+      "9200078": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-1a9a9040cf23",
+        "rooms": "13",
+        "sha256": "e2a1061e7f2d959155bac9de8033a5be39b11875c101d5c92699586ea8fc5145",
+        "shape": "opposite_wings"
+      },
+      "9200079": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-4097f519d2a2",
+        "rooms": "11",
+        "sha256": "77828f8149e109d6dfd88fc82191a0ff6784b380b07d68c406874d5da446f0e5",
+        "shape": "opposite_wings"
+      },
+      "9200080": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-e01af8b3fc94",
+        "rooms": "15",
+        "sha256": "c847b786011189b5f78be54cb3c8649b19d83d656b8821d0d8b9e749a1303a89",
+        "shape": "corner_notch"
+      },
+      "9200081": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-964dd0d71bce",
+        "rooms": "15",
+        "sha256": "27fb85aba0eebd3037bb1c3aa70d388a7f2feb6a49bc3d675a00488d8beeec56",
+        "shape": "l_shape"
+      },
+      "9200083": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-571428c54922",
+        "rooms": "15",
+        "sha256": "bcb31befc574505dbdef141bb099b2e675acaa66fe91cc7a4e513845089fa4c9",
+        "shape": "narrow_bar"
+      },
+      "9200084": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-cc972a2a2370",
+        "rooms": "15",
+        "sha256": "54513cd9501804ffc1cee8e78a32c67346b03a670af6d0a07c3f817465eec90a",
+        "shape": "corner_notch"
+      },
+      "9200085": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-10b3a1d13849",
+        "rooms": "11",
+        "sha256": "ae51edb7f0067704517d6a05248090e037f62914e7b04ec74c1d18d15f5b112c",
+        "shape": "stepped"
+      },
+      "9200086": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-3458d78d0868",
+        "rooms": "11",
+        "sha256": "267432f31ba57948146d78c569d42fb1919f6b601a53ae7240a9cdd01d99d9fc",
+        "shape": "court"
+      },
+      "9200087": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-720900158960",
+        "rooms": "15",
+        "sha256": "8966f88e606541631122c16bfc1babeddacd300de6ef37dd4379e832e5fa6d34",
+        "shape": "bar"
+      },
+      "9200088": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-9d8c820937a5",
+        "rooms": "14",
+        "sha256": "04def2cc89c2bb6660d046b45b336f04d9e04b75c099bf53891fee74c62ee565",
+        "shape": "narrow_bar"
+      },
+      "9200092": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-eb40472b73c8",
+        "rooms": "15",
+        "sha256": "6bf41c6b88f6e93ae6013a4413d2b99a59b7e7556c7a3dc7a3d6abc90ff2b350",
+        "shape": "opposite_wings"
+      },
+      "9200093": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-f369b9c44367",
+        "rooms": "15",
+        "sha256": "5a6cd21d909e3c862527527f13688aa707c8a0943f0fd47fc428388efa33917a",
+        "shape": "stepped"
+      },
+      "9200094": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-7e430a787f3a",
+        "rooms": "15",
+        "sha256": "084a968c2b98381cd12cf6b007d3ee8de76de8b78ffb3c0b615fba18483b1fc7",
+        "shape": "l_shape"
+      },
+      "9200095": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-5ddf4f8a3065",
+        "rooms": "12",
+        "sha256": "355776120f543f5a5f9d75cb8d28e6e27251ab2a1a79c7c086d27b0e890a12b1",
+        "shape": "narrow_bar"
+      },
+      "9200098": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-2d559d72fa36",
+        "rooms": "15",
+        "sha256": "475a7212c8763b0ad7a2bf68b7640554597af5dc59674f5ee4c3d7a35fbc6426",
+        "shape": "court"
+      },
+      "9200099": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-618994c0fb86",
+        "rooms": "12",
+        "sha256": "7c18dc99b5514c8158d004f82057112cc694b20293e513ccbe55e77a9b55cc3c",
+        "shape": "side_nub"
+      },
+      "9200100": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-c3e913a6de19",
+        "rooms": "11",
+        "sha256": "198c107209a158e50c76508181297b9319ceced98e5e0dee2c336095c1bd275b",
+        "shape": "corner_notch"
+      },
+      "9200101": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-a53659f49cae",
+        "rooms": "11",
+        "sha256": "6bd244687d060e0441f06ec9f0c23514ca0ed8961b312dfd2df6bca873a0d781",
+        "shape": "l_shape"
+      },
+      "9200102": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-23aafbaa277a",
+        "rooms": "10",
+        "sha256": "803ab8a0d0d9dad3d07f40ca401b0aeb4af3649d51c7aab1739f1c2953cd2cab",
+        "shape": "bar"
+      },
+      "9200103": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-73e1b2a54f75",
+        "rooms": "7",
+        "sha256": "f3db8fdb3af004f2c1912d070fe034287385ff848f6dbaf2528e0158575b1552",
+        "shape": "t_shape"
+      },
+      "9200104": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-5b07e5488076",
+        "rooms": "13",
+        "sha256": "422a9582518609d506deb492e8d59faf625a44e6b26e33717caa73d2bd312935",
+        "shape": "bar"
+      },
+      "9200105": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-3919dc6313b0",
+        "rooms": "15",
+        "sha256": "146fda1646e3904ae21928058fd633fcf7b857678a4a67e8ccba946e7d6ba1a8",
+        "shape": "court"
+      },
+      "9200106": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-84602b1fce5a",
+        "rooms": "15",
+        "sha256": "8b4a89b4e6a50504cba8fb329abf882b1de3fab21305e3c1a555faa0cf58637a",
+        "shape": "t_shape"
+      },
+      "9200107": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-4f7de810ca3c",
+        "rooms": "15",
+        "sha256": "5f71814ff3952fe817600daf8c6edb273cffcb9e352088598767ef161023f35a",
+        "shape": "court"
+      },
+      "9200108": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-5b69efce36a9",
+        "rooms": "8",
+        "sha256": "d111d7cb4b0e97bb6e40611ac93116019997f6b8b0c1daa153a6721bd9c9a324",
+        "shape": "side_nub"
+      },
+      "9200109": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-74fed98ad672",
+        "rooms": "10",
+        "sha256": "bf38bb3d43d8e41496e7b89b34a7f111e661a48bed684c463bb3591376825bf6",
+        "shape": "t_shape"
+      },
+      "9200110": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-dcb6fb676ccb",
+        "rooms": "13",
+        "sha256": "ddac604935ef434107861d347960b350a95b676efb8e097afcad86b434334d83",
+        "shape": "opposite_wings"
+      },
+      "9200112": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-7998fd27a2a9",
+        "rooms": "13",
+        "sha256": "fb59507c07e98fdc2fe9138c22a19e9e2f4f172fe2aaa35cb1d3e7450af11e99",
+        "shape": "l_shape"
+      },
+      "9200113": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-134a67b25feb",
+        "rooms": "10",
+        "sha256": "1e66f987227b31bdc25024b0a11d734b43f837cf31146484397cc831302f0fbb",
+        "shape": "narrow_bar"
+      },
+      "9200115": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-09d084aa6291",
+        "rooms": "14",
+        "sha256": "a544f37ffe6f9d5e24d89fdfbb5f7bc011fd5508b3bf2d429a4f009801a6d56f",
+        "shape": "l_shape"
+      },
+      "9200116": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-8103e7dd5673",
+        "rooms": "14",
+        "sha256": "2f6540ec94730b3ff612b93ded54b4c83e33093398a63449c213cb632513917b",
+        "shape": "bar"
+      },
+      "9200117": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-fb7f210e4ac3",
+        "rooms": "10",
+        "sha256": "5d6f9d6ddca9f6420ae93921c7621c55b4c4cd94e220c285fb4e431f1fe505d5",
+        "shape": "opposite_wings"
+      },
+      "9200118": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-5fa8688930d1",
+        "rooms": "14",
+        "sha256": "6b4dc096f0acabfe77831ccf71e01a783518fab85790c3a47bc6e85cbc59550c",
+        "shape": "corner_notch"
+      },
+      "9200119": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-1180817dec54",
+        "rooms": "9",
+        "sha256": "1a908979fc98678a439b94e677e3a0eac057b778d81203d9ee64949588969ec2",
+        "shape": "court"
+      },
+      "9200120": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-444cc9e44163",
+        "rooms": "10",
+        "sha256": "0bd1c1e83ca445d89bfd840e270e8fd59307ce1e7d5dab38448e0a0c176c8aae",
+        "shape": "court"
+      },
+      "9200121": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-7afa387aa2c4",
+        "rooms": "9",
+        "sha256": "434cadb14516a0202b1880e350d130474f0348e1dfb85b16680b64b0eba02d0d",
+        "shape": "stepped"
+      },
+      "9200122": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-f4211176f789",
+        "rooms": "9",
+        "sha256": "8f6e18149f6365bb543f227b1868d5eb19e3282be44c7f825626e31b1a5d300c",
+        "shape": "l_shape"
+      },
+      "9200123": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-1c3247d8250a",
+        "rooms": "9",
+        "sha256": "75ea437c373141205262452c20f11aa5450e1a08c49ad52e2f983febe85295d1",
+        "shape": "side_nub"
+      },
+      "9200124": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-069ee8778f12",
+        "rooms": "11",
+        "sha256": "fb249c0193f8ca08207d7971c0c212e8b227c003d4902874cd805df38310be07",
+        "shape": "opposite_wings"
+      },
+      "9200125": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-1ac1389904f8",
+        "rooms": "10",
+        "sha256": "6ed46d3e7b1d15d71185e75d283e162fcf1ffd8954ce1be753371339b520079d",
+        "shape": "stepped"
+      },
+      "9200126": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-f34aafb42d65",
+        "rooms": "12",
+        "sha256": "0cc16083a8d9eceeab7f38bc226de64654d4f065f1c47259115a78d0d8aa380a",
+        "shape": "bar"
+      },
+      "9200127": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-4fc465331c83",
+        "rooms": "12",
+        "sha256": "5e7aeb201b8b785dcee31e12e56e95020473776d4b61f099d1b26b572eb51fac",
+        "shape": "bar"
+      },
+      "9200128": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-dae406d816c0",
+        "rooms": "10",
+        "sha256": "cf832a2204711912d743803e9f74005d2176a8bd7b76c2778d54bab65e50a17e",
+        "shape": "narrow_bar"
+      },
+      "9200129": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-8ddca3d37fc9",
+        "rooms": "12",
+        "sha256": "020b5d7eeea290efffe17c53e29dc56e68d3be5d7d52ace59010ace593eaa007",
+        "shape": "opposite_wings"
+      },
+      "9200130": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-61d94b5135cf",
+        "rooms": "12",
+        "sha256": "b570cb83b6fcce151f608c69388804c6b5f5f1c4fdd1e7a3450b192f2cf26382",
+        "shape": "opposite_wings"
+      },
+      "9200131": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-e5cb27365e89",
+        "rooms": "10",
+        "sha256": "0966f245f4a0dbd0110cd8fa85f842df1508472221edb2d43793250969701efe",
+        "shape": "l_shape"
+      },
+      "9200132": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-8e8d1142fda3",
+        "rooms": "10",
+        "sha256": "0b4bf549ac2a5ef82510dbb59336e8f440bcc90d794f05a96bec5ffae37f718a",
+        "shape": "bar"
+      },
+      "9200133": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-b97cd581c0f0",
+        "rooms": "12",
+        "sha256": "aad78f7eeef843e9f49c622e303686d99cd7bbf17bff9947675d5e6e0f13a6f6",
+        "shape": "bar"
+      },
+      "9200134": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-b27772e3b587",
+        "rooms": "11",
+        "sha256": "31b3751e35ae9e0d229dc4bbfc5947ce7b399fe0ed20e5b0c3ad6c829924cfab",
+        "shape": "narrow_bar"
+      },
+      "9200135": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-274b2cb89488",
+        "rooms": "10",
+        "sha256": "b46a3d0547fdee1e09b6f215f17c8c03fb7d039098a29d7ef01cac85601fdcb2",
+        "shape": "side_nub"
+      },
+      "9200136": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-25bc9abd12ee",
+        "rooms": "9",
+        "sha256": "1b001c26d8f04b7136f77a8665afdc742d2ea7843c6010e20e277ecbb29a79c2",
+        "shape": "t_shape"
+      },
+      "9200137": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-e6ebfc3ca2fe",
+        "rooms": "10",
+        "sha256": "ba229a018e4f487feeb022f23a872aed510a31dda3608efbde0cf2d39907e378",
+        "shape": "court"
+      },
+      "9200138": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-5e69bcfb1667",
+        "rooms": "11",
+        "sha256": "6ce035b12b4f4dac2476ebc7a4031a9ff3875ed5423410df15d2125bcb3505e4",
+        "shape": "opposite_wings"
+      },
+      "9200139": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-f81e2e244381",
+        "rooms": "9",
+        "sha256": "3f278eab0e869b9bbbdb92b5af50123c5f15c45ed189e4e867ce40301bd31a2c",
+        "shape": "corner_notch"
+      }
+    },
+    "skipped": {
+      "9200082": "unplaceable_shape",
+      "9200089": "unplaceable_shape",
+      "9200090": "unplaceable_shape",
+      "9200091": "unplaceable_shape",
+      "9200096": "unplaceable_shape",
+      "9200097": "unplaceable_shape",
+      "9200111": "unplaceable_shape",
+      "9200114": "unplaceable_shape"
+    }
+  },
+  "deliver_unpinned": {
+    "brief": {
+      "batches": [
+        {
+          "count": 300,
+          "first_seed": 9100000
+        }
+      ],
+      "schema_version": 2
+    },
+    "rows": {
+      "9100000": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-5252510b2af6",
+        "rooms": "8",
+        "sha256": "0ec2a487b4daad1eac64fb86472209517c4a210862ebc2e69eb7b8900157260c",
+        "shape": "stepped"
+      },
+      "9100001": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-6d900de928a4",
+        "rooms": "12",
+        "sha256": "d24a180b8fa01415af89af6b5df25b105f2077be8fd5aa5d740afac236ef04fb",
+        "shape": "side_nub"
+      },
+      "9100002": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-afc0942a6359",
+        "rooms": "11",
+        "sha256": "a1f24f833c26ad7a382d995649622b51b06c7c081fb95f3f51c2f0414c6e28b4",
+        "shape": "l_shape"
+      },
+      "9100003": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-1045086d4974",
+        "rooms": "15",
+        "sha256": "fbc258718b03058b6f0b9777c7b8c5683f887826d32831d150501736caac32f6",
+        "shape": "stepped"
+      },
+      "9100004": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-e90d7a39964f",
+        "rooms": "12",
+        "sha256": "77be384d43e2388f97786b48d88b565b6e6042b38fb593037e45f661e0b088d9",
+        "shape": "corner_notch"
+      },
+      "9100005": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-baf99aa3c945",
+        "rooms": "13",
+        "sha256": "e0de69eabc6d6c3c447407f543e1b05951ea604f50536fe187bcb3e22ac70316",
+        "shape": "court"
+      },
+      "9100006": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-9cbedf09a703",
+        "rooms": "13",
+        "sha256": "3349be0eed1929bd100bcb9a2718811e49a098916ad20436b4a028412d6642a1",
+        "shape": "bar"
+      },
+      "9100007": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-e2f44150b353",
+        "rooms": "11",
+        "sha256": "61f0a688ceb7d5c1e79f77f5e64f7caf95dc044ad6be9eb40339203093f40138",
+        "shape": "narrow_bar"
+      },
+      "9100008": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-bbbfd4cf001b",
+        "rooms": "12",
+        "sha256": "6d35841fc35dfe8fc4aaa19dd96f752b6d7a50092fd019937097b8e9097d5169",
+        "shape": "l_shape"
+      },
+      "9100009": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-5e57efcf90cf",
+        "rooms": "14",
+        "sha256": "a09b1c94b8730241d82db02b7745ea936623630b8f9ff0e7eddae8d1601cf8bf",
+        "shape": "opposite_wings"
+      },
+      "9100010": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-98da3fa5b1a3",
+        "rooms": "8",
+        "sha256": "f50e4f578938ff0db069d4bc9cf56081aa41a5af67acccc562adbb49f812bf02",
+        "shape": "corner_notch"
+      },
+      "9100011": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-37fb640fd0d5",
+        "rooms": "12",
+        "sha256": "b843ae9cef0a20dd325c6eec5bfaf4e6e78c809bf117672f40825c0b35415e21",
+        "shape": "l_shape"
+      },
+      "9100012": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-83758e215eea",
+        "rooms": "15",
+        "sha256": "72ba55a9dc04edeeb395aa15d6827e7a8b1c12c46b70a7ca582c93029734515e",
+        "shape": "bar"
+      },
+      "9100013": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-be353f6a37de",
+        "rooms": "15",
+        "sha256": "ef2af4e8212f2eef6fb89d95a47701cf4dfb121698ec1a6228941a130664ae86",
+        "shape": "narrow_bar"
+      },
+      "9100014": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-5a23bd8d3cb9",
+        "rooms": "15",
+        "sha256": "222557364d8f97241099834ab2019064fd6b901e119ef3450a2b0b0f97c45429",
+        "shape": "court"
+      },
+      "9100015": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-c09874cc2b99",
+        "rooms": "12",
+        "sha256": "3c2285f65a00be8953cdbb1579df8920d20f19bebe89965b5d8195e0bfdceb91",
+        "shape": "opposite_wings"
+      },
+      "9100016": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-5fa333d670fc",
+        "rooms": "11",
+        "sha256": "a3eb94148713c19f8392d7eacb91d07e1684bc8fbac8977adacb20d637b3d3ed",
+        "shape": "bar"
+      },
+      "9100017": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-d076f7b59de0",
+        "rooms": "9",
+        "sha256": "92c0a7ff903fafa8e3b6f6c20b82c9656d8e20cc56a03bb57bb106d35bfd3e88",
+        "shape": "l_shape"
+      },
+      "9100018": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-41171d422611",
+        "rooms": "11",
+        "sha256": "bbc263793f7eb9b8820cf31557b5ba1250557d3d7d1f901a0f799eed96681c8a",
+        "shape": "opposite_wings"
+      },
+      "9100019": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-bfca71a70a30",
+        "rooms": "15",
+        "sha256": "1e08016fb60ef8a0d5c64db1128f41902204cf3a54056154a3cfa9b3041b1799",
+        "shape": "corner_notch"
+      },
+      "9100020": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-df4eb8e35cda",
+        "rooms": "14",
+        "sha256": "88a4671b6f53436e93e5912fc1400cafeb4f845f12a93868ea619dc02b450e70",
+        "shape": "t_shape"
+      },
+      "9100021": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-08ff1d372bca",
+        "rooms": "12",
+        "sha256": "f89f12ff6ee8319dfbed6d4ca759a5807b634414591df72a5a404a6ce62091b7",
+        "shape": "side_nub"
+      },
+      "9100022": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-a37dc9adcc95",
+        "rooms": "11",
+        "sha256": "85e3a7d40a484aac397b7bff4b690abb3574e7233addcea88e4c2c21dcf20f03",
+        "shape": "court"
+      },
+      "9100023": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-01cf3ad4411f",
+        "rooms": "13",
+        "sha256": "4bbdbe23ded968af7a7cb0a1b7f935fd1339e4d6384a95662fbde636dc1b1394",
+        "shape": "t_shape"
+      },
+      "9100024": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-3bb6e5e1dca0",
+        "rooms": "15",
+        "sha256": "998588c5253ab0595d3633779327c3dea69abb05b273490d0dbbedfd43409022",
+        "shape": "corner_notch"
+      },
+      "9100025": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-1bbb77215c7e",
+        "rooms": "10",
+        "sha256": "21657117706deba69e6e760f01a00f29d4c55f72a25c6fb2834323d4ccdab518",
+        "shape": "narrow_bar"
+      },
+      "9100026": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-09d2b338a12d",
+        "rooms": "8",
+        "sha256": "c7fa7f542d5b3ce28c92df3033845d041174adc21931a46e4fde25dba1eebc8c",
+        "shape": "t_shape"
+      },
+      "9100027": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-31248b7796cc",
+        "rooms": "11",
+        "sha256": "3543e52fc2d0fb81b1ec1cf97f632a5f2f599d68c6b7244f7757027c71951afb",
+        "shape": "court"
+      },
+      "9100028": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-79e2cc82a3d0",
+        "rooms": "13",
+        "sha256": "924beaeb064efc34d56a99ca4094f54938f992f99b5d13df81c66905ce16e33e",
+        "shape": "l_shape"
+      },
+      "9100029": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-35dd3f4afff0",
+        "rooms": "11",
+        "sha256": "732def39d33bde4eb8d504c6f746fd55e07730621f49c4814681f51632cba074",
+        "shape": "bar"
+      },
+      "9100030": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-26221366cf02",
+        "rooms": "9",
+        "sha256": "f9b51ca899b5c6c4785bf696246141d40dd4bdc0a4dcdfd7f03aff7e90638c42",
+        "shape": "l_shape"
+      },
+      "9100031": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-9f6061f576cf",
+        "rooms": "12",
+        "sha256": "7fb14a7c1fef2ba5cc505d8f883ad8b9e8554199dce34398e68f1c28bf2977ba",
+        "shape": "bar"
+      },
+      "9100032": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-e99379aede38",
+        "rooms": "15",
+        "sha256": "1ebf377ac51f251ff6f7609033a6f730b92d8866774b35f8999a9aa8cd61625f",
+        "shape": "stepped"
+      },
+      "9100033": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-d310f92e4f32",
+        "rooms": "15",
+        "sha256": "84ca17324ae7f4b210ff99b3e287bc5ff835506fe9ec9326fa5f1ecb01d14dd3",
+        "shape": "stepped"
+      },
+      "9100034": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-8f12761eddae",
+        "rooms": "11",
+        "sha256": "123108289cb1febf4c0f1f1dccad569d65d602acd5732511ab1d811f1cbb639a",
+        "shape": "corner_notch"
+      },
+      "9100035": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-1069da1f233d",
+        "rooms": "12",
+        "sha256": "d167d7e7b4d5bcdbe093a37b1f2821dd3701eb0f3b5c825ad6dcab06a9191f82",
+        "shape": "l_shape"
+      },
+      "9100036": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-58b87dcf8216",
+        "rooms": "15",
+        "sha256": "d79ec465f7316eaca8377ef290dce1b0e4acd5edf71fa09f6042fe4306253551",
+        "shape": "corner_notch"
+      },
+      "9100037": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-f0da1e215754",
+        "rooms": "10",
+        "sha256": "236dda049870e2edbee6371dc6e3613da05b83a3250678fb9418a847373ac0d6",
+        "shape": "t_shape"
+      },
+      "9100038": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-525e3be93757",
+        "rooms": "13",
+        "sha256": "c961295c0d0cf8b8a1e61b963ea7507c691c575be479a7461f5c6a4a178e5105",
+        "shape": "bar"
+      },
+      "9100039": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-e3426bfa091a",
+        "rooms": "10",
+        "sha256": "3fd6ec1fa5982db0488a99dc4df1c456ffe2d7fea8e51135f717e8f9e394910e",
+        "shape": "court"
+      },
+      "9100040": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-ab4f266675ab",
+        "rooms": "9",
+        "sha256": "09cc6beae49f46080b729761763a56ccaf75a606307af37b6192f0f81edc6fbe",
+        "shape": "narrow_bar"
+      },
+      "9100041": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-53779fd7fda4",
+        "rooms": "10",
+        "sha256": "bf64dc19c57c5a7be5249594f79e440e87062fc3bf65a4c6f2d5e3432336afc1",
+        "shape": "opposite_wings"
+      },
+      "9100042": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-feef4a3a01f9",
+        "rooms": "15",
+        "sha256": "01c3e3387fd1c26cef9ecbbd6b75f901d1590443602aaaebe5988674b1cf4a64",
+        "shape": "narrow_bar"
+      },
+      "9100043": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-336b5ed171ee",
+        "rooms": "8",
+        "sha256": "4464c1eba897336bf959799bebfac691fa58cfc77841da4ac1286325c70b6f45",
+        "shape": "side_nub"
+      },
+      "9100044": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-7ad21085cc46",
+        "rooms": "13",
+        "sha256": "25b2e0700f71629115d40c14d94d17eadac2933f9eb49c1b98dc38c89785f624",
+        "shape": "opposite_wings"
+      },
+      "9100045": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-3d4b82bec787",
+        "rooms": "10",
+        "sha256": "4ca364cefef756b1ff83b9438ce3bf5a98de9650461b27c34a1937285055cba2",
+        "shape": "side_nub"
+      },
+      "9100046": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-8298210d8e4f",
+        "rooms": "10",
+        "sha256": "14045246feb30f8616670845ea2f2518632baa94ee8fa3d0876b9a4c19bb2440",
+        "shape": "court"
+      },
+      "9100047": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-7545effaa22b",
+        "rooms": "9",
+        "sha256": "f7f5b24aa5934699c46a9937b0720ecf6c96edb32475a328eeb2212566e13dd6",
+        "shape": "side_nub"
+      },
+      "9100048": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-0b2ff44ac90f",
+        "rooms": "13",
+        "sha256": "af03bc2f587f048143d803522a28cd5d2b2042b702412211e3b529a1f3e69949",
+        "shape": "narrow_bar"
+      },
+      "9100049": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-9fb4da7f7d63",
+        "rooms": "12",
+        "sha256": "e2379f399fcfd9771cd6e1f51350a300513fe50c1d9a0e9149678df19b013abb",
+        "shape": "corner_notch"
+      },
+      "9100050": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-5f78ff641b5c",
+        "rooms": "8",
+        "sha256": "ca967fbbc1e7bf86dd3189a90b3d8d051a1ce565a335bcef89774bc1a9faab09",
+        "shape": "corner_notch"
+      },
+      "9100051": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-bf0f4fbd03f7",
+        "rooms": "13",
+        "sha256": "99ed52b77e776c79051a7d7f00524aa145f6b0bc675b51bcefd305456bbf4ff4",
+        "shape": "bar"
+      },
+      "9100052": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-46a0e655e38f",
+        "rooms": "12",
+        "sha256": "66f9e892ffd532ac7239a403f3b9d58790fe0602d0d48cd74fcc13f4f1954e08",
+        "shape": "narrow_bar"
+      },
+      "9100053": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-837630f83e28",
+        "rooms": "12",
+        "sha256": "0dd350fa05e1fd6aa4f64eebe9f82d82c2742c05d6f8e70af658c48e3d7f9ca3",
+        "shape": "court"
+      },
+      "9100054": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-0e3428ec2e23",
+        "rooms": "15",
+        "sha256": "875927cd99b959c45668214d04c08550e90dcf9f997d4a862b95264c9b12a383",
+        "shape": "l_shape"
+      },
+      "9100055": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-87677469f05a",
+        "rooms": "13",
+        "sha256": "a4bf65bd68d3149dad2dac242aaac147223814e80d8166407a45edf536a8b066",
+        "shape": "stepped"
+      },
+      "9100056": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-a9855353246e",
+        "rooms": "11",
+        "sha256": "f0f63bbf28662c71a00f14ccad659de6dc14f45f80b2a778314f90ec5aa8b620",
+        "shape": "narrow_bar"
+      },
+      "9100057": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-19a5607d6b41",
+        "rooms": "12",
+        "sha256": "addda4b24db4fe36df96dc161360debac14f4e8228fe3a019eecf5ea86fb4b85",
+        "shape": "side_nub"
+      },
+      "9100058": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-0dfd130ddfe9",
+        "rooms": "12",
+        "sha256": "45eae1e0d63fdaef42abd6b32311b159a1fcafdc162c4514db84cbb8c5ab4e3a",
+        "shape": "l_shape"
+      },
+      "9100059": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-84279e049453",
+        "rooms": "12",
+        "sha256": "b928a5797b3317c7c0a6b9de1e24f62d419a2408726137bd17bf3133a2779ad6",
+        "shape": "opposite_wings"
+      },
+      "9100060": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-73b699753674",
+        "rooms": "15",
+        "sha256": "3175a41948a4865ac664d31f192d6a86b1698bd8be36969f1776fef9cf988b3a",
+        "shape": "court"
+      },
+      "9100061": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-e59508dadf8e",
+        "rooms": "8",
+        "sha256": "7a600d3e96a85931f0b313a44444398a428d366348fa0443474eedf98c37c924",
+        "shape": "narrow_bar"
+      },
+      "9100062": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-ecdacaf3fdff",
+        "rooms": "11",
+        "sha256": "c05b5424e99f024d8b7b7a90035a269cf65bdc6332a0d014df23c1471f78404f",
+        "shape": "side_nub"
+      },
+      "9100063": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-04705393dc18",
+        "rooms": "13",
+        "sha256": "74a68bf7459417c316dc9b91412b534a747bde69591ce5ec9d1aee4fae9cc5ed",
+        "shape": "side_nub"
+      },
+      "9100064": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-1f7157d34ada",
+        "rooms": "10",
+        "sha256": "af214e1be4a94010fcf94d2f15375cb2aa870597e0296faf270e8dadf9b1a773",
+        "shape": "side_nub"
+      },
+      "9100065": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-fcfb38b92fcd",
+        "rooms": "14",
+        "sha256": "9d932d39cce72deadee59789fa2070042f5df673114636feba25279dd7fdfd3a",
+        "shape": "l_shape"
+      },
+      "9100066": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-d6a6c85edbf9",
+        "rooms": "13",
+        "sha256": "87fb22c1708a7fd3606e2447c4fdbed6f556ee284642749ec6212db44aaa6485",
+        "shape": "l_shape"
+      },
+      "9100067": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-bea15e66050c",
+        "rooms": "12",
+        "sha256": "d5a5cd9a5a435db201ac95e03c1cf1507f3a59fb369b9a223d532b88a641ff1a",
+        "shape": "stepped"
+      },
+      "9100068": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-311720f33184",
+        "rooms": "11",
+        "sha256": "19bf655387f73804a050fc877f53c5c36ec4246a1689a651c6db9a3a6c2dc306",
+        "shape": "narrow_bar"
+      },
+      "9100069": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-2b2cbc6ebeea",
+        "rooms": "13",
+        "sha256": "dabd9287828405759701688ecbb401960d968c52a1f8004ce7c4214941d1a82b",
+        "shape": "l_shape"
+      },
+      "9100070": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-d3b81e4294f3",
+        "rooms": "15",
+        "sha256": "c8227019b259729532cfdf890723c8a56e3958af30042564530ee3cd8fe2a165",
+        "shape": "t_shape"
+      },
+      "9100071": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-e1c0fdc123ee",
+        "rooms": "12",
+        "sha256": "e796a15bcfd2f2aa11a517dff35eb27734a342176b942e8cbd836dc0edf3249f",
+        "shape": "narrow_bar"
+      },
+      "9100072": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-4f9f54e36d83",
+        "rooms": "15",
+        "sha256": "6c0c50e4ac92cabde7860111246d9d6dcf50ce5c8a5e98906766d3202c1f4beb",
+        "shape": "bar"
+      },
+      "9100073": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-f6a1c6b8680e",
+        "rooms": "15",
+        "sha256": "cbd56e6adc63afac152e7f4aa11cd505b5eae7ff8b7a4e17de77018de2a0d925",
+        "shape": "side_nub"
+      },
+      "9100074": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-881406c76f96",
+        "rooms": "10",
+        "sha256": "fad63814f4e72e17275db14bf49a67b2e76204aa974cd3dec5c487a85538c55f",
+        "shape": "stepped"
+      },
+      "9100075": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-a19ec309077c",
+        "rooms": "8",
+        "sha256": "d6d2d7b86cf132fe604d496b45e586adcb390c8bb4a5874b1aca583d50cf3289",
+        "shape": "corner_notch"
+      },
+      "9100076": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-830562fbc754",
+        "rooms": "13",
+        "sha256": "e958b4433024324233bc15168640e092d8a8c995b06ca81e4380a04c11334849",
+        "shape": "l_shape"
+      },
+      "9100077": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-e4fc7cd56634",
+        "rooms": "9",
+        "sha256": "0946553b43a039beb84d90eee59082e92652fb1ee83eaabbf0023fa5fba4cdb5",
+        "shape": "opposite_wings"
+      },
+      "9100078": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-46ec1e384b00",
+        "rooms": "11",
+        "sha256": "d58c0bba25e300fa3aafa95dbc125523df6162e70ca5e001b0b41738dbcad539",
+        "shape": "l_shape"
+      },
+      "9100079": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-17907965f14f",
+        "rooms": "11",
+        "sha256": "63a8a90dcf11a0435209a37b4a800b3b887df42bde6268555187109df073e23f",
+        "shape": "l_shape"
+      },
+      "9100080": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-5d38ca71f1fd",
+        "rooms": "11",
+        "sha256": "795a895b6b962a42f546faf128a747c0dc7970c1e560a634150ce2b7be55af5e",
+        "shape": "court"
+      },
+      "9100081": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-f69abdb69095",
+        "rooms": "12",
+        "sha256": "969f72b45b5d503519528c795dde83864789304d64868817164b679d8f9f482b",
+        "shape": "narrow_bar"
+      },
+      "9100082": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-2fd433b2835c",
+        "rooms": "11",
+        "sha256": "b8724d4c82fd44e69bca3a068135306d2699f37197b16438a245b7ac61f2fd36",
+        "shape": "court"
+      },
+      "9100083": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-5259262c9fc7",
+        "rooms": "10",
+        "sha256": "d328c69aa46fdc83f661e6174f49951f7dd10821fbad133ab6c102787a563452",
+        "shape": "corner_notch"
+      },
+      "9100084": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-bd67c2a65b44",
+        "rooms": "11",
+        "sha256": "156729758b0cb9a7b0bd226cc14bfb067b788cdce8b7e1e368e34cf754cfb20e",
+        "shape": "opposite_wings"
+      },
+      "9100085": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-24ea56ab47ba",
+        "rooms": "14",
+        "sha256": "ba9913a5387dae4fee433882abd5bd00a922d3c4d88640f6f20c13754a627049",
+        "shape": "stepped"
+      },
+      "9100086": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-19fcbfc05af2",
+        "rooms": "13",
+        "sha256": "126180f5e78da7f7c1e9b2cb903476351907ce160a6f899f5f8b74e0ce33d9b3",
+        "shape": "bar"
+      },
+      "9100087": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-d28ee0a309c4",
+        "rooms": "13",
+        "sha256": "9f3f006ff4b3c82ae594699a69cd3bef6d5c0051100d3a245dcd58f999c49815",
+        "shape": "t_shape"
+      },
+      "9100088": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-a0175f4766a8",
+        "rooms": "13",
+        "sha256": "50246cbbc1dd40538a5ef9ca8f58d3c1f1ee2877f10b2dc6f3f1d42030379c75",
+        "shape": "stepped"
+      },
+      "9100089": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-f20847d71bf5",
+        "rooms": "11",
+        "sha256": "9de0af80cf54eb9a453cde3acefeb9428affc23ac208d759d2fdd82a8fad7d54",
+        "shape": "narrow_bar"
+      },
+      "9100090": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-02f6fb1e9bb3",
+        "rooms": "13",
+        "sha256": "6c3ac35bfb20012bbae74dc3a9e459083363135ab2b73777ebf287de49100d8b",
+        "shape": "corner_notch"
+      },
+      "9100091": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-1ada07b73368",
+        "rooms": "9",
+        "sha256": "e9639b131d93e75022c0f662c84574e20ceb48695d46f922e2c963d4b1c01b59",
+        "shape": "stepped"
+      },
+      "9100092": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-586ebe137b15",
+        "rooms": "14",
+        "sha256": "df261b6823da8b258b8cce7123f226d46a99824387f5e77be20ee560569ceb02",
+        "shape": "narrow_bar"
+      },
+      "9100093": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-5af1edc1bd18",
+        "rooms": "11",
+        "sha256": "ef82d3a06a929a3ad9df4926b44f873db5de6287845f4c6cbd9cafeaba933825",
+        "shape": "narrow_bar"
+      },
+      "9100094": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-8bfd239a0218",
+        "rooms": "12",
+        "sha256": "1b4547a67e02bc001fa3a2c63662b36d2aa9daa5c27236c68ce2105ffaf32927",
+        "shape": "stepped"
+      },
+      "9100095": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-359f872283f6",
+        "rooms": "14",
+        "sha256": "75d68081888d8cd151e7007ab69d57ef135ecfbf9880163873e9f4645bad772a",
+        "shape": "side_nub"
+      },
+      "9100096": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-fec882b2714d",
+        "rooms": "9",
+        "sha256": "55d544b489c5daaa51fb33edb079f0bef49cc840dd36a8aa05faf616b099bdea",
+        "shape": "t_shape"
+      },
+      "9100097": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-6e06e1081140",
+        "rooms": "13",
+        "sha256": "fae5cae7518a6dbac03f63a7692c934347071d806ab61a6f57fe48015fb5e3c5",
+        "shape": "stepped"
+      },
+      "9100098": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-13c0a9239ba9",
+        "rooms": "15",
+        "sha256": "eb4e05be8502787a37285ee6aa03a03d0819a5ddc71f8025b4e75f199de2d5c5",
+        "shape": "corner_notch"
+      },
+      "9100099": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-e7fe558742de",
+        "rooms": "15",
+        "sha256": "31d4964212c21f34f55902c02152b83acb4d946cbfc695a485d6a3673a4eeb8b",
+        "shape": "t_shape"
+      },
+      "9100100": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-ec97e9e1f6e9",
+        "rooms": "10",
+        "sha256": "022fe6ab43a1df1eb815fc51aa83b181b2802ac9a917f1308c5c8af25a2353b0",
+        "shape": "stepped"
+      },
+      "9100101": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-753f87ba61dd",
+        "rooms": "10",
+        "sha256": "7dddd604977d51d60007b6cf88ec77f7c6abf067b18032027d2384948e5ca3aa",
+        "shape": "side_nub"
+      },
+      "9100102": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-0653ae55774e",
+        "rooms": "7",
+        "sha256": "78f3feebce64ecb9a1fbef11a3ac0bf4608c674f87fa85fc7c11a5c70991165a",
+        "shape": "stepped"
+      },
+      "9100103": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-77ee51af2681",
+        "rooms": "13",
+        "sha256": "13b7a65aa465b6890b2826849aa0f2ae0808c8504c793af4ecbbc824590d9df3",
+        "shape": "bar"
+      },
+      "9100104": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-f20727574d89",
+        "rooms": "10",
+        "sha256": "a951178b1f12d36c2286421d42c7b1c8fb90377244146b3fd12a314fb8cee0ad",
+        "shape": "l_shape"
+      },
+      "9100105": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-c67d0c346b1c",
+        "rooms": "11",
+        "sha256": "74cdda8f0fc7a70eb2efde4e18cd85595edf96d084f248eb5941377bd3551843",
+        "shape": "bar"
+      },
+      "9100106": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-04c2445bcdc6",
+        "rooms": "12",
+        "sha256": "bef24584eee4f95b2182bfa316d3c124b20ed92b8f7e87d0bbf8440dff918be6",
+        "shape": "bar"
+      },
+      "9100107": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-c0b3da4e6fac",
+        "rooms": "13",
+        "sha256": "4f41108f8f3abf7267654ca51e562be6841f2d42c1d9d7ab13ca8fd11259de74",
+        "shape": "t_shape"
+      },
+      "9100108": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-6c2fdb3b9197",
+        "rooms": "11",
+        "sha256": "e079d8bfec34bc3d50d9346a796bd466b8afcb9859a40a3f2d5f8b9bce39db66",
+        "shape": "bar"
+      },
+      "9100109": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-a076364ef835",
+        "rooms": "10",
+        "sha256": "f7acc7f0f3ebc0a68a847604c966d0bdf1a0eec7c09aee483622b3e7aa652a07",
+        "shape": "narrow_bar"
+      },
+      "9100110": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-25946560a64b",
+        "rooms": "14",
+        "sha256": "8c371d71db39ea71a654498bfc5b56878e166f7abba520e42eeccd558c8e2218",
+        "shape": "narrow_bar"
+      },
+      "9100111": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-fe728b272fb7",
+        "rooms": "9",
+        "sha256": "0c8eb64f5a9b3303d405bdad6977a3f7769020f8f1bca69060ba4345f583ac38",
+        "shape": "corner_notch"
+      },
+      "9100112": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-e0e3d2ff6ce1",
+        "rooms": "12",
+        "sha256": "c418cfcc9e3a547b3ea79a6dfb3a623f6038f6bfdb4c3be1041f0fed92cafb08",
+        "shape": "side_nub"
+      },
+      "9100113": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-543a9244a466",
+        "rooms": "14",
+        "sha256": "6af531fc489dac010a2f1304e069b1ae71ea410495003352eacc2b9711c6a40e",
+        "shape": "l_shape"
+      },
+      "9100114": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-ba061b4927fc",
+        "rooms": "13",
+        "sha256": "1c55d23fb683ca3f910142ae52e5b5d2a8066770a5921329e87b66b54e928a61",
+        "shape": "opposite_wings"
+      },
+      "9100115": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-078fb969b283",
+        "rooms": "12",
+        "sha256": "2624659c5052c4a52816cae3c91d6ce7c4fffa7a90321f2a0b588067d07d6139",
+        "shape": "court"
+      },
+      "9100116": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-b45f8bfb7dcf",
+        "rooms": "13",
+        "sha256": "85dcc4f714eb8a177972c75b3578db5c49f713d3f3536e61a833e0d6e0e0b56e",
+        "shape": "court"
+      },
+      "9100117": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-3e45e76027bb",
+        "rooms": "15",
+        "sha256": "cbca3be099b8a712b5c8591b160aa123f6aeb3a8d0611d6b58c28e3c2cf855d8",
+        "shape": "court"
+      },
+      "9100118": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-f22c113f9ce1",
+        "rooms": "10",
+        "sha256": "24c454454bfd5d2635c66f56e967ee8522b019f909ccb58c6c90f2027b9b21c0",
+        "shape": "bar"
+      },
+      "9100119": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-de8e921e2a30",
+        "rooms": "8",
+        "sha256": "877621cf9c70632f7f09c527ac500211163954e63162f4147690895b3b145dfb",
+        "shape": "l_shape"
+      },
+      "9100120": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-ee15b9cc5f0e",
+        "rooms": "13",
+        "sha256": "a608f0681117b414f6fe0e5d76e8fa00a9656d34f47831a455bad7fefe836367",
+        "shape": "side_nub"
+      },
+      "9100121": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-9b4cbcf6cd2d",
+        "rooms": "12",
+        "sha256": "f3f5956cb3fd5bd3822835ef7e8c4d7e8f34c202166bf38fbcb0f952e29a1bd1",
+        "shape": "t_shape"
+      },
+      "9100122": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-c2232a16d292",
+        "rooms": "12",
+        "sha256": "5653454095550b267fe390ab187ba8be2668cabbcefd0a6dd2e60e1a080d2dff",
+        "shape": "bar"
+      },
+      "9100123": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-965080e759cb",
+        "rooms": "12",
+        "sha256": "66f92925bf816bb5cf26ea33a5f56814ab34a3a848c2e454e208b178dedf65e4",
+        "shape": "court"
+      },
+      "9100124": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-1e2a6d38103d",
+        "rooms": "12",
+        "sha256": "9cda2e6de33b54fb0d76697c01f69e7fa13661987620b0baf9daa3bff0699955",
+        "shape": "bar"
+      },
+      "9100125": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-e8cfda6581b3",
+        "rooms": "10",
+        "sha256": "727ad5d4c68cc8b7840cf9a02345cb843ac9c7bf53bcfa7d6b5da209655a590d",
+        "shape": "corner_notch"
+      },
+      "9100126": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-7f718ddf2696",
+        "rooms": "12",
+        "sha256": "8d404ef053dd224cd71fde7a5a71ff531c8d4781cb84ba240fffa2b1fcfa1c6e",
+        "shape": "opposite_wings"
+      },
+      "9100127": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-cc845ec10b29",
+        "rooms": "13",
+        "sha256": "a484650c9d2a4d773d3b8998720eb910a58b687f8e12f73ceb7215b9863ca6ef",
+        "shape": "opposite_wings"
+      },
+      "9100128": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-5d0cfc174a17",
+        "rooms": "11",
+        "sha256": "54640ec8b838d42701a2909aa0cdf90a5e8a048e3058c33ea4ec8ae60682a6b9",
+        "shape": "corner_notch"
+      },
+      "9100129": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-243a10659ef3",
+        "rooms": "11",
+        "sha256": "c1594f62ebf48ec40083a697847b1841e69fb01666f39d5bad5c3a4856427054",
+        "shape": "opposite_wings"
+      },
+      "9100130": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-b0e186d4e8e5",
+        "rooms": "12",
+        "sha256": "a9a40bab6b79d08d8306e10ff74f6c463881a94624847f5d30b030912181bf92",
+        "shape": "opposite_wings"
+      },
+      "9100131": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-a889b7e9bba4",
+        "rooms": "8",
+        "sha256": "da7a66e75da7fe8aca2e46add2b6ba1ddb0ec22b788d0656353d615081501237",
+        "shape": "corner_notch"
+      },
+      "9100132": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-17da812fb6dc",
+        "rooms": "8",
+        "sha256": "6b1cf504060a5a8990193eb717304ea66fbccd32753ec6c052ad632adcc15ba8",
+        "shape": "t_shape"
+      },
+      "9100133": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-d8aeac1c03e4",
+        "rooms": "13",
+        "sha256": "45f65827bbd218308695bead9e68efc22e9a234de5ff71c1a452dd179d4f1291",
+        "shape": "narrow_bar"
+      },
+      "9100134": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-df5e85d589a2",
+        "rooms": "14",
+        "sha256": "b3ef3a53f6ee35d31ac2a9ef52020f6a08124cfd405e8b71b3c056e82f3417cc",
+        "shape": "corner_notch"
+      },
+      "9100135": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-f06581522465",
+        "rooms": "13",
+        "sha256": "4dfc5e2300684202f225a9a4f3e6f25351b688eb00b0f844ba569e2547d2e672",
+        "shape": "corner_notch"
+      },
+      "9100136": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-2b015006b423",
+        "rooms": "14",
+        "sha256": "5d8b64b53c7e6382dc845232c7535cfd813eaf3cf44edd3da01aaf4baca431a0",
+        "shape": "opposite_wings"
+      },
+      "9100137": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-af654e3c3753",
+        "rooms": "11",
+        "sha256": "42e4603e517978e0dddf52fdc10fe65c9e4374eb2b882e958b3a6d54985d87fa",
+        "shape": "court"
+      },
+      "9100138": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-5aec7de9916c",
+        "rooms": "14",
+        "sha256": "0f92adfa6f43cbe7094ef1be64bc084a61926c4a6c64d124216604854156c982",
+        "shape": "narrow_bar"
+      },
+      "9100139": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-12eec58e0001",
+        "rooms": "10",
+        "sha256": "3e200cd8a3d476a8fb72dc72b916b2ead13cb8f8e1447e63c8912f9efbcc62c9",
+        "shape": "side_nub"
+      },
+      "9100140": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-6d1e6c756e8a",
+        "rooms": "15",
+        "sha256": "f06fc8a46bc5a97faa0e21b71057736edcd74c2e4bbc5b3ed717182266974e83",
+        "shape": "narrow_bar"
+      },
+      "9100141": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-3f25f33ee840",
+        "rooms": "11",
+        "sha256": "a2b1414c2be5f17284c314e510d9c7b44cb9f4a5b7db107f688fa312228575e0",
+        "shape": "court"
+      },
+      "9100142": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-4a38a45759e9",
+        "rooms": "13",
+        "sha256": "0492673a9f5f051d9b71282e461cecee05f3eb5ddef8efd3649d92a1b5ca607f",
+        "shape": "side_nub"
+      },
+      "9100143": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-515c79e4dd78",
+        "rooms": "12",
+        "sha256": "c12c96bbb337ba93ebaa165f1cae54eb2fdb00d3e9624f22bfb2570a9d259e0c",
+        "shape": "t_shape"
+      },
+      "9100144": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-0bc53459f687",
+        "rooms": "13",
+        "sha256": "9ec555eefd05d6a39bd9b3e49dd31bfb46672857fe1cae7cb31609af7c2c5e91",
+        "shape": "court"
+      },
+      "9100145": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-6086a3407c79",
+        "rooms": "12",
+        "sha256": "58112eb4572a2ba90662fd4093d1be8da4980d64d613fb4918353f155556757a",
+        "shape": "t_shape"
+      },
+      "9100146": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-35b50c7c2c01",
+        "rooms": "15",
+        "sha256": "fb78c60265b0283528f5a86c47e61dd8c5e7da5dd7ab8dc97d2e071e61af0660",
+        "shape": "court"
+      },
+      "9100147": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-40ca838ffe2e",
+        "rooms": "11",
+        "sha256": "6db27c902519118d6e05ea7d7441038110bc52da65d80235f5bfd2bacf36a95d",
+        "shape": "corner_notch"
+      },
+      "9100148": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-0b6867fa4cae",
+        "rooms": "9",
+        "sha256": "e89d4be555c3b437e4eb717362d51d24e79b1d2969e7f0ab041e55682f9e1a4b",
+        "shape": "stepped"
+      },
+      "9100149": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-838e245464e8",
+        "rooms": "9",
+        "sha256": "5b9584a9fab3c43eab298c22c4baefa76da05d1c10c2c6712c42ecb34a69c793",
+        "shape": "narrow_bar"
+      },
+      "9100150": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-711d1fab7236",
+        "rooms": "9",
+        "sha256": "9afe6fb4c708ee680741a273fdd7d209da5da336e2d9cfcadd4ab960cafbfc6d",
+        "shape": "opposite_wings"
+      },
+      "9100151": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-5c8332638217",
+        "rooms": "10",
+        "sha256": "094cbcb1c6b103660843da17bb9b422e286f8fac4bf96f4aec30200e13ff1c8a",
+        "shape": "side_nub"
+      },
+      "9100152": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-f4981939b798",
+        "rooms": "13",
+        "sha256": "c5a02186da0671782d8912af3f6813a838b03677cf4fc123d53661381c61238c",
+        "shape": "corner_notch"
+      },
+      "9100153": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-4f8faf15fc49",
+        "rooms": "14",
+        "sha256": "c8da46295e0ee23b10b746708021345366f33137bf2dbba72fada0217dfe61ff",
+        "shape": "side_nub"
+      },
+      "9100154": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-a03ff92d3ec2",
+        "rooms": "12",
+        "sha256": "bb80c265fc8aa6ad8c2ee142f5810338ab4f122e9073f1b9d3e504705ac3af66",
+        "shape": "corner_notch"
+      },
+      "9100155": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-a3525a900684",
+        "rooms": "14",
+        "sha256": "f80031f4c33f407d37c8907295b9680e3ca92f87b8d8d06b9a2b47d294fe4962",
+        "shape": "corner_notch"
+      },
+      "9100156": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-60bb91b4e3b3",
+        "rooms": "15",
+        "sha256": "339641bf1dceefa874b8e462c29449eadba8e70f934a882f8b01aed470359204",
+        "shape": "side_nub"
+      },
+      "9100157": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-b918673ef340",
+        "rooms": "11",
+        "sha256": "e37ac19464d38a24e055a16efbba316cd49d0b10e841843173d410b77a8faa5c",
+        "shape": "side_nub"
+      },
+      "9100158": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-d86481c8e7c5",
+        "rooms": "13",
+        "sha256": "d7e66ffd5e6d6fb7458f7abba9e15f83355840814ca70218407fb51e7e0133fd",
+        "shape": "stepped"
+      },
+      "9100159": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-d4d6b5c5554b",
+        "rooms": "15",
+        "sha256": "e8a6878cec7330caf69d129078624dae15df63c70dfcd433bb939c56eaf36d24",
+        "shape": "stepped"
+      },
+      "9100160": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-0cc4f4825436",
+        "rooms": "10",
+        "sha256": "5851421acba87214b3f1234a075bec15ba578d565f3e3468e948a9d70f5c3015",
+        "shape": "l_shape"
+      },
+      "9100161": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-512b94bf6142",
+        "rooms": "8",
+        "sha256": "511bf727be4c5557029f69cd032580418db2550a8b7c66c54a1caa772f563a10",
+        "shape": "t_shape"
+      },
+      "9100162": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-3dceb01bc4fd",
+        "rooms": "14",
+        "sha256": "08365c0cb1bdb8f21e9df6984cf153d440fc640d24e7db5e97748c1e58202c07",
+        "shape": "side_nub"
+      },
+      "9100163": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-a574199a79fb",
+        "rooms": "11",
+        "sha256": "fbf896773d7c6264e662a604be68a20e993188b7d8eba17ca647e7617c594107",
+        "shape": "t_shape"
+      },
+      "9100164": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-dbe51a48d559",
+        "rooms": "14",
+        "sha256": "1e55de37a4face8affacad63ee55e88aae7274a0756792c8775db092136d7c91",
+        "shape": "t_shape"
+      },
+      "9100165": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-5f9b1993ce70",
+        "rooms": "14",
+        "sha256": "0d5d2a251a83f73d2321f029ed0c7bac8d91db2c834b7c88ae4602410a3f4c17",
+        "shape": "bar"
+      },
+      "9100166": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-97d3a27c91df",
+        "rooms": "13",
+        "sha256": "2b8deaaf543042a30e586f15f621b4e022f46d317892821721ce4832e39aac83",
+        "shape": "t_shape"
+      },
+      "9100167": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-650ff4fed394",
+        "rooms": "9",
+        "sha256": "ee2c0d56e24943732e3ca3da47d8c85adc6b6117c8034425685105a820c42662",
+        "shape": "stepped"
+      },
+      "9100168": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-8f1493b74d09",
+        "rooms": "13",
+        "sha256": "bd8b6173da7d166d41508354f195055abac21f7d382455acededc19887f373cf",
+        "shape": "l_shape"
+      },
+      "9100169": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-d4a372807430",
+        "rooms": "12",
+        "sha256": "9de091207a91526ef875c6888bb8b6fb44119cb47893c062da8504c6d070738d",
+        "shape": "l_shape"
+      },
+      "9100170": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-6074aecb13c3",
+        "rooms": "13",
+        "sha256": "b0215c5454b0ee340557efed05ed8d6c63be8b186cebeebb124f276ecb7f73db",
+        "shape": "bar"
+      },
+      "9100171": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-fc29fa1812d4",
+        "rooms": "15",
+        "sha256": "7472bfe436036372bcc3850fcd4af1af33d4925384a009a1bceafc3842559bca",
+        "shape": "opposite_wings"
+      },
+      "9100172": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-890632538d6f",
+        "rooms": "14",
+        "sha256": "f20bafce3853c453d697c3e8b4e17f2565a572c6bcc90598974a5c7fe125f0d8",
+        "shape": "bar"
+      },
+      "9100173": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-49ef0ab34bc7",
+        "rooms": "13",
+        "sha256": "619654184bcdd5c88537b65abc36c3227cdd93d7823b9a122bf499abeaa4140c",
+        "shape": "court"
+      },
+      "9100174": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-c2bce4348665",
+        "rooms": "12",
+        "sha256": "3a2be5e8feed6becf3e8bb90ecacb6c5d735c989934381ba81bbe7a24350d0eb",
+        "shape": "corner_notch"
+      },
+      "9100175": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-22ce5168ae9a",
+        "rooms": "11",
+        "sha256": "b55b6aecc32a41f63c72a392739c35c4f5295cd5e393032c35053261ba57bebf",
+        "shape": "t_shape"
+      },
+      "9100176": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-e36ca3433614",
+        "rooms": "11",
+        "sha256": "a130474c2c6e1e0848e4709515e33c64666707646e4a226a22d17fb52d8d2e89",
+        "shape": "l_shape"
+      },
+      "9100177": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-b603955ad08a",
+        "rooms": "8",
+        "sha256": "e18bf009ca15bbb241ef705acc1db2e7e71ef2aae60aee820a848e630bfea068",
+        "shape": "opposite_wings"
+      },
+      "9100178": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-3b05ea77a907",
+        "rooms": "11",
+        "sha256": "0969b643a96b284ac747782e6ba19683846eec0ac427315be2ac7a8d5498bae1",
+        "shape": "side_nub"
+      },
+      "9100179": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-129971b52c0a",
+        "rooms": "13",
+        "sha256": "d3b6d91ce129c9dd5c3ba7a07f44536da033223c6cd2d19a17d007643e866efa",
+        "shape": "narrow_bar"
+      },
+      "9100180": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-1293611ae867",
+        "rooms": "10",
+        "sha256": "3a5f3dbebc0f3017dfd100f3367e03bd6af52ebbc6ff9a68ec1474f7cb379ae8",
+        "shape": "side_nub"
+      },
+      "9100181": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-fbc0396e80cd",
+        "rooms": "10",
+        "sha256": "787e6611b68102239ae1bd0f549c2dc6ed8a5160590f69e1bffb724f41e19fbc",
+        "shape": "side_nub"
+      },
+      "9100182": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-b27b308223d5",
+        "rooms": "14",
+        "sha256": "ff57a459bf4d4f981f5f635056812435ca88838f31aae73cf797002374e07fd7",
+        "shape": "stepped"
+      },
+      "9100183": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-f3a0436da18b",
+        "rooms": "12",
+        "sha256": "d41ba8c62c6984a02820212026a59c65e956be21785b9ba4deb47d7832d8ad3c",
+        "shape": "corner_notch"
+      },
+      "9100184": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-9d05c0c99233",
+        "rooms": "11",
+        "sha256": "558ca6375429c72716c5295c0cb963fccdd62985f6f58303b62a60ff8ba1c22e",
+        "shape": "side_nub"
+      },
+      "9100185": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-afcbd7819dc4",
+        "rooms": "12",
+        "sha256": "cdc1f95214ae4516e0e10522154c6b32b687beaa272506241f80497e880347c2",
+        "shape": "court"
+      },
+      "9100186": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-a5133e27ad66",
+        "rooms": "12",
+        "sha256": "a9fde3fbabfa4e82c52f9bd611bd507d13e8111418d4ce18313a9f5e1bacc41b",
+        "shape": "side_nub"
+      },
+      "9100187": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-80b4efac8dd3",
+        "rooms": "13",
+        "sha256": "1918d09b709661a7210b87bbcee20a2744709f60e9ebe3974c0d2e3d06721c0f",
+        "shape": "bar"
+      },
+      "9100188": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-e3f4f458aaa1",
+        "rooms": "12",
+        "sha256": "63ca1ce82fad996e5d1cf61331cb74eb3ed7cdd3092eb0b2dd0744e1c2d418a0",
+        "shape": "opposite_wings"
+      },
+      "9100189": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-260eb15071cf",
+        "rooms": "13",
+        "sha256": "903eaad28b04aad042511f775b323bf34d531b1084758ec8536a7839c86e6ed0",
+        "shape": "l_shape"
+      },
+      "9100190": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-10df1b2eda52",
+        "rooms": "10",
+        "sha256": "02fb6a543ecac898aca416d4e4cb675acdb195ee18ab1cbbaa966b754d1992dc",
+        "shape": "court"
+      },
+      "9100191": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-7e5fea1e1ad6",
+        "rooms": "12",
+        "sha256": "15e61b2a4ac2edb3ea3912957bb6b4fe8d11705f13c82ace8285a4560d4bc354",
+        "shape": "narrow_bar"
+      },
+      "9100192": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-9e430f994ce0",
+        "rooms": "12",
+        "sha256": "691301e9e4bfcaf7d513f5dc26751a10b9eb9c69c147e83bb4446fc28cca7c07",
+        "shape": "bar"
+      },
+      "9100193": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-008aa376d667",
+        "rooms": "12",
+        "sha256": "d7270206e0e88eb008ffbe50559ba9adc7b73e54521bdb10365e21f913bc7e30",
+        "shape": "corner_notch"
+      },
+      "9100194": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-69358e675d00",
+        "rooms": "10",
+        "sha256": "e4a4148566340ffc5789874a248e5d6c0232aa3685e7cf2561c02fc9e3e3f63e",
+        "shape": "court"
+      },
+      "9100195": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-b6251cd283e1",
+        "rooms": "14",
+        "sha256": "5c16144e7f5fa3aaac21f4921a9c721d267db6e9d9d7cbdb96880222f132a69d",
+        "shape": "corner_notch"
+      },
+      "9100196": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-23b0cd127f2e",
+        "rooms": "8",
+        "sha256": "3a968b6e89a5e9bded9a12ac398dd4df11a5a8f4eeb2643e46b2ccfe4d5012c6",
+        "shape": "side_nub"
+      },
+      "9100197": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-dc086ef3cecc",
+        "rooms": "10",
+        "sha256": "d2ad0ec4802f8e9e6c69f6088ed2a1e4217f813ddd80aed92ee8892f819bb387",
+        "shape": "opposite_wings"
+      },
+      "9100198": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-df998d0d8a65",
+        "rooms": "13",
+        "sha256": "6d2c6b790ec3d91445f79e3fc6ff3e5bcb983b95ec994a8fe073b9ee39436123",
+        "shape": "t_shape"
+      },
+      "9100199": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-93cc03e781bb",
+        "rooms": "14",
+        "sha256": "06a6cdfb1b4ec7ad6cd1f952e37fa22212519bbc783b5d40f3927b5a35f31b80",
+        "shape": "t_shape"
+      },
+      "9100200": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-3ad518a48772",
+        "rooms": "12",
+        "sha256": "8b0bce2d551efec525b243de32ce04f844d87090e061fd30be58f7349d590760",
+        "shape": "narrow_bar"
+      },
+      "9100201": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-8f37cba24924",
+        "rooms": "10",
+        "sha256": "4456cfa5b0b381e55bc8657d6df4989d11dafc767e14e36306f9f534501f7673",
+        "shape": "bar"
+      },
+      "9100202": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-38ca66ce680a",
+        "rooms": "9",
+        "sha256": "f0623a49be42126afebfeb34431733c2c44379155c32f575b8b12f251f6fcdf1",
+        "shape": "narrow_bar"
+      },
+      "9100203": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-76eadeed745e",
+        "rooms": "11",
+        "sha256": "53ce343d6e8b59f19bc07acbcbe964e94a10395bfb2ae77b03f317f63526541f",
+        "shape": "side_nub"
+      },
+      "9100204": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-19fb11a6f19d",
+        "rooms": "12",
+        "sha256": "18f98b97581a30a03768df504ad382a2ad0786c23dc4a42bc4583942a9ba5fae",
+        "shape": "bar"
+      },
+      "9100205": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-fcbd54c897ec",
+        "rooms": "12",
+        "sha256": "c10ebfead7851f128162ba0be8009b6f62d02baf73a1067aa9d3706a43c511e7",
+        "shape": "side_nub"
+      },
+      "9100206": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-3b2d72563bf2",
+        "rooms": "10",
+        "sha256": "e9ed4257ab7b02a26c4c08218d3bf9eea0318cccee659f36a42ef8b06889f5ba",
+        "shape": "corner_notch"
+      },
+      "9100207": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-2acc5257ee0b",
+        "rooms": "13",
+        "sha256": "2b1f401db02d9609d9fc91b37080d0d82e3c92bbd2c2ec067be2c5cb0ec2c656",
+        "shape": "bar"
+      },
+      "9100208": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-c2afa3fbf352",
+        "rooms": "10",
+        "sha256": "bf8818f13ef6f883c905aa2cb6c3938a4873de9076e25428ceab35d51c694557",
+        "shape": "opposite_wings"
+      },
+      "9100209": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-98ee47e298df",
+        "rooms": "12",
+        "sha256": "5bae67536f0df0cfa33b3fe0aa9b9bb5eb3db9e3287f1f0139ac645a9d996dc9",
+        "shape": "court"
+      },
+      "9100210": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-1fb7fcef069a",
+        "rooms": "9",
+        "sha256": "d25e2239f9b6e65a8fe9f9f4b7bda64e68b1dfabca0257bd7a4b5e68329eb479",
+        "shape": "side_nub"
+      },
+      "9100211": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-0f40e3b38945",
+        "rooms": "11",
+        "sha256": "1ead22c3bfac78363d20640400dc114536acee967f88fa99112f76f9be318fbe",
+        "shape": "court"
+      },
+      "9100212": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-4f47ecf25c57",
+        "rooms": "10",
+        "sha256": "43f9fa058e44e5174453ed79849121e6cdb22a604941ec404607f1a8676a929d",
+        "shape": "bar"
+      },
+      "9100213": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-45466cf122bf",
+        "rooms": "9",
+        "sha256": "1a955401b1f2c985d7f649f96b04565bb72eb5092d0a50cbde0464e541efb3d3",
+        "shape": "court"
+      },
+      "9100214": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-b85ca2b465ef",
+        "rooms": "11",
+        "sha256": "fefa4ed1c2c4d3f36e5b538832b092e983c5e062a6259cc8f410bf80e89220bf",
+        "shape": "court"
+      },
+      "9100215": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-878f2f6efc32",
+        "rooms": "13",
+        "sha256": "d9b1ffcf05e3f5423c6615a7678fd84bb67a51447247e01dad98589309054cbc",
+        "shape": "side_nub"
+      },
+      "9100216": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-95c51b7a9f8d",
+        "rooms": "12",
+        "sha256": "1d012639fe4ffb4e0549ac536fd69a74f1bdbe4e36dc601c1667b621caf5a476",
+        "shape": "court"
+      },
+      "9100217": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-f18527cd7160",
+        "rooms": "11",
+        "sha256": "a12529c78916e409b757d9127036958e9cec79d54402840f420446f258b68181",
+        "shape": "side_nub"
+      },
+      "9100218": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-ad36b682cb64",
+        "rooms": "15",
+        "sha256": "a5399addf37e2fd42e4df7e510a03d73fc6841efe51a8bb9fa2325cad6f9fe14",
+        "shape": "court"
+      },
+      "9100219": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-c70efea58801",
+        "rooms": "8",
+        "sha256": "f609ec8801d0b7cb151cbc635f9a9951d7fc6d3db1d850a209a3251a2f5db453",
+        "shape": "opposite_wings"
+      },
+      "9100220": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-54a8080191c2",
+        "rooms": "8",
+        "sha256": "d1e2c779d4bf672bf662b22257db8a1f8745f3ed7fce3c53bc383c93590fd93c",
+        "shape": "t_shape"
+      },
+      "9100221": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-14e3dc57547e",
+        "rooms": "10",
+        "sha256": "fb319a689998fc07e35d82e44ae9541c74d47ef55c96872367e1dfd0bdfd8874",
+        "shape": "l_shape"
+      },
+      "9100222": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-0f819544f245",
+        "rooms": "12",
+        "sha256": "c6e89dd6da4923b39acf0d1d0f96dbec4ed140e17233b4e38ce6fbc83847194f",
+        "shape": "side_nub"
+      },
+      "9100223": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-e92772dca317",
+        "rooms": "10",
+        "sha256": "e7a9bb6b1b87fcbc15a51d3650fa02204664da980aa664cc1ec8d2fdd1045812",
+        "shape": "side_nub"
+      },
+      "9100224": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-62349481da3d",
+        "rooms": "11",
+        "sha256": "8d246f675f545c18b8ed5018575dac7e112b039c55ffca9cf8ac1c4ecd34ecd1",
+        "shape": "corner_notch"
+      },
+      "9100225": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-597e44307792",
+        "rooms": "13",
+        "sha256": "cefcf54f67713454cbb41a74684da8235e6412f2ea54cb7a9a95edf88a3c5c5b",
+        "shape": "l_shape"
+      },
+      "9100226": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-3f4372098967",
+        "rooms": "14",
+        "sha256": "86e6d467b18db6d52a7055e34170ce6058f1f9607df4ed7e6263eb657b76edc2",
+        "shape": "l_shape"
+      },
+      "9100227": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-29e580d040f4",
+        "rooms": "15",
+        "sha256": "f189e0fa59a50e41a8da43af1e7e0de4d3251ad7689ee29a8b204b972ac69fa8",
+        "shape": "t_shape"
+      },
+      "9100228": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-db905ab6c3d7",
+        "rooms": "12",
+        "sha256": "a5f0460b896d127f6afe7d24ede0feb888cbc0293d2a4659414c5ab532bf3bd9",
+        "shape": "opposite_wings"
+      },
+      "9100229": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-fec045d1c94d",
+        "rooms": "14",
+        "sha256": "31bd678347cd0816fb34c90b18473c8f717ed3fffe93f616297d354b61b8a3ed",
+        "shape": "corner_notch"
+      },
+      "9100230": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-5641eff3880e",
+        "rooms": "12",
+        "sha256": "d2a34b2270a5223f48fdd4907491810ad94733e090399c677f6c4df998276fb2",
+        "shape": "l_shape"
+      },
+      "9100231": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-06d2de2a5746",
+        "rooms": "11",
+        "sha256": "e499c2dada60bd2805da16332e8ad40683af261f388168c2efb0b3063a8382d5",
+        "shape": "stepped"
+      },
+      "9100232": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-6b2f9cebaf13",
+        "rooms": "12",
+        "sha256": "4bfbcf9d8324b7c607bcbe3a238aafc8c1f126992d1059897ba0d7e171e80071",
+        "shape": "narrow_bar"
+      },
+      "9100233": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-2837d1d4adbb",
+        "rooms": "12",
+        "sha256": "c8d5381fca1bd78120b00b7ed47b894ba158525aa4b8592b8e96be0e0fd159d7",
+        "shape": "corner_notch"
+      },
+      "9100234": {
+        "archetype": "hospital",
+        "building_type": "hospital",
+        "layout": "hospital-035dd4e0ad65",
+        "rooms": "15",
+        "sha256": "70fc8bc774e8d102d61950b497729279826604044115c1446a4a9d8f2a17501b",
+        "shape": "narrow_bar"
+      },
+      "9100235": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-53919a90e0d8",
+        "rooms": "15",
+        "sha256": "331c485d51b8d746895108f3008acfab5855ef6fb7e6ef13d3baef128dfc3d4d",
+        "shape": "court"
+      },
+      "9100236": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-304673891336",
+        "rooms": "10",
+        "sha256": "bed4706550024a5c31678a8dbd925f449cdfc0c66603371b9ca1030b84981590",
+        "shape": "opposite_wings"
+      },
+      "9100237": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-dd3221bfb43b",
+        "rooms": "8",
+        "sha256": "6d0ba8fa4de1104dbd351d33151916c8a2738cd3a5a1bcb2f194280da487090f",
+        "shape": "bar"
+      },
+      "9100238": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-fcd882a332d3",
+        "rooms": "12",
+        "sha256": "f6c6d49d61ff18a1feea602c62ee98c394dd1f7aec3baa48b9a1a4619d84050b",
+        "shape": "narrow_bar"
+      },
+      "9100239": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-12a09c03b66c",
+        "rooms": "10",
+        "sha256": "a47bac40c2901fcaac0ee046cff349c4a7abc85bfe8f9e6aad7b82a508fdfa24",
+        "shape": "narrow_bar"
+      },
+      "9100240": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-f328f2650d59",
+        "rooms": "10",
+        "sha256": "5fd6a8745bf84ac82e3f42f6958b3bd830a4b0a4621dffc3b98c675bbd21087c",
+        "shape": "l_shape"
+      },
+      "9100241": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-9ff28fdf4fd6",
+        "rooms": "10",
+        "sha256": "0bbf78addbb62b2717a63bf26a5d98b7f3eac6445f916cd081154e5f9822a915",
+        "shape": "side_nub"
+      },
+      "9100242": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-fcd91255e83d",
+        "rooms": "15",
+        "sha256": "3490b92991dc152320cb7af91074745e69e5f728d5c9b601728bee657a159a3a",
+        "shape": "stepped"
+      },
+      "9100243": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-f8f10893a7c9",
+        "rooms": "10",
+        "sha256": "46f246960aac92350eaa5996b66e69c76b54324c5b78374ac7abadfcb48718f3",
+        "shape": "l_shape"
+      },
+      "9100244": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-592b5055b596",
+        "rooms": "10",
+        "sha256": "fcd49d89909a1a7094112bad4d64f5d37cabbbbf5c167c626236723b614a8627",
+        "shape": "court"
+      },
+      "9100245": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-0f315317cb4d",
+        "rooms": "12",
+        "sha256": "2756c5b3da19659319698ab9686fb66b4de796101298a064ee9ad545dc03296b",
+        "shape": "corner_notch"
+      },
+      "9100246": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-8daf2b93c2ea",
+        "rooms": "10",
+        "sha256": "a0c54ba430fcd2c8efece4076e0f97f282e85d8b6f7cbb1345e722a6a24d1716",
+        "shape": "narrow_bar"
+      },
+      "9100247": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-eac9442ff5fa",
+        "rooms": "8",
+        "sha256": "814f390b06cfa9ede098b34699530d2b22bfec4436a0de20738909dc0e3ec101",
+        "shape": "stepped"
+      },
+      "9100248": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-665165ffbbc8",
+        "rooms": "10",
+        "sha256": "c23d28bbbd4622f16fb65ae39a8e86cbbbb12b567094df2b76322c503f18f3ff",
+        "shape": "stepped"
+      },
+      "9100249": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-6c509c329ceb",
+        "rooms": "13",
+        "sha256": "e9987c82d16fb2bb508c9e96ea81a737c9c3c1a883b78e1cdb2190c875cdae4a",
+        "shape": "court"
+      },
+      "9100250": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-69c0e4cad8ad",
+        "rooms": "12",
+        "sha256": "40e07ac65351f7a50359bec112e5eb3067f4f3f0f2ff99f397babacbb26be57c",
+        "shape": "court"
+      },
+      "9100251": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-d916b41b7a75",
+        "rooms": "13",
+        "sha256": "bc85ce0807b87daa949eecae88041ec3811800e99d68ebcb6b3afa02f36cf029",
+        "shape": "bar"
+      },
+      "9100252": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-a5c06c08d847",
+        "rooms": "14",
+        "sha256": "b621453d8056bf50411df52aa2ace0d6e45a69978a1e5e9c4d4333b11c3d4095",
+        "shape": "bar"
+      },
+      "9100253": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-e0514c2db875",
+        "rooms": "12",
+        "sha256": "814885bd26f1770100ee47274449e180245cfa636d8c2ba43e67543b3c068af5",
+        "shape": "bar"
+      },
+      "9100254": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-ccb5b8e6fb59",
+        "rooms": "12",
+        "sha256": "060102d43629690f8e259fcedea1b67507b43d16ed4eacf30590323b96fdd9bb",
+        "shape": "stepped"
+      },
+      "9100255": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-30de493a48b9",
+        "rooms": "14",
+        "sha256": "a0ff8a661a4ecd1fbc1ff4ac4b5d7dd75d30213796e1de20836d9d4056ef216d",
+        "shape": "bar"
+      },
+      "9100256": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-f7232aa39d1e",
+        "rooms": "10",
+        "sha256": "d0f8c0db0582f2e7a171fca291bb2c20803e81efb5a1061e1099bf6cef956888",
+        "shape": "bar"
+      },
+      "9100257": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-1d1bca22f9e3",
+        "rooms": "10",
+        "sha256": "ad02ea2a4d0edd34a441add77a3532f2f1e319a5110827ba5fe2935e629707dc",
+        "shape": "side_nub"
+      },
+      "9100258": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-7865dc18478b",
+        "rooms": "15",
+        "sha256": "930126702e1a954c559acbfa64e6b9437da2145d2e05882619757c0fa516db0e",
+        "shape": "opposite_wings"
+      },
+      "9100259": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-e1a1f5ff85b0",
+        "rooms": "14",
+        "sha256": "190096c3a086bf16b28d1653580305a50d61511c642d5568a12bfb4fffb034a4",
+        "shape": "narrow_bar"
+      },
+      "9100260": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-4c4da9554cc3",
+        "rooms": "13",
+        "sha256": "093066d0dddb4c5aa7ff80f929aa0a9bc78af3d934c301c150c8e5ad2e0b1ca1",
+        "shape": "narrow_bar"
+      },
+      "9100261": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-a9712fbbe51b",
+        "rooms": "14",
+        "sha256": "90a2787f3a23450d3eb2dda792792e79f91d1353de975644428baf678cc5c950",
+        "shape": "court"
+      },
+      "9100262": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-8a4252543bc3",
+        "rooms": "13",
+        "sha256": "5920f25c4fbe2a2adfafabc5155b2021de826fa21d660d97e509d0157893383f",
+        "shape": "stepped"
+      },
+      "9100263": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-3030d11854ec",
+        "rooms": "13",
+        "sha256": "96ab41d17a45873c6c4f273be9c8ff9535cd037bb986083bb17d84bccb013163",
+        "shape": "bar"
+      },
+      "9100264": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-e84d39f3324a",
+        "rooms": "9",
+        "sha256": "78b65f2c28d4b6d070c6762e8e0c31bdb0b5eb72f3a311b6b905cde3d246922e",
+        "shape": "opposite_wings"
+      },
+      "9100265": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-ce05d1fda3d1",
+        "rooms": "12",
+        "sha256": "afba684375b1d07c567ffcaa9887d61eb32d7dafea9d70ca45b2ea6d4fbda57f",
+        "shape": "side_nub"
+      },
+      "9100266": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-537538c821c7",
+        "rooms": "14",
+        "sha256": "007e5e6a3b261bfd4418d0d0461fa17e5aaac1eb38db6f03b61133465e156059",
+        "shape": "bar"
+      },
+      "9100267": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-940d48c3e27e",
+        "rooms": "12",
+        "sha256": "db12966681fb2a3e2cc22ad914de8df48331cb0f30ae55c5460bbcdfeb409f54",
+        "shape": "opposite_wings"
+      },
+      "9100268": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-0f6e247e2f9a",
+        "rooms": "10",
+        "sha256": "68a772e05b10e213bf0668167b9ea5674df1931a5b2b3459d8e9e85975c1e924",
+        "shape": "court"
+      },
+      "9100269": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-54a1f88cef95",
+        "rooms": "11",
+        "sha256": "a6556425be9651a228f764d2b81b8f0234ab6ae74ee998a2ff27716fe1c60f64",
+        "shape": "t_shape"
+      },
+      "9100270": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-7390479bc82d",
+        "rooms": "9",
+        "sha256": "a5cd974d20fe3a8521129ac466019083d7d9be7159e111e1877eda50873d262c",
+        "shape": "narrow_bar"
+      },
+      "9100271": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-4224d5e60d35",
+        "rooms": "11",
+        "sha256": "38a58fc71104ce8f5d5dd0b8e1c56e8a9df9ca126da0dbf28945d8ebf59fd03c",
+        "shape": "t_shape"
+      },
+      "9100272": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-c1d133de59e1",
+        "rooms": "12",
+        "sha256": "090adb57bbe18a4889d015330ae141e8b44053992b3eafc2e204226aaed029fa",
+        "shape": "opposite_wings"
+      },
+      "9100273": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-aef7f082a25c",
+        "rooms": "8",
+        "sha256": "c81551874f8255bfecd9d5ad6eb4c73fb077eca8aa2a88b4347e6e198df12713",
+        "shape": "side_nub"
+      },
+      "9100274": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-5c85e2275c4a",
+        "rooms": "11",
+        "sha256": "1ad7be77999e3b7dcdc3376db7b953676db88f76cdf38c6dd8733d00c3135fdc",
+        "shape": "corner_notch"
+      },
+      "9100275": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-6fdbf1b70b19",
+        "rooms": "11",
+        "sha256": "8f4083e8387dac73b8ccef406ab0503a38bc589eb5468cf2e489eba3d69f8df1",
+        "shape": "opposite_wings"
+      },
+      "9100276": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-a259a41c2ac7",
+        "rooms": "13",
+        "sha256": "7e414749c3fba3e3bb4044adc2d59e0ceb0404f74ffeb92fe6d16525c878dcf7",
+        "shape": "stepped"
+      },
+      "9100277": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-e88c5d20133c",
+        "rooms": "11",
+        "sha256": "338fc5fc0a8d0829676c1f4c00220627863a57872946b8fbfa46b37beafdabd3",
+        "shape": "corner_notch"
+      },
+      "9100278": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-54b6ee0a1660",
+        "rooms": "10",
+        "sha256": "c7f8067712456dc43e361e576b056a9ef5669b3c6b3e7570a5123ab758f1e3fd",
+        "shape": "t_shape"
+      },
+      "9100279": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-765db6593941",
+        "rooms": "11",
+        "sha256": "8f520de6422b8445f7769654d19d59d1e305bad76c34bcf2eb290a3ddd0882c8",
+        "shape": "narrow_bar"
+      },
+      "9100280": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-2df26b887daf",
+        "rooms": "12",
+        "sha256": "21b3ff5f3d25e86059adc4846eeb51f073453e7bd835efa0eeae106b443f6560",
+        "shape": "t_shape"
+      },
+      "9100281": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-2a4e29b5046a",
+        "rooms": "11",
+        "sha256": "f813848ffe0405701ac3da7739018ef7a78d3ed7f8ac3a3cfe78893e7462409e",
+        "shape": "narrow_bar"
+      },
+      "9100282": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-8a369ceb368d",
+        "rooms": "9",
+        "sha256": "10b3febc5826e29d4b0eb8351829e0829534ec1becfc7bde67124dc1c9ef970e",
+        "shape": "opposite_wings"
+      },
+      "9100283": {
+        "archetype": "medical-day",
+        "building_type": "hospital",
+        "layout": "medical-day-cd1cd29edc3e",
+        "rooms": "10",
+        "sha256": "0e1a8510951b446a6a613f493c6d3b08f586fc5369a84267c466fe6f7c0e3675",
+        "shape": "narrow_bar"
+      },
+      "9100284": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-b871e6c78bf4",
+        "rooms": "13",
+        "sha256": "619efec5017ee4cde2a631d53766d8b5ac8962ab0989e84cda3d65a86f77159d",
+        "shape": "corner_notch"
+      },
+      "9100285": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-b2e7c0d48be5",
+        "rooms": "10",
+        "sha256": "afc52e685589c64447af2e9e60fd1d32cd2d44a9c922f645b0c409e5f74881e8",
+        "shape": "l_shape"
+      },
+      "9100286": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-072918bdf28f",
+        "rooms": "9",
+        "sha256": "261e4b2319b325efe9b8702e3e907ce60b0e62c144660c21f01d9a74f561cd30",
+        "shape": "t_shape"
+      },
+      "9100287": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-fd961a9b34ac",
+        "rooms": "10",
+        "sha256": "04e4236d9c73cc944c36b4be13a27790973960bc9dbdfbf9a725db945829a64f",
+        "shape": "court"
+      },
+      "9100288": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-9300c11fb44b",
+        "rooms": "11",
+        "sha256": "7ea86f1d8a3e665f8356258e8aba2c6c6d0ca453440fd4f5d233014bb9ff52bc",
+        "shape": "l_shape"
+      },
+      "9100289": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-c97976442d2b",
+        "rooms": "10",
+        "sha256": "985faecc8ecc2167f26be188bbc20b0fa04334babd0083911246b4c459735c8a",
+        "shape": "stepped"
+      },
+      "9100290": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-102ab60ff42f",
+        "rooms": "14",
+        "sha256": "789110258bc5fd1b7f4596e2902df313bb18493aebfbde91e88b91f721121f9d",
+        "shape": "narrow_bar"
+      },
+      "9100291": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-7cc03a891663",
+        "rooms": "8",
+        "sha256": "64f382e134b2efc96b290e6d5c846e40c5563595ee732bbc1138e39907a72126",
+        "shape": "corner_notch"
+      },
+      "9100292": {
+        "archetype": "clinic",
+        "building_type": "clinic",
+        "layout": "clinic-05217384887e",
+        "rooms": "12",
+        "sha256": "3b987901e6375eef7105b7613e43a9fd6d8a77d9a08108559c1285aa78c28fc9",
+        "shape": "corner_notch"
+      },
+      "9100293": {
+        "archetype": "school",
+        "building_type": "educational",
+        "layout": "school-dd8b89166a37",
+        "rooms": "11",
+        "sha256": "e70043e2a405257c555ffdf6c4f5ffb00979517519d2cdf8f2c65c37dd7fd6f4",
+        "shape": "narrow_bar"
+      },
+      "9100294": {
+        "archetype": "dining-restaurant",
+        "building_type": "dining",
+        "layout": "dining-restaurant-162427b0c19a",
+        "rooms": "11",
+        "sha256": "127cbcf3ddb8c619a3625a806962410c60407db09c445933cc698fef1ce901e0",
+        "shape": "corner_notch"
+      },
+      "9100295": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-ed27e7a67a4f",
+        "rooms": "9",
+        "sha256": "93a1beecfd71a70750b16d9fe0ff11deb572db509fd1f14991a0230a80f34958",
+        "shape": "narrow_bar"
+      },
+      "9100296": {
+        "archetype": "commercial-retail",
+        "building_type": "commercial",
+        "layout": "commercial-retail-9a308a9f9cb6",
+        "rooms": "12",
+        "sha256": "e8e405d093397b1c0a40b74706d277fa808368001e1ad387be5f51cbe77c3d71",
+        "shape": "opposite_wings"
+      },
+      "9100297": {
+        "archetype": "studio-office",
+        "building_type": "office",
+        "layout": "studio-office-85bc048d76cc",
+        "rooms": "12",
+        "sha256": "23e62ced94f1792a79919a7de8b3bb0086a22399aea0a006eb094fd09b415c46",
+        "shape": "opposite_wings"
+      },
+      "9100298": {
+        "archetype": "house",
+        "building_type": "residential",
+        "layout": "house-7526f93416f6",
+        "rooms": "11",
+        "sha256": "ba8eafae81443edff9940f1ffc5058eafe797381e306b298a7fa3bcd8f407312",
+        "shape": "bar"
+      },
+      "9100299": {
+        "archetype": "office-pattern",
+        "building_type": "office",
+        "layout": "office-pattern-48a884ecd55a",
+        "rooms": "10",
+        "sha256": "da2928efab9029c3d6098f36946ff2cd68b317baf3798fa2a39a35c045cf1268",
+        "shape": "narrow_bar"
+      }
+    },
+    "skipped": {}
+  },
+  "generate": [
+    {
+      "archetype": "clinic",
+      "files": {
+        "building-ir.json": "728eae1f170e37bd4fff76dbc21914f668e5444aab1934087a65ce8f8507b479",
+        "manifest.json": "d6e66ec5c5fdc3e4a46de395de9558d9b99b8d046bb522cb918d1ec003dfd84d",
+        "program-graph.json": "1195fed7a60e68a8517e14f86a1176cde2ee684ab7e0195824b4255278a0d6ee",
+        "report.json": "57ccd00f9c0acccd4d9f0cdfddae9e693971051f30c8e302422cd4b374c90f2d",
+        "script.bimcraft.txt": "4e110c445fc1000a2639008cb92ba79860f34b3d415c82c3ab436bf40b0231d4",
+        "topology-graph.json": "c3fe1f8b8e70cf49795421802730af39efe87d8550aa699d635de657688415b1"
+      },
+      "rooms": 10,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "clinic",
+      "files": {
+        "building-ir.json": "c69481cb979ea3366f8e6cfc290b8ec528abb352897c169a74e0c548f28332bf",
+        "manifest.json": "bfb737736bf72b3fd4e51963e6bb3350428dce429403a841e1addd222fc5ef14",
+        "program-graph.json": "c3e16bf770fa838a1518b4df8c451f4ec06632712316500865aa2ca541456e18",
+        "report.json": "130544e686255f0d6fed8aa467a7cac7c08b8c0cdac93006c9f35247398ba8b0",
+        "script.bimcraft.txt": "32c64e58d8f6650ea05b30525508a11599bb240fa05e9b36c5920b6aebe49fa6",
+        "topology-graph.json": "7e06e4d43b1a262ca6f6ec2a4583acb087623aad1f3fa6323fd62cb28d31bbb6"
+      },
+      "rooms": 10,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "clinic",
+      "files": {
+        "building-ir.json": "13dcb735f1baf77d42bc540a1364d268e76824a253aaf178703d27dd35008527",
+        "manifest.json": "80e38b720e7fc1a5947b7a4f3cbe18e18acb095d310e193652feba5396e493ee",
+        "program-graph.json": "7034a8e0102dd7877067e8768adcd7cf98a8565d9bcf07607a71ed3625f0762b",
+        "report.json": "83b7fafd86225e7e4f0d24284a8552102fd30c66894f2fd0afd880786292e419",
+        "script.bimcraft.txt": "f3f8c318e0d97ea058d66a57349c1bf40cdc79decb0ea56c9488bceccfb3d676",
+        "topology-graph.json": "759bacb178363a6689fced555d8c888fffbd8a6a5ad0a9b8f5922694041349e1"
+      },
+      "rooms": 10,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "clinic",
+      "files": {
+        "building-ir.json": "3c0ab89a44bce7b5dc4c2a981e60df2c700348e0d47d41199accf7d64cbd62b2",
+        "manifest.json": "5557d67a297c9780732b9f452f49955749988f1fc950ad64975edfdffd9443bc",
+        "program-graph.json": "cac54054e33491c81a366424679417c5b3243e95d8a54650a2e1ce2e48143b4f",
+        "report.json": "3cc1b8ede5d7bbeb054b159b8ef10febc11247eeed9bd1937d55f8e1a5ff8bf1",
+        "script.bimcraft.txt": "93a0340df20ea586074e1c372a69a3c4b27b5b40ebd76aeab238201842e6cfde",
+        "topology-graph.json": "69540b5058a940e0e4758cd28ac80446bfb4dd65bad5ad2318a2779baa2ac71f"
+      },
+      "rooms": 14,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "clinic",
+      "files": {
+        "building-ir.json": "a1cc388b3514fd338664ab7fc6dd40bfb6a2994fd6d5ace5f014c41d510a5585",
+        "manifest.json": "ea6f4cd6d22895bcb03d59cb2cad5de6d328b5864ce35855da0056ecf130c2eb",
+        "program-graph.json": "5185010ca03c75b8b5afab7e85f6d1f441711d9982c91133768abd0d3060599f",
+        "report.json": "45679385a10009c9b40fb4ca63641a8c19a40ffa8529969be2f395434a7787ea",
+        "script.bimcraft.txt": "603c6f979a4ef8571e278b8b985da3b28c4ed4c99f2c5992ed8d4e671c0c5931",
+        "topology-graph.json": "c87719b9c11e57f1f922794f667543d6499ec2bfca1841237768341392cc0b0a"
+      },
+      "rooms": 14,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "clinic",
+      "files": {
+        "building-ir.json": "179dce82a4b22d7f5268632fbe8e8a5f79aa0be127a07d338b6d0e929f3bd38f",
+        "manifest.json": "7b313d7ca0e32dd151443f4726606da75081509727890756c4b42db22a905777",
+        "program-graph.json": "745fcabd3144bc307c9be9ea16d03bbbefd61e3edc53f64a929b60038b7dff7f",
+        "report.json": "5b803887745bc5bbe2f4d028f2813d77b75d08dc2dc47169e2dc7dcad713d6c1",
+        "script.bimcraft.txt": "2645d1fd4607535446b6551a1340315124b7f4e69709b4fc51b6cca2e66cc257",
+        "topology-graph.json": "30ea25f051d1eefc3d959886d1e51c47fdc67b52a55834c084c6a21117056415"
+      },
+      "rooms": 14,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "commercial-retail",
+      "files": {
+        "building-ir.json": "7fa8f2eb7245b9a5b61a836cd80fbf8efd9beded14174bbc9a0e37ac6502fd30",
+        "manifest.json": "6d1bd72a2befbe8cb84b5c68a2fecb2b3306c0a788d9b57e7e4a3f798bc13c4a",
+        "program-graph.json": "c794c64ccd7e23e06728557102813e895a643bd40e18bda3e72a1901001ee60e",
+        "report.json": "d0b823d5273ff01ad12ab53ad7c39b6d528906ac7ec144f19bb0c0cd9b5bf3b8",
+        "script.bimcraft.txt": "604042187ab730bfcae0fa21ba10c0a994875330af0a413284236dc2ff549cc1",
+        "topology-graph.json": "bd12c9ca66bb441d00879d42989084946698701cc32a0f25c6dfd4bc28526957"
+      },
+      "rooms": 9,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "commercial-retail",
+      "files": {
+        "building-ir.json": "1249264dcf666767f00e3f3830c2dd82c4ee192331a292239b9dfe3e3a32d72a",
+        "manifest.json": "315a7f316fe953985f048c4b96cd14d3c6f664aa49dc8cda984747a87f881617",
+        "program-graph.json": "0b77c84064ac3980f1e84d47fa23404022bbbcca73909fe7be2b7313beb74091",
+        "report.json": "831f0a72dd91e02015db9c65c027b3a99c388c63ba85ca8449ba23499141252d",
+        "script.bimcraft.txt": "fd9add7bfe1b4e6d04f2e57305f6494593417e6b6dc569aeb15580f3a21e7af9",
+        "topology-graph.json": "0e12ac547ce71c36b942ef09a235f9071f4b6de3d116e3ddb1bd32669b579c99"
+      },
+      "rooms": 9,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "commercial-retail",
+      "files": {
+        "building-ir.json": "988f35239854fc182eabe739c2bba010b0a1bebd8363aaf869e779dcde38da4e",
+        "manifest.json": "abe69bab33e05c1e303d1891244b74cd3ef946dff482d882646a3dd1b5d98f55",
+        "program-graph.json": "1c841e03f5aa57bc936757d1efa3e015279e11996acb97ac1c896fe207430ff7",
+        "report.json": "d3043d96d3f6992804681717ab6fa0d13046510958d476bfe8207c09857f41ae",
+        "script.bimcraft.txt": "7122f62dcad6b26a1ae4dae940512306f6de1c70f860c2a32d3fa738fe13d3ec",
+        "topology-graph.json": "4bc913168ef2b5f12e7fbbf2e3ee699083d0aae6ebd1113aea3f9cd42b224dd5"
+      },
+      "rooms": 9,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "commercial-retail",
+      "files": {
+        "building-ir.json": "e16174a360503887398dcd617e34bea477d60dfed4dc5a69564ef148aa073267",
+        "manifest.json": "c931baaf05a4136e3fa65c53b0c54962a3946e3804d85cc477922be112efbffc",
+        "program-graph.json": "bf9aafdf0de8a893d1b10b4f0349632c850c0591e1c7603a5ccfa53042f29f5d",
+        "report.json": "f9cd324017174e31f03b388312be012056bcbb72ddaefae8150d1cca50ed9848",
+        "script.bimcraft.txt": "de9c95398c62d1104de85b8842e768815132b5afe4be77cbf360b5c7d12ef826",
+        "topology-graph.json": "cc89cc4a7f18d8a1c92351881df2c867306f91a105a8e697aecc4f9edbafcf28"
+      },
+      "rooms": 15,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "commercial-retail",
+      "files": {
+        "building-ir.json": "4d8b99a20932c44f2dcc01369cb4049de185e7e8a94d1e84a0d2ac7f31068f35",
+        "manifest.json": "48314dadc30e53daa18e83653b2cc0709dbecdb78e7bbf367ef1f0f6ecb0b83b",
+        "program-graph.json": "55c6a476c9ed02887272b7404c2c50a8d253c1654109b09d3080f5c7b87496a1",
+        "report.json": "8a0c6849b46e510ae87436e7685515e50c98e900cbe9b5c5090d324599bd0b58",
+        "script.bimcraft.txt": "8b551bb1ba92511b790edd0f8e01514cf54168e9b157fa4afdf5c95f81622921",
+        "topology-graph.json": "0a87ad5305a830656085f6c3c6f1d6fc6dd955788bade51a490ffe644df0c384"
+      },
+      "rooms": 15,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "commercial-retail",
+      "files": {
+        "building-ir.json": "33aa7bb2344f33c488729d9dad79bd9a3a31c929eb919a57d480b26807437d33",
+        "manifest.json": "a4350ec4f6923c6a4939a20c19fb66c132019c1de355200825f212d220be8aac",
+        "program-graph.json": "395e83405d069972dabc5c56afd720425b028b812982dede4a6937494344c91a",
+        "report.json": "cf0f875a77d5ce8ba1832cb374020b37a0298bf1f2f343524768aac97d112727",
+        "script.bimcraft.txt": "e4d6dae5209ea8249ba8d41dfac193193c6a639be4a514197521bb1f9d6ba9c0",
+        "topology-graph.json": "5915117f67a9c70d5ed8a5d1354f5fc4d48b74de78b1e34b5a3c23f6e4bd0d21"
+      },
+      "rooms": 15,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "dining-restaurant",
+      "files": {
+        "building-ir.json": "0e963151966a381d3cc5fbbba2b80570eb71c799f856eda00bd7a0d2f70489ae",
+        "manifest.json": "8e29b77f4d426e9826d4267f0360d833e468956e597fbeaf0344502d2517f536",
+        "program-graph.json": "4cf3fddb1d706c81b7b5d315b0cae3958a872f7b250c6cd065dc3596c48860af",
+        "report.json": "7f735746458dfedaed8bd28711e0d9535bcdcc353ce83c4d596048c9c65bac06",
+        "script.bimcraft.txt": "205ebfa3a8fe6b02b71a4757e1e13c3d82749b2162bf3ee0cc3dc339d43e2246",
+        "topology-graph.json": "c09d2e9866092f5e13c577259d6faef76bf69346449b94cad9070aa4c0291d49"
+      },
+      "rooms": 9,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "dining-restaurant",
+      "files": {
+        "building-ir.json": "8e70a3c0f5512d724b2334ffb14b9e821442cd27099644f19d453547b429ba81",
+        "manifest.json": "8a21ebe90e03808b4ec0c37b65c87d4e7b5db1bbc6ffd2a5b5700e39905b1e61",
+        "program-graph.json": "0fb444062e7f40d3bf84450a773894cef294bd5b793611f4be248dc26a71ed01",
+        "report.json": "257505f90853d50c1d92330170e8caba0a8976a217c6981b18475e6bf868bbba",
+        "script.bimcraft.txt": "81d0e34333e4b97d99ceecba2c625f67ca22eeec4e856b2366f63cf422660ec0",
+        "topology-graph.json": "1f1d8622c22f8c81754f97f9b93410d92fe5ba90e2680af8c74deeacf9a59df1"
+      },
+      "rooms": 9,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "dining-restaurant",
+      "files": {
+        "building-ir.json": "a990c30f8d71d58da316be190e4ea7a471a846c849b8c03c9581553aa0261e99",
+        "manifest.json": "057e4568605713054ee4e64d35b1b67b9edbd37c8a763ab65fb0b486b313bcef",
+        "program-graph.json": "20446fc9b10050f4873ec4b7b43a9aefea43c4b36b98d500edb17fb7021f522b",
+        "report.json": "02eb9429041354f9f2ae024d118d2ea9434a0fffc76876b097e1d0a765bd97ef",
+        "script.bimcraft.txt": "aea4b171f4c3b30f34c7747c897c13805261fca4fcc08885d2c2745245813589",
+        "topology-graph.json": "7d07c51a16efaacb7de5ee1e94648e9427be0b561cd9e9447b1f399a5b3b580e"
+      },
+      "rooms": 9,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "dining-restaurant",
+      "files": {
+        "building-ir.json": "dbf37897f57d0322925b7238667e4258ca161d3bdddadbf43576124d220299ca",
+        "manifest.json": "3c48aefa0a83db776c65c04469344df38c8b618166a15257acba07703802a892",
+        "program-graph.json": "c70f107265de791f7b0b9f0480061c65b4e811858ae39db0c3184acd7ea2fb8f",
+        "report.json": "62ba797c39d9a355dfd17b4f1e9b9aaef231b534c55d983398852b3674eaf3b5",
+        "script.bimcraft.txt": "c3ed5f795298655b69ddc72a5cd9592534eeef342c40dfab7ca6b6c002f164d5",
+        "topology-graph.json": "5bf018681cf5d0e0b07e31119e80d983f88f1edef103f5b8355771f17a370186"
+      },
+      "rooms": 15,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "dining-restaurant",
+      "files": {
+        "building-ir.json": "26a81ef04ae9a029c5bdd7e4ae57ea5e73a7b0c30db172f658c8aa250524086e",
+        "manifest.json": "5916fe2470bc709d012cec868d0dc39470c89fadf7d917fde22cfe5e9403bca6",
+        "program-graph.json": "9b0e060c92d06dfbe19c0b3a7e598d54afc51b45c280ae6faf597feee2a3a565",
+        "report.json": "88d8dd88afa45b270c3a6a0452428daa7f4a532380ddef4f17d967a616584ba2",
+        "script.bimcraft.txt": "da1eb4ecb11f089d5dc8a5c6249239d77a2c4243e4927c1e791de0b8b19b4d65",
+        "topology-graph.json": "d9f4a617acfbcdc7b9cf5de13ce668bf968bafdfb861a3d1e990708bda73292c"
+      },
+      "rooms": 15,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "dining-restaurant",
+      "files": {
+        "building-ir.json": "8422c8bbe571a339bb888518bc949092188f2bf9277d138700c120f8eb7c8384",
+        "manifest.json": "0f079438bdebf52e2e22bfef5cd195486b805bf48f99d3e343cb0f4dafba1755",
+        "program-graph.json": "17cf47559b60b0715def7dc1b7df1338adb44ef20f681045f7220ffac2ac1bb6",
+        "report.json": "5191e6f9066ca8b71e093d517c8e64594ef6282d75eb0dc9156f779d74656fba",
+        "script.bimcraft.txt": "81f7847a03db8ccad66a3df050ee9f74f3a27d19a36c871591b0e3d4d5b19bdc",
+        "topology-graph.json": "738dd0e43580fb1599908788c0d77537406b8ed140bfc1b68621e9c6272b298a"
+      },
+      "rooms": 15,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "hospital",
+      "files": {
+        "building-ir.json": "12d8adf522c9e66c05c50e6047a2e8b385a2ea10bfbd1a4d73dafa68e98cf0c3",
+        "manifest.json": "df05f7f01f71b951d4710053f0bae0c62882f78305d2d2766e9a9b7780062d2f",
+        "program-graph.json": "c18ce6c666cd0e463c42af379575706c418fbce1dc27b0267cb8b8ab68699abc",
+        "report.json": "a8e6f38f95ebb3af5d96a1c2b4b07e25baa24f3bc78f9b1816c6e632ee181d90",
+        "script.bimcraft.txt": "3aa12a78eb81137edc36367d50f58e1f16272dd5b546bf2ea95fff1d6aa91637",
+        "topology-graph.json": "8228c95f214fb95a3b139bfb10889ac3fdc06729cb1fa0a3ad6300e261bf261b"
+      },
+      "rooms": 15,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "hospital",
+      "files": {
+        "building-ir.json": "f6edeb78acfe59fc641b3d703def844ff5340707ff1b9fc9457bc1e0382d0eff",
+        "manifest.json": "6649dd32e800607c4cf3aa93c042cc30b663f7ed073d58c029d6f05665d293a3",
+        "program-graph.json": "e1813183c83516e579d84279706f72554c3822312c9903d33e8aede6becab1dc",
+        "report.json": "faa5beb8644eec69b25ba8301f37f53586ce21af59f3d2bf88e11e257c780814",
+        "script.bimcraft.txt": "a23f1e15771634ab98c8d5c593b8cb3001de209b327df941dd5f056ccd9327bf",
+        "topology-graph.json": "3897b8df419d8a6c26043b790c019095f72954e45dd05b9c94318d89c5b32039"
+      },
+      "rooms": 15,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "hospital",
+      "files": {
+        "building-ir.json": "91aea3fe5b5b0cce9f93da6348d1d014cc2d8c326f857584cd15d53cadf9fb9f",
+        "manifest.json": "4eaaa0fed0c78d2f48aef8adb712abe675d399d6181bdfbd61aa2a858792ed83",
+        "program-graph.json": "803b7f1cf7add85b14d683c44336bbd3258289b591a064073034ee508c0cf218",
+        "report.json": "bb13678ca8ad8d0e814d443dfbbe97b131921ec50d3c4c14b32a5579978435cf",
+        "script.bimcraft.txt": "8adc1a8576263320f619a9f7b676fa360a91ae6babc5f58c4f610a874a636ff2",
+        "topology-graph.json": "889c0642587b1cf7993b56d0e04a84288be9d944abd73d006ff58e71671ee432"
+      },
+      "rooms": 15,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "house",
+      "files": {
+        "building-ir.json": "7fae604d266a26128273c9defb3eb21c3ac11d2bf444504c8d34c3c773676718",
+        "manifest.json": "70660e57b59aab18430bb364cb1cfd797a0dcd4cc74739eecadcb877f0c873ea",
+        "program-graph.json": "1890f323a7c23841aa3fbdc32cbdbd35850143e207337e7ab3df0eb9d7ce052d",
+        "report.json": "2ed5b3656fcd28a8d267cdfcd04c018c4c8311cdb2620a0c8d9966b9446b82fe",
+        "script.bimcraft.txt": "e6448418ef00756788db22575fcba6f4c394043e9aea119bdb0a821f09f7f746",
+        "topology-graph.json": "3b44fde0da3bc4ed185fa3082671b0fcbe1a05de4975a0538591b231f5a8011e"
+      },
+      "rooms": 8,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "house",
+      "files": {
+        "building-ir.json": "99c0c5e48a78abdec95c51e6e8a5e553722a1536e0f0babffa3b4f0ad68cdc2b",
+        "manifest.json": "a6548fb1dace172fb0aa29d025d8281104cdbee2cea09cd69ab831729eed6425",
+        "program-graph.json": "3425a659729321f342a3aec606b20184fceb289d8a6929defcf8923996ebbbd8",
+        "report.json": "a088009c99f66e9be5064b137d1245cb6d1b8878027c5b247e1def63c42e650b",
+        "script.bimcraft.txt": "7701239493111dfee00b7a366bb66b5ea7155ed42ac016b307093aa659288420",
+        "topology-graph.json": "6511f05317a3f38fa489257e1284e4df73574d8f76ee659a7a250148b3c2eb4e"
+      },
+      "rooms": 8,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "house",
+      "files": {
+        "building-ir.json": "256a0b039fad377aba03c29f3691eaa21c5538c6ec582c769a13d0da1a1ca6b7",
+        "manifest.json": "e617d606382399de6d9cc74e4c653c1a32f2f0a0355fe57b801df55a4723a26f",
+        "program-graph.json": "ef22b4dedeab1b397ce947fc8bf51f8b834cb38109f52542580535b06047da6f",
+        "report.json": "8bd2d306cb958f6921c629b942db8ac92bada8bc4cf0ef917e3b3040194eb715",
+        "script.bimcraft.txt": "3fcd57054bfeb00235f282b6835a24cbac768dbdf3aa7acbf198ccd0b2a1de50",
+        "topology-graph.json": "1115637a37f2046f9dd944a71ac62704549c6c08d18d50ff7dabbd07252a82c4"
+      },
+      "rooms": 8,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "house",
+      "files": {
+        "building-ir.json": "c8f2c3226930a582f8411f88aa8bb3cbf562c668355a47089416c29b2caebd26",
+        "manifest.json": "3ea6ccd0900f4838550abf4b2d717b20d11c3f61035985216a17cf13561d54dd",
+        "program-graph.json": "870c3c53ea1a260756bb8536ba03f4257fd7af4d7b90f8aeb9e3906abe8e281f",
+        "report.json": "a79682e201c0a3395c1f1efe021425a2e86b26f5dd26be1889ed4c64af4c9e49",
+        "script.bimcraft.txt": "5dea84a5177d36a0e3fe031fac0082252647e49409cc2c5528b87c04cf05a5ba",
+        "topology-graph.json": "14ee32f0c212f4da58d234d45c7d9fefe15c330be8eb37ade8a49ffebcf0075b"
+      },
+      "rooms": 12,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "house",
+      "files": {
+        "building-ir.json": "4a73b08b7a6283c5374dd0272cdcd71628160b40d9112798492d2eb41c30f3cc",
+        "manifest.json": "8a6ca6c4f9b00c9191227955d966436ea8b3c616e08094ef92612866a58486f5",
+        "program-graph.json": "3986a254dfad8bfa3dd562d3da4032e095c8afd2441d57a83362f309c11adb1a",
+        "report.json": "f68af1e9c2e5cbf1739d9951761fe7fdf24b21123f41ed9c721b4182686c7920",
+        "script.bimcraft.txt": "4cbe5453089ef0bbde72c910674324e8485184870e05da70b02733bbdd6ee5bd",
+        "topology-graph.json": "52236a66b25da37034370f850f96003f3fc642391e057b6028513eac1164f92e"
+      },
+      "rooms": 12,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "house",
+      "files": {
+        "building-ir.json": "2d00572dee8ee7a31c89cdca9ae93b3b7998a84dc1b9a9366a02ec4df91cca1d",
+        "manifest.json": "9ba8c9a2af9f3ac765ebdf442abf4e4ef7362231ca445d52ecbb47d4a7d95a8e",
+        "program-graph.json": "677a3f7d5365f337ce6ddf52e04d9bfae467e3ae385815afff75913d17a16e87",
+        "report.json": "938d5fb1ab1c366f162f2ee7a9357814b5442d2ff4a8a8f2b29761c4929b47e0",
+        "script.bimcraft.txt": "98d8f466a517761e9d5b854071ba38e9318a33673e7a0feb4170d5913d28d3b1",
+        "topology-graph.json": "6502bcfb0dad32cf452bb677029b12f929b0105f67127d49fca5fdad412bbed5"
+      },
+      "rooms": 12,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "medical-day",
+      "files": {
+        "building-ir.json": "6a2ca2dbd509896652e9ad67cdb8617c5bd4f6dea8e823139cb2a1ae9bf9af96",
+        "manifest.json": "cb5466465e4ff5a147b5835fb7daba66c738c19ed4260552cc42a45ad86e4e92",
+        "program-graph.json": "687079d7301d28c211513c4f682c079572d07196bc852aeaa56b9fa0ac4aaf20",
+        "report.json": "ca40f714d4dc48922fa6c4ce6855a9de1a8a0f88a42eae8a6835b873fe58fc02",
+        "script.bimcraft.txt": "db5aeba621ab331bfc168b785fc9808d3852fba2f6bccd5eac1282688079c3e4",
+        "topology-graph.json": "ccc1219c54489b1bf9d7a7b9b8d30c93158e4a9b8e79274a869fb0b3693cc35f"
+      },
+      "rooms": 10,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "medical-day",
+      "files": {
+        "building-ir.json": "88a861fa68b5d291b29d57b65e1b3389168c5f6a9ead6a8023e2b7f3ee12ba4f",
+        "manifest.json": "f66b98ee6802be3f32e215f6d6400c0cd9a69c31ab87e23207f82e69da90dc46",
+        "program-graph.json": "4bcd2e77472ae793ad142b1ec336cbd2d48a0ae28ba35ffd985ea3c73c1b5c8e",
+        "report.json": "bdfd219e39c340e7365e436af360ad211ac60c5f71b8ae5e309bd158571179dd",
+        "script.bimcraft.txt": "d465aec1f4abbec53fdb57a7d6788909c3e3d53173126495a15e627082c8d066",
+        "topology-graph.json": "022d74880348d09cb77c4fa5fac19ace73b636c784dc7eadf523a98e84ec09e7"
+      },
+      "rooms": 10,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "medical-day",
+      "files": {
+        "building-ir.json": "17c15e9138a86510ef795d25c2f502e70968f137e3f4a6a028bc308682691473",
+        "manifest.json": "76940ff7f353d1bcb5651d46ca849aea9460c53cc4b4a737be9f6463cb198d08",
+        "program-graph.json": "363f0ca35cefb0331a2761f13a115deef8cbc9a13af85cb0cde8018a05659a91",
+        "report.json": "47c75ba81bbf35051868a4b09714593f50e426b5bbc16a52e30e493dc401f937",
+        "script.bimcraft.txt": "6ca14e95b1954435e80c4d9c47ee9dca437b15c43c30032ef1aef404080de4d7",
+        "topology-graph.json": "7470e4359c51bb60a749ea4418e5072b9f9d78a8dbeaaf8a30015e7fc06fd979"
+      },
+      "rooms": 10,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "medical-day",
+      "files": {
+        "building-ir.json": "12bb4eb7c8af82d134ee83a3b87f611d08da20aff1e7248ba627a689b16da5ce",
+        "manifest.json": "6cf0e60781a8767d106ec8a652cd81895a7198ef32daf436a6ba33925884fed0",
+        "program-graph.json": "550faa507768785df06fe08a98f32dbfaf7c99b260c85e727018d46d1b4ce5b9",
+        "report.json": "12f3666492de27ef320f4ca9aca3f21416b369fc0f0ee8ce22e38793a3399a64",
+        "script.bimcraft.txt": "8fd7632149f39692ca5355f78f1796f0a4856ed8ef4f03f2cb71a664926c2fa1",
+        "topology-graph.json": "77c6f8637178b17b49372b34ff5147cd177bf71bd557fd256166050cd9b8f461"
+      },
+      "rooms": 15,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "medical-day",
+      "files": {
+        "building-ir.json": "a3623a4da50aea65fa0c81c5a60f5c3ffa8149cd7d0793b2324e651b501285b8",
+        "manifest.json": "e9e4634e6843d955e6cc20cae2cb2811ed5fc96c2d1176a9032897e9e2517939",
+        "program-graph.json": "e06108a5f8846be0ca4b061a3e31aec3211650f840a9130424d5a0dcd584d84d",
+        "report.json": "16f7ff60bec29fc5f9c69fa2581951118054cadd54f4598219115d8c74d31b60",
+        "script.bimcraft.txt": "2b655f6df34818afd611a91154928aea5304020b614bbd17324e2f2ae8a11a1e",
+        "topology-graph.json": "d16ca995815ad2e27dfd4c065eabdb6055a80c8e9d0f27fb478b18f5e04c9668"
+      },
+      "rooms": 15,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "medical-day",
+      "files": {
+        "building-ir.json": "4899b18dce8d3a48003318db018d5f4c96c05e8b74c5fa094243269ac7d995a8",
+        "manifest.json": "f83616514d32e433efc1560a1a57c8cbfefd959f75b9c1784901e0f9d98cd7eb",
+        "program-graph.json": "3adf43ab03528344d436735c8fb1cca2646bd60d128663a4f74187a3be472143",
+        "report.json": "e2b2906bac07cd3b1a57aa89aa3d0f37ae45f7d6b964230d8820de05b164341e",
+        "script.bimcraft.txt": "39db5bb964d165b862ce4fd326140a2c0d6040c4bc41f3ea0e7eef50eeb13eb7",
+        "topology-graph.json": "f14a3dfbe196a549c67a3de8db22f10f3c7ebc04363c9d6a4c6ebf072b7f44c2"
+      },
+      "rooms": 15,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "office-pattern",
+      "files": {
+        "building-ir.json": "1c282410ac02030f912894b7e9f697139a0d1d011fa4d48ac4dce5a4e923f246",
+        "manifest.json": "a9fa6aaa0c2123a7699bd9de16deee19454219206cc4de6c4e048ae8001315f6",
+        "program-graph.json": "9a71fc259f9bcb80be7a04a19f0ba80b8ad7128da1ba76c7f6c91d715f78f021",
+        "report.json": "746ef8016c829247ac3c414003c8a61c6723df771cb31af44aa709eca8e3abcb",
+        "script.bimcraft.txt": "333f53074c9db3441e0e743060ef09a856d7fe71091af76e0b581171250e6c25",
+        "topology-graph.json": "16d758b7730008bb1a715e52fc1ac6263775ef21990a64dd0332a946a95f350f"
+      },
+      "rooms": 10,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "office-pattern",
+      "files": {
+        "building-ir.json": "061c96f8571066bc1c5890b0f419f681ec263965009a6a4a2d9e6c81c003540c",
+        "manifest.json": "85132fb695f7b241e92992f21a8ca017eee470f57dc16834d9afd5127b5b7952",
+        "program-graph.json": "0e4cc95280ac9f8a27ee10185a5bb30ae949a42288ab531ac5c60a4b5a893760",
+        "report.json": "e4a53c8cef08dcee1fd94a926e9be9e951c853004a83b1e00d703f521e97f954",
+        "script.bimcraft.txt": "9b1f053ba17425a7ce18be4e7328907a29c482de2abb8552291088a983f6de28",
+        "topology-graph.json": "71a94ffb0f3b8ce7d8e9b60959b1fb038dc39d0525ade4e85a82880260997aee"
+      },
+      "rooms": 10,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "office-pattern",
+      "files": {
+        "building-ir.json": "32e38d124e4ad9c43db550aa7434a554dfed1cbc729c9ad128210ea05ec01fb9",
+        "manifest.json": "9e76004fc8893fabe04990906d00d90c2a820f19302f7b9791ef5dab240c2cb0",
+        "program-graph.json": "bab59c6c7876242046dd639c81c12809b550220c4b1c5edfac70d8023ab506f1",
+        "report.json": "6a5b779e25314acadaa2c30ae3d977277cac491da29a020744f7f86521d14fc6",
+        "script.bimcraft.txt": "8900456ef1c59517679efd9b4423f53cccafcd9faf87380f949a5eaa747cd47d",
+        "topology-graph.json": "8f9141ea65cb172793c238001c03aa71eafdab9bfa0f14424c4ada783572a54e"
+      },
+      "rooms": 10,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "office-pattern",
+      "files": {
+        "building-ir.json": "52aa14842d3dc1896e4444d3bbd5cc97cd2eb9ee737c3aa79cc3d140c4c762ad",
+        "manifest.json": "ed4c4e84d7dda7bc80303bccbcf36d82abb67237d65f213e50c9cb6d4ebd05cc",
+        "program-graph.json": "a555b6ea73d9ed7d58c37b870c492de60408a8cefc96249f8c69206e558e89bb",
+        "report.json": "148accc7f5f7813d89c51cecd036d91ce5a4c5c64a3f7bbc921d4811e008dae2",
+        "script.bimcraft.txt": "5686070bd5b311ec329398397f55207efd055731bda9d4d4920d723600fef5f5",
+        "topology-graph.json": "4c874a628528266afe15f20a87c859277f2880fc2bf5ed5d4c51d0543627dcfa"
+      },
+      "rooms": 15,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "office-pattern",
+      "files": {
+        "building-ir.json": "2582a231d23bda6581b98984adc52442723c7eeccc50d0b40306d402c4f33bc9",
+        "manifest.json": "92585d1151f2af49c6bb646c7129d213a446195aa43f7796cd7d12a971d15b33",
+        "program-graph.json": "4a37440fc371503df4c5010f7a3cb6e8b27469df56f9ec525338ce55a38efce2",
+        "report.json": "e1b1849e963cc079b8399fc3a26ba2995f69aabde3fd94a3802867d136fcac95",
+        "script.bimcraft.txt": "4966ae0ccc48e7ec0bfe0c7cab94d02b2e05eddc151165c8c59bf3e0a32e4ad2",
+        "topology-graph.json": "316aa226457cb104ac5fd11b34445021b7d3fadd2f099b28f7bc8b66b4112765"
+      },
+      "rooms": 15,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "office-pattern",
+      "files": {
+        "building-ir.json": "8f04eafded38114d0a16bd67f5e63b32b7c3bc80a959d36d38d00c2899fcbc08",
+        "manifest.json": "11708107b5ca5342ed64b96927839558fdc078154088a2fd4d9cc43185b74da5",
+        "program-graph.json": "16c589f7504e6c082a6fe7224ec15f2e1f192ed71921d748be44072465b0605f",
+        "report.json": "ceb2671e38865612e60c9966a8a3f9679d44f2ee8b644bdef4d4b0fa07989fde",
+        "script.bimcraft.txt": "cdaeb78ce7c64971778e5e5b9e4f97a84d52437b11d6e2063a43b2b3915db946",
+        "topology-graph.json": "41acd45f9cc84401988f6527ae23d617a47447c75e2a372529ad8a60bc428825"
+      },
+      "rooms": 15,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "school",
+      "files": {
+        "building-ir.json": "7fc8ac57a3ffa81bff07967c374ae405128fae9b2b10f7a0257831c08a167425",
+        "manifest.json": "ba6cc69db27aeca09555c78f77ef93e96e80cdb732bf3d1c88f63743e242a6db",
+        "program-graph.json": "5a13df162c81a298519780511c3e4e9381191f0616cc3fadb1d870e448fbd1c8",
+        "report.json": "331ba718394cb003a1fbe24eba70b5846546bbf1af354ca9c80bd99f9b2c6371",
+        "script.bimcraft.txt": "8e8fb2dcc456edb3d5d9613219847ce0a9a67cc7a0aa9c47e8dec369098558aa",
+        "topology-graph.json": "c1492334d83290f95036a940a69e99786fec56c6a97368f5492569834301149a"
+      },
+      "rooms": 10,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "school",
+      "files": {
+        "building-ir.json": "b5dfb82cb291cfd2047a42ba22320d58430302144f94e2f72bb61c5750efee01",
+        "manifest.json": "f02c2c268cc12dbc6de36d3847315557357603ea24927de461fdbfde470263c7",
+        "program-graph.json": "b64600383b92b26c0c2ae85744107868827625f5fab26effba576567774b9e31",
+        "report.json": "53a40a2f430798f4808a681a0fe636e94934d201ef6711f539766c82543e2a5e",
+        "script.bimcraft.txt": "8196a09a9661db61ea1e482d57ade77981e2925c6fb72714ec96f0b8940a751c",
+        "topology-graph.json": "eee25db9460de564642f8e0e6c42081edbd3c585f026abf9c42c54bd68481c7d"
+      },
+      "rooms": 10,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "school",
+      "files": {
+        "building-ir.json": "8ac667a511bbb0bbf5f09eff2b4e9083e3e700415e7a09064b9f26e18d922c6a",
+        "manifest.json": "b79375b39248bd8471fa50832e2532609d73636daa7111a05c25448bce40edd1",
+        "program-graph.json": "b3160df31c0bb9c0ba796597043ab714aab15ec00d2636d1eb2ee31c521e788e",
+        "report.json": "6581271ba62c9f45965d51accbf33f741e5ab1541ddc1b43b35f70eec4aa93c4",
+        "script.bimcraft.txt": "1c36d604ed8f91f725b43645c1561f933be97cd0eb1d6fb4eae07af188880fbb",
+        "topology-graph.json": "f1e5287f2b35abf33eba1cf31ba462df4be04c10939a2941f06ecd473778bc63"
+      },
+      "rooms": 10,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "school",
+      "files": {
+        "building-ir.json": "541fef6547c2eb42c493a4b92b4ecb3d3c86360971c538837d73357867f6df4e",
+        "manifest.json": "99766d6fd28b231399beae8e0325f4fdc33d908d1bedb23847c7c2e077715fe7",
+        "program-graph.json": "3d0db1f6ff032f03264eece7d3c8bae9d81cfc2dccd828300a578ed9a06e03f3",
+        "report.json": "b22f4ac723a3d5b726b36a69d5de98798d91c92df94e35634e934b738cae97c1",
+        "script.bimcraft.txt": "f8af4a54f38fbaeae7c338bd192001779166b9f5aecb053c02d31231ec25d7cd",
+        "topology-graph.json": "7221439c32263b0da5aa5a61d3e09a3e4b013a5ad6a8948af538e7eef28ebc43"
+      },
+      "rooms": 13,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "school",
+      "files": {
+        "building-ir.json": "e0e40a43d40ba53666bc30bcd9bab839f839cd64b5fb06e61239e80e8d181dc8",
+        "manifest.json": "a19f94eec21f6cd73b4f41372ed546639a974b9042eb958433dab59fa7cc352f",
+        "program-graph.json": "fb1e8a16cbf8024d1a43cab52c17d4af4e24f3b956abb4924443fa6ccd40ef24",
+        "report.json": "d18f1aae1598edbd43ce541c038a48ae9dd98576dca0ac7c24c5037ddc9edc5b",
+        "script.bimcraft.txt": "88decda664e80e05d18709fa3e4b9633e2eaf239e8e0b383ba7798d3a52d70f0",
+        "topology-graph.json": "79ce1ae13bc5e1918f950b475efbda4b25ab93e5c7f1da7918cfe8eacd3cacbd"
+      },
+      "rooms": 13,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "school",
+      "files": {
+        "building-ir.json": "8f2e757dd321f2ecb1d08febe972f8f02f8a56d4874448296039eb43f62d1c8f",
+        "manifest.json": "789e1ff231484a038b731f200460aa4775b40aab10946a45673a591a31c94d54",
+        "program-graph.json": "1cde6fe5c90fc76a3cfc85a8d222fc9e6578e82fcd13abcea87d64b3d2a3b535",
+        "report.json": "2627cb076ed204b6a53402ea6dca4368bcfb2e06c71a5bd198594bf98e63273c",
+        "script.bimcraft.txt": "63018c85d160578c9107fca85b8120637afb4427f25ad6996579fa844db2b8f6",
+        "topology-graph.json": "329ade9a974ca2ec9ae7f466c9673395b0601ffd49fd067ca12113f36814b687"
+      },
+      "rooms": 13,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "studio-office",
+      "files": {
+        "building-ir.json": "e56ac8a2bf361da92772ecbf8a2e3cd14bf9aa34499a217a7591e0fbbc8ff4b2",
+        "manifest.json": "a12b9b006d61ed19f995b0d4682e2b0b3d1287a5e7489b079564d8afd2f335bc",
+        "program-graph.json": "8a80a431200a503724316248f8beaaafa03bf9c2807c2229a156ce8dcca072c5",
+        "report.json": "f51c5a50c8f70e79d4fac6d24ec925e139a6ba54a3eb5dc53ec2edb98a754c05",
+        "script.bimcraft.txt": "1b3e02ece0433af86bcec59eeb875902f1386471a800870f9cee7804dc395f0a",
+        "topology-graph.json": "c56ea57bcf4a1ba717a96ea07699d48393ad7e29cd1603c324df3a26a1f61654"
+      },
+      "rooms": 7,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "studio-office",
+      "files": {
+        "building-ir.json": "5afcd373331e82fc34a5b96515f2029a464ebc070d246dd60690f974519a59b1",
+        "manifest.json": "9439ab3eabc2c14810ad3eb858bdce72fcf1b4d78742bb421c9fc1c839710d21",
+        "program-graph.json": "40863b61e9c30315efd343587d69febe7cd28271e0cac0ed25108cba444292ef",
+        "report.json": "58852c817b922cc0ff0c9f82752439988fc6564fd68c9783479c5c65b6a5fb25",
+        "script.bimcraft.txt": "df5a9a95389f521c214a219e8573bc60c637c948ae8859a6e0b754875afb1ecd",
+        "topology-graph.json": "bbd7a1e0e55d60cd6c9fd2b03fe159fba7b04d0426e5eccff5edcb6be0846aea"
+      },
+      "rooms": 7,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "studio-office",
+      "files": {
+        "building-ir.json": "a9d90fda234cb82885d0ebd01fbf619f443eb834ff479d58ffe6f935c1c7df86",
+        "manifest.json": "1a9bfdad8c35c7b03f37738fafd00c0b3d1deeeceef855c439b49b8ac1b3d795",
+        "program-graph.json": "0dd49b3c847a0106cd980af9cf9338b8664480b6f4c32f7c14cde0549386c2ae",
+        "report.json": "f97ab80ee5ddc86c459134ff3b3252170f33d9cdf52cf9458e0ab4899ea32eaa",
+        "script.bimcraft.txt": "a98ec7c036556011bccf74becb2179df37031b6f600b310df0f5d551a8699a2f",
+        "topology-graph.json": "c040f373e2b996e3a31643a36e287aaa04d8c2b65efd3e862a58981288990d83"
+      },
+      "rooms": 7,
+      "seed": 3,
+      "status": "ok"
+    },
+    {
+      "archetype": "studio-office",
+      "files": {
+        "building-ir.json": "71315783d9191b413ece534a0b5cdf1da43e2193a63451f4278e1df340a57f0a",
+        "manifest.json": "8e22d0bdd53f734762bfaf4b61599cee43e3c520dd8360b0ac26a6f27e34d18c",
+        "program-graph.json": "5ef41296d15631e9caa99722198e6da27621b9b1ad2933b394b55bdf90ac8c2f",
+        "report.json": "97f8f27ad7767266266f3eff5d7ffb2bd83e16b3a9cd51d08b649bf52e1beed0",
+        "script.bimcraft.txt": "878b42a4eb101e225bbe97e1ce9682c892e4e609622016fc87e5e8f3fd9e2e9c",
+        "topology-graph.json": "96c7088a1e7a45c9da916d3f721a358f65a59aec02f70152dc253c7949194774"
+      },
+      "rooms": 15,
+      "seed": 1,
+      "status": "ok"
+    },
+    {
+      "archetype": "studio-office",
+      "files": {
+        "building-ir.json": "5df5ac218d1c7333b1fa7f8dd338ebc848b3ae73933a650310367cf7cfcd14fc",
+        "manifest.json": "c0a7bfd86aca8714a422eb46026dfdf91e6ce3677473009107e8eeb74d5493a9",
+        "program-graph.json": "63998f2482271717d3fd63df5b6f93ea894d88d7431a926b1de5828447d46964",
+        "report.json": "6977c10f52e821301dcd9e9d786b5941c3e6d1b5af7f2fd60fba96e777ee12b6",
+        "script.bimcraft.txt": "30de172672777416272571173fa0db7e8659aea0f9f3835f2575cd59253148b7",
+        "topology-graph.json": "2cfb01cfe2c14a52bf776b1f13e22f5890ee9f698fe1e53999b6492dd63ae8c5"
+      },
+      "rooms": 15,
+      "seed": 2,
+      "status": "ok"
+    },
+    {
+      "archetype": "studio-office",
+      "files": {
+        "building-ir.json": "56a4c889c669b93fc2eb0bcd1f1a59a9bb30fc8aa15bc3b16872a10a1c7a9125",
+        "manifest.json": "f0b4797d15ddd51e642ebfedf41d12851d09d08563036f3e1bc59c502c1de140",
+        "program-graph.json": "86318499ae3d28573d4e9a62ef8ecfbc52e2d7d360c2d86c7f1f27c7f6912e18",
+        "report.json": "a22aef5178c50fcefdb06e90b7a639b206e7e2ba6bb82050bdc1cbd79092674a",
+        "script.bimcraft.txt": "c8f2c13c32d83be2d7d0409da76caf3f76046b0cce50a89fb62fa134902d4bf7",
+        "topology-graph.json": "58b29c76bab40222b3ce8c5eb5f275d7cc472711a688e54207ead564760b0f5d"
+      },
+      "rooms": 15,
+      "seed": 3,
+      "status": "ok"
+    }
+  ],
+  "generator_version": "dwg_generator-0.3.0+0123456789ab"
+}
