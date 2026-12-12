@@ -1,5 +1,5 @@
 {
-  "base_branch": "v18-must-do",
+  "base_branch": "main",
   "branch_prefix": "adlc/",
   "build_command": "",
   "artifact_retention": "local",
