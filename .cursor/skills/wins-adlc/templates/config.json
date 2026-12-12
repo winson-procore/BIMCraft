@@ -4,20 +4,25 @@
   "branch_prefix": "adlc/",
   "attempts": 3,
   "check_author_attempts": 2,
+  "worker_timeout_minutes": 120,
+  "infra_retry_minutes": [1, 5, 15],
+  "min_free_gb": 10,
   "agent_provider": "cursor",
   "check_model": "gemini-4-neon-high",
   "plan_model": "gemini-4-neon-high",
   "review_model": "gemini-4-neon-high",
+  "pr_review_model": "gemini-4-neon-high",
   "code_model": "gemini-4-neon-medium",
   "role_workers": {
     "check_author": { "provider": "cursor", "model": "gemini-4-neon-high" },
     "plan": { "provider": "cursor", "model": "gemini-4-neon-high" },
     "build": { "provider": "cursor", "model": "gemini-4-neon-medium" },
-    "review": { "provider": "cursor", "model": "gemini-4-neon-high" }
+    "review": { "provider": "cursor", "model": "gemini-4-neon-high" },
+    "pr_review": { "provider": "cursor", "model": "gemini-4-neon-high" }
   },
   "provider_commands": {
-    "claude": "claude -p --model \"$ADLC_MODEL\" --no-session-persistence < \"$ADLC_PROMPT_FILE\"",
-    "cursor": "cursor agent -p --model \"$ADLC_MODEL\" --output-format text --trust --workspace \"$ADLC_ROOT\" \"$(cat \"$ADLC_PROMPT_FILE\")\"",
+    "claude": "claude -p --model \"$ADLC_MODEL\" --output-format json --no-session-persistence < \"$ADLC_PROMPT_FILE\"",
+    "cursor": "cursor agent -p --model \"$ADLC_MODEL\" --output-format json --trust --workspace \"$ADLC_ROOT\" \"$(cat \"$ADLC_PROMPT_FILE\")\"",
     "codex": "",
     "antigravity": ""
   },
@@ -25,6 +30,8 @@
   "plan_command": "",
   "build_command": "",
   "review_command": "",
+  "pr_review": true,
+  "pr_review_command": "",
   "ship": true,
   "pr_repo": "",
   "pr_base": "",

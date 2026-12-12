@@ -13,9 +13,14 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
+import shlex
+import signal
 import shutil
 import subprocess
 import sys
+import time
+import traceback
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,36 +32,117 @@ ROLE_PROMPTS = {
     "plan": "planner.md",
     "build": "builder.md",
     "review": "reviewer.md",
+    "pr_review": "pr-reviewer.md",
 }
 ROLE_COMMAND_KEYS = {
     "check_author": "check_author_command",
     "plan": "plan_command",
     "build": "build_command",
     "review": "review_command",
+    "pr_review": "pr_review_command",
 }
 ROLE_MODEL_KEYS = {
     "check_author": "check_model",
     "plan": "plan_model",
     "build": "code_model",
     "review": "review_model",
+    "pr_review": "pr_review_model",
 }
 DEFAULT_ROLE_MODELS = {
     "check_author": "gemini-4-neon-high",
     "plan": "gemini-4-neon-high",
     "build": "gemini-4-neon-medium",
     "review": "gemini-4-neon-high",
+    "pr_review": "gemini-4-neon-high",
 }
 SUPPORTED_PROVIDERS = {"claude", "cursor", "codex", "antigravity", "command"}
 DEFAULT_PROVIDER_COMMANDS = {
-    "claude": 'claude -p --model "$ADLC_MODEL" --no-session-persistence < "$ADLC_PROMPT_FILE"',
-    "cursor": 'cursor agent -p --model "$ADLC_MODEL" --output-format text --trust --workspace "$ADLC_ROOT" "$(cat "$ADLC_PROMPT_FILE")"',
+    "claude": 'claude -p --model "$ADLC_MODEL" --output-format json --no-session-persistence < "$ADLC_PROMPT_FILE"',
+    "cursor": 'cursor agent -p --model "$ADLC_MODEL" --output-format json --trust --workspace "$ADLC_ROOT" "$(cat "$ADLC_PROMPT_FILE")"',
     "codex": "",
     "antigravity": "",
     "command": "",
 }
 
+CURRENT_RUN_DIR: Path | None = None
+CURRENT_ROOT: Path | None = None
+CURRENT_CFG: dict = {}
+STOP_RECORDED = False
+
+
+def log_event(message: str) -> None:
+    line = f"[{dt.datetime.now():%Y-%m-%d %H:%M:%S}] {message}"
+    print(line, flush=True)
+    if not CURRENT_ROOT:
+        return
+    path = CURRENT_ROOT / ".wins-adlc" / "events.log"
+    try:
+        with path.open("a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError as e:
+        print(f"[log] could not write {path}: {e}", flush=True)
+
+
+def took(seconds: float) -> str:
+    m, s = divmod(int(seconds), 60)
+    h, m = divmod(m, 60)
+    return f"{h}h{m:02d}m" if h else f"{m}m{s:02d}s"
+
+
+def notify(title: str, message: str) -> None:
+    message = " ".join(message.split())[:240]
+    command = (CURRENT_CFG.get("notify_command") or "").strip()
+    try:
+        if command:
+            env = {**os.environ, "ADLC_NOTIFY_TITLE": title, "ADLC_NOTIFY_MESSAGE": message}
+            subprocess.run(command, shell=True, cwd=CURRENT_ROOT, env=env, timeout=30, capture_output=True)
+        elif CURRENT_CFG.get("notify", True) is not False and sys.platform == "darwin" and shutil.which("osascript"):
+            quote = lambda s: '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+            script = f"display notification {quote(message)} with title {quote(title)}"
+            subprocess.run(["osascript", "-e", script], timeout=10, capture_output=True)
+    except (OSError, subprocess.SubprocessError) as e:
+        log_event(f"notify failed: {e}")
+
+
+def use_config(cfg: dict) -> None:
+    global CURRENT_CFG
+    CURRENT_CFG = cfg
+
+
+def start_logging(root: Path, cfg: dict) -> None:
+    global CURRENT_ROOT, CURRENT_CFG
+    CURRENT_ROOT, CURRENT_CFG = root, cfg
+
+
+def record_stop(run_dir: Path | None, message: str) -> None:
+    global STOP_RECORDED
+    if STOP_RECORDED:
+        return
+    STOP_RECORDED = True
+    log_event(message)
+    targets = {}
+    if run_dir:
+        targets[run_dir / "STOPPED"] = message + "\n"
+    if CURRENT_ROOT:
+        stamp = dt.datetime.now().isoformat(timespec="seconds")
+        hint = ""
+        if run_dir and Progress(run_dir).get("fail_first"):
+            hint = f"resume: adlc resume {run_dir.name}   (continues at {next_step(Progress(run_dir), CURRENT_CFG)})\n"
+        targets[CURRENT_ROOT / ".wins-adlc" / "LAST_STOP"] = f"{stamp} pid={os.getpid()}\n{message}\nrun: {run_dir or '-'}\n{hint}"
+    for path, text in targets.items():
+        try:
+            path.write_text(text, encoding="utf-8")
+        except OSError as e:
+            log_event(f"could not write {path}: {e}")
+    name = CURRENT_ROOT.name if CURRENT_ROOT else "adlc"
+    notify(f"ADLC stopped: {name}", message.splitlines()[0] if message else "stopped")
+
+
 def die(message: str, code: int = 1) -> None:
-    print(f"ERROR: {message}", file=sys.stderr)
+    if CURRENT_ROOT:
+        log_event(f"ERROR: {message}")
+    else:
+        print(f"ERROR: {message}", file=sys.stderr)
     raise SystemExit(code)
 
 
@@ -155,6 +241,75 @@ def command_for_role(cfg: dict, role: str) -> str:
     return provider_command(cfg, provider, role).strip()
 
 
+CURSOR_AUTH_ERROR = "cursor agent login"
+LOGIN_HELP = """To fix it, open Terminal.app or iTerm and run:
+
+    cursor agent login
+
+or set CURSOR_API_KEY in the environment that starts the driver, then run `adlc doctor` to confirm.
+If `cursor agent status` says you are logged in from your own terminal, the driver was started from a
+sandboxed shell (such as a Cursor chat) that cannot read your saved login. Start it from a real terminal."""
+
+
+def active_roles(cfg: dict) -> list[str]:
+    roles = ["check_author", "plan", "build", "review"]
+    if pr_review_enabled(cfg):
+        roles.append("pr_review")
+    return roles
+
+
+def cursor_login_problem() -> str | None:
+    if os.environ.get("CURSOR_API_KEY"):
+        return None
+    if not shutil.which("cursor"):
+        return "the `cursor` command is not on PATH"
+    try:
+        p = subprocess.run(["cursor", "agent", "status"], text=True, capture_output=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        return "`cursor agent status` did not answer within 60 seconds"
+    out = ((p.stdout or "") + (p.stderr or "")).strip()
+    # `cursor agent status` exits 0 even when it prints "Not logged in".
+    if p.returncode == 0 and "Logged in" in out and "Not logged in" not in out:
+        return None
+    return f"`cursor agent status` says: {out.splitlines()[-1] if out else '(no output)'}"
+
+
+def provider_login_problems(cfg: dict) -> list[str]:
+    providers = set()
+    for role in active_roles(cfg):
+        if (cfg.get(ROLE_COMMAND_KEYS[role]) or "").strip():
+            continue
+        provider, _ = role_worker(cfg, role)
+        if provider_command(cfg, provider, role).strip():
+            providers.add(provider)
+    problems = []
+    if "cursor" in providers:
+        problem = cursor_login_problem()
+        if problem:
+            problems.append(f"cursor agent is not logged in for this process: {problem}")
+    return problems
+
+
+def ensure_provider_login(cfg: dict, offer_login: bool = False) -> None:
+    problems = provider_login_problems(cfg)
+    if not problems:
+        return
+    for problem in problems:
+        print(f"ERROR: {problem}", file=sys.stderr)
+    if offer_login and sys.stdin.isatty() and sys.stdout.isatty():
+        answer = input("Run `cursor agent login` now? [Y/n] ").strip().lower()
+        if answer in {"", "y", "yes"}:
+            subprocess.run(["cursor", "agent", "login"])
+            problems = provider_login_problems(cfg)
+            if not problems:
+                print("cursor agent is logged in.")
+                return
+            for problem in problems:
+                print(f"ERROR: {problem}", file=sys.stderr)
+    print(LOGIN_HELP, file=sys.stderr)
+    die("no ADLC run started: a worker provider is not logged in")
+
+
 def ensure_initialized(root: Path) -> Path:
     a = adlc_dir(root)
     if not a.exists():
@@ -237,6 +392,7 @@ def append_gitignore(root: Path) -> None:
         ".wins-adlc/state.tsv",
         ".wins-adlc/ledger.tsv",
         ".wins-adlc/REPORT.md",
+        ".wins-adlc/LAST_STOP",
     ]
     needed = [line for line in lines if line and line not in existing]
     if not needed:
@@ -299,6 +455,28 @@ def cmd_doctor(_: argparse.Namespace) -> None:
             print(f"{role}: provider={provider} model={model} command={command}")
         print(f"attempts: {cfg.get('attempts', 3)}")
         print(f"ship: {cfg.get('ship', True)}")
+        use_config(cfg)
+        limits = ", ".join(f"{role}={worker_limit_seconds(role) / 60:g}m" for role in active_roles(cfg))
+        print(f"worker time limits: {limits} (0 = none)")
+        print(f"provider/network retries: after {', '.join(f'{d / 60:g}m' for d in infra_retry_delays()) or 'none'}")
+        free = shutil.disk_usage(root).free / 2**30
+        print(f"free disk: {free:.1f} GiB (min_free_gb {float(cfg.get('min_free_gb', 10)):g})")
+        for problem in preflight_problems(root, cfg):
+            print(f"WARN  {problem}")
+        problems = provider_login_problems(cfg)
+        for problem in problems:
+            print(f"WARN  {problem}")
+        if problems:
+            print(LOGIN_HELP)
+        else:
+            print("OK  worker providers logged in")
+
+
+def _alive(pid_file: Path) -> bool:
+    try:
+        return pid_alive(int(pid_file.read_text(encoding="utf-8").strip()))
+    except (OSError, ValueError):
+        return False
 
 
 def cmd_status(_: argparse.Namespace) -> None:
@@ -312,9 +490,38 @@ def cmd_status(_: argparse.Namespace) -> None:
         row = state.get(s.id)
         status = row[1] if row and len(row) > 1 else "queued"
         print(f"{status:10} {s.id:24} {s.section}")
-    runs = sorted((adlc_dir(root) / "runs").glob("*"))
+    a = adlc_dir(root)
+    runs = sorted((a / "runs").glob("*"))
     if runs:
         print(f"latest_run: {runs[-1]}")
+    pid_files = sorted((a / "runs").glob("*/pid"))
+    for pid_file in pid_files[-3:]:
+        print(f"driver_pid: {pid_file.parent.name} pid={pid_file.read_text(encoding='utf-8').strip()} alive={_alive(pid_file)}")
+    last_stop = a / "LAST_STOP"
+    if last_stop.exists():
+        lines = last_stop.read_text(encoding="utf-8", errors="replace").splitlines()
+        print(f"last_stop: {lines[0] if lines else ''}")
+        for line in lines[1:]:
+            print(f"  {line}")
+    stopped_run = resumable_run(root)
+    already_shown = last_stop.exists() and f"adlc resume {stopped_run.name} " in last_stop.read_text(encoding="utf-8", errors="replace") if stopped_run else False
+    if stopped_run and not already_shown and not driver_pids(root):
+        print(f"resumable: adlc resume {stopped_run.name}   (continues at {next_step(Progress(stopped_run), load_config(root))})")
+    events = a / "events.log"
+    if events.exists():
+        tail = events.read_text(encoding="utf-8", errors="replace").splitlines()[-10:]
+        print("recent events:")
+        for line in tail:
+            print(f"  {line[:300]}")
+    if pid_files and not _alive(pid_files[-1]):
+        log = pid_files[-1].parent / "driver.log"
+        started = pid_files[-1].stat().st_mtime
+        if not last_stop.exists() or last_stop.stat().st_mtime < started:
+            print(f"WARNING: the latest driver ({pid_files[-1].parent.name}) is not running and left no stop record.")
+            print("It was killed (SIGKILL, logout, reboot, or a sandbox), or crashed before logging. Last lines of driver.log:")
+            if log.exists():
+                for line in log.read_text(encoding="utf-8", errors="replace").splitlines()[-8:]:
+                    print(f"  {line[:300]}")
 
 
 def cmd_queue_list(_: argparse.Namespace) -> None:
@@ -365,18 +572,26 @@ def run_check(root: Path, check: str, log: Path) -> int:
         die(f"done check does not exist: {check}")
     if not os.access(path, os.X_OK):
         die(f"done check is not executable: {check}")
-    return shell(f'"{path}" "{root}"', cwd=root, log=log)
+    log_event(f"check {check}: start log={log}")
+    start = time.monotonic()
+    code = shell(f'"{path}" "{root}"', cwd=root, log=log)
+    log_event(f"check {check}: {'pass' if code == 0 else f'fail (exit {code})'} after {took(time.monotonic() - start)}")
+    return code
 
 
 def run_folder(root: Path, slice_id: str) -> Path:
-    path = adlc_dir(root) / "runs" / f"{now_id()}-{slice_id}"
+    base = adlc_dir(root) / "runs" / f"{now_id()}-{slice_id}"
+    path, n = base, 1
+    while path.exists():
+        n += 1
+        path = base.with_name(f"{base.name}-{n}")
     path.mkdir(parents=True, exist_ok=False)
     return path
 
 
 def write_run_prompts(root: Path, s: Slice, run_dir: Path) -> None:
     prompts = SKILL_DIR / "prompts"
-    for name in ["check-writer.md", "planner.md", "builder.md", "reviewer.md"]:
+    for name in sorted(set(ROLE_PROMPTS.values())):
         shutil.copyfile(prompts / name, run_dir / name)
     context = {
         "slice": s.__dict__,
@@ -387,9 +602,37 @@ def write_run_prompts(root: Path, s: Slice, run_dir: Path) -> None:
 
 
 def stop(run_dir: Path, message: str, code: int = 1) -> None:
-    (run_dir / "STOPPED").write_text(message + "\n", encoding="utf-8")
-    print(message)
+    record_stop(run_dir, message)
     raise SystemExit(code)
+
+
+def feedback(run_dir: Path, text: str) -> None:
+    log_event(f"retry: {text.strip()}")
+    (run_dir / "feedback.txt").write_text(text.rstrip("\n") + "\n", encoding="utf-8")
+
+
+def git_or_stop(root: Path, run_dir: Path, args: list[str], message: str) -> subprocess.CompletedProcess[str]:
+    p = run(["git", *args], cwd=root)
+    if p.returncode != 0:
+        detail = " | ".join(((p.stderr or "") + (p.stdout or "")).strip().splitlines()[-3:])
+        stop(run_dir, f"{message} (git {' '.join(args)} exited {p.returncode}: {detail or 'no output'})")
+    return p
+
+
+def note_current_run(run_dir: Path | None) -> None:
+    global CURRENT_RUN_DIR
+    CURRENT_RUN_DIR = run_dir
+
+
+def record_unexpected_stop(message: str) -> None:
+    if CURRENT_ROOT:
+        record_stop(CURRENT_RUN_DIR, message.rstrip())
+
+
+def handle_signal(signum: int, _frame: object) -> None:
+    name = signal.Signals(signum).name
+    record_unexpected_stop(f"STOPPED: received {name}")
+    raise SystemExit(128 + signum)
 
 
 def append_report(root: Path, text: str) -> None:
@@ -430,6 +673,7 @@ def command_env(
         "ADLC_PLANNER_PROMPT": str(run_dir / "planner.md"),
         "ADLC_BUILDER_PROMPT": str(run_dir / "builder.md"),
         "ADLC_REVIEWER_PROMPT": str(run_dir / "reviewer.md"),
+        "ADLC_PR_REVIEWER_PROMPT": str(run_dir / "pr-reviewer.md"),
         "ADLC_FEEDBACK_FILE": str(run_dir / "feedback.txt"),
     }
     if extra:
@@ -437,10 +681,263 @@ def command_env(
     return env
 
 
+def first_value(data: dict, paths: list[tuple[str, ...]]) -> object:
+    for path in paths:
+        cur: object = data
+        for key in path:
+            if not isinstance(cur, dict) or key not in cur:
+                cur = None
+                break
+            cur = cur[key]
+        if cur not in (None, ""):
+            return cur
+    return ""
+
+
+def last_json(stdout: str) -> dict:
+    """The worker's JSON result: the whole output, or the last line of it that parses as an object."""
+    candidates = [stdout.strip()]
+    candidates.extend(line.strip() for line in reversed(stdout.splitlines()) if line.strip().startswith("{"))
+    for candidate in candidates:
+        if not candidate:
+            continue
+        try:
+            parsed = json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(parsed, dict):
+            return parsed
+    return {}
+
+
+def parse_usage(stdout: str) -> dict[str, object]:
+    data = last_json(stdout)
+    if not data:
+        return {}
+    # Claude Code reports snake_case; cursor agent reports camelCase under "usage".
+    input_tokens = first_value(data, [("input_tokens",), ("prompt_tokens",), ("usage", "input_tokens"), ("usage", "prompt_tokens"), ("usage", "inputTokens")])
+    output_tokens = first_value(data, [("output_tokens",), ("completion_tokens",), ("usage", "output_tokens"), ("usage", "completion_tokens"), ("usage", "outputTokens")])
+    total_tokens = first_value(data, [("total_tokens",), ("usage", "total_tokens")])
+    if not total_tokens and str(input_tokens).isdigit() and str(output_tokens).isdigit():
+        total_tokens = int(str(input_tokens)) + int(str(output_tokens))
+    return {
+        "cost_usd": first_value(data, [("total_cost_usd",), ("cost_usd",), ("usage", "total_cost_usd"), ("usage", "cost_usd")]),
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "total_tokens": total_tokens,
+        "turns": first_value(data, [("num_turns",), ("turns",), ("usage", "num_turns"), ("usage", "turns")]),
+    }
+
+
+def append_ledger(root: Path, env: dict[str, str], stdout: str, code: int, duration_sec: float, log: Path) -> None:
+    path = adlc_dir(root) / "ledger.tsv"
+    usage = parse_usage(stdout)
+    header = [
+        "timestamp",
+        "slice",
+        "role",
+        "provider",
+        "model",
+        "attempt",
+        "exit_code",
+        "duration_sec",
+        "cost_usd",
+        "input_tokens",
+        "output_tokens",
+        "total_tokens",
+        "turns",
+        "log",
+    ]
+    row = [
+        dt.datetime.now().isoformat(timespec="seconds"),
+        env.get("ADLC_SLICE_ID", ""),
+        env.get("ADLC_ROLE", ""),
+        env.get("ADLC_PROVIDER", ""),
+        env.get("ADLC_MODEL", ""),
+        env.get("ADLC_ATTEMPT", ""),
+        str(code),
+        f"{duration_sec:.3f}",
+        str(usage.get("cost_usd", "")),
+        str(usage.get("input_tokens", "")),
+        str(usage.get("output_tokens", "")),
+        str(usage.get("total_tokens", "")),
+        str(usage.get("turns", "")),
+        str(log),
+    ]
+    write_header = not path.exists() or path.stat().st_size == 0
+    with path.open("a", encoding="utf-8") as f:
+        if write_header:
+            f.write("\t".join(header) + "\n")
+        f.write("\t".join(row) + "\n")
+
+
+# A worker that fails with one of these in its last lines failed on the provider or the network,
+# not on the slice. Override with `infra_error_patterns` in config.json.
+DEFAULT_INFRA_PATTERNS = [
+    r"connection error",
+    r"connection (?:reset|refused|closed)",
+    r"ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EPIPE",
+    r"socket hang up",
+    r"network (?:error|is unreachable)",
+    r"fetch failed",
+    r"request timed out",
+    r"overloaded",
+    r"rate.?limit",
+    r"too many requests",
+    r"api error",
+    r"internal server error",
+    r"service unavailable",
+    r"bad gateway",
+    r"gateway time-?out",
+    r"\b(?:429|500|502|503|504|529)\b",
+]
+
+
+def worker_limit_seconds(role: str) -> float:
+    roles = CURRENT_CFG.get("role_workers") or {}
+    value = (roles.get(role) or {}).get("timeout_minutes", CURRENT_CFG.get("worker_timeout_minutes", 120))
+    return max(0.0, float(value)) * 60
+
+
+def infra_retry_delays() -> list[float]:
+    value = CURRENT_CFG.get("infra_retry_minutes", [1, 5, 15])
+    return [max(0.0, float(m)) * 60 for m in value]
+
+
+def infra_failure(output: str) -> str | None:
+    patterns = CURRENT_CFG.get("infra_error_patterns") or DEFAULT_INFRA_PATTERNS
+    rx = re.compile("|".join(f"(?:{p})" for p in patterns), re.IGNORECASE)
+    lines = [line for line in output.strip().splitlines() if line.strip()][-20:]
+    for line in reversed(lines):
+        m = rx.search(line[-4000:])
+        if m:
+            text = line[-4000:]
+            return " ".join(text[max(0, m.start() - 80) : m.end() + 80].split())
+    return None
+
+
+def end_process_group(p: subprocess.Popen) -> None:
+    """End a worker and everything it started. The worker runs in its own process group."""
+
+    def send(sig: int) -> None:
+        try:
+            os.killpg(p.pid, sig)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+    send(signal.SIGTERM)
+    try:
+        p.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        pass
+    # The shell may exit on SIGTERM while a child ignores it; make sure the whole group is gone.
+    send(signal.SIGKILL)
+    p.wait()
+
+
+def run_worker_once(command: str, root: Path, log: Path, env: dict[str, str], label: str) -> tuple[int, str, bool]:
+    """Run one worker call. Returns (exit code, output, ended at the time limit)."""
+    merged = os.environ.copy()
+    merged.update(env)
+    every = max(30, int(float(CURRENT_CFG.get("heartbeat_minutes", 5)) * 60))
+    limit = worker_limit_seconds(env.get("ADLC_ROLE", ""))
+    limit_text = f" limit={limit / 60:g}m" if limit else ""
+    log_event(f"{label}: start provider={env.get('ADLC_PROVIDER', '-')} model={env.get('ADLC_MODEL', '-')}{limit_text} log={log}")
+    start = time.monotonic()
+    timed_out = False
+    try:
+        f = log.open("w", encoding="utf-8")
+    except OSError as e:
+        stop(log.parent, f"STOPPED: cannot write {log}: {e}. If the driver was started from a sandboxed shell such as a Cursor chat, start it from a real terminal.")
+    with f:
+        p = subprocess.Popen(
+            command, cwd=root, shell=True, text=True, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, env=merged, start_new_session=True
+        )
+        try:
+            while True:
+                elapsed = time.monotonic() - start
+                if limit and elapsed >= limit:
+                    timed_out = True
+                    log_event(f"{label}: reached the {limit / 60:g}-minute limit; ending the worker and everything it started")
+                    end_process_group(p)
+                    break
+                try:
+                    p.wait(timeout=min(every, limit - elapsed) if limit else every)
+                    break
+                except subprocess.TimeoutExpired:
+                    if not limit or time.monotonic() - start < limit:
+                        size = log.stat().st_size if log.exists() else 0
+                        log_event(f"{label}: still running after {took(time.monotonic() - start)} (log {size} bytes)")
+        finally:
+            # Also runs when the driver itself is stopped by a signal: do not leave the worker running.
+            if p.poll() is None:
+                end_process_group(p)
+    duration = time.monotonic() - start
+    output = log.read_text(encoding="utf-8", errors="replace")
+    code = p.returncode if p.returncode is not None else 1
+    if timed_out:
+        code = 124
+    elif code == 0 and last_json(output).get("is_error") is True:
+        log_event(f"{label}: exited 0 but reported is_error; treating it as failed")
+        code = 1
+    append_ledger(root, env, output, code, duration, log)
+    log_event(f"{label}: exit {code} after {took(duration)}")
+    if code != 0:
+        tail = [line for line in output.strip().splitlines() if line.strip()][-3:]
+        if tail:
+            log_event(f"{label}: last output: " + " | ".join(line[-200:] for line in tail))
+    return code, output, timed_out
+
+
 def run_provider(command: str, root: Path, log: Path, env: dict[str, str]) -> int:
     if not command.strip():
         return 0
-    return shell(command, cwd=root, env=env, log=log)
+    role = env.get("ADLC_ROLE") or "worker"
+    label = env.get("ADLC_ROLE") or log.stem
+    if env.get("ADLC_ATTEMPT") not in (None, "", "0"):
+        label += f" attempt {env['ADLC_ATTEMPT']}"
+    delays = infra_retry_delays()
+    retries = 0
+    while True:
+        code, output, timed_out = run_worker_once(command, root, log, env, label)
+        if timed_out:
+            limit = worker_limit_seconds(env.get("ADLC_ROLE", "")) / 60
+            append_report(root, f"- STOPPED: {label} ran past the {limit:g}-minute limit and was ended. Evidence: `{log}`.")
+            stop(log.parent, f"STOPPED: {label} ran past the {limit:g}-minute limit and was ended; see {log}")
+        if code == 0:
+            return 0
+        if env.get("ADLC_PROVIDER") == "cursor" and CURSOR_AUTH_ERROR in output:
+            append_report(root, f"- STOPPED: {role} worker could not log in to cursor agent. Evidence: `{log}`.")
+            stop(log.parent, f"STOPPED: {role} worker is not logged in to cursor agent; see {log}\n{LOGIN_HELP}")
+        reason = infra_failure(output)
+        if not reason:
+            return code
+        if retries >= len(delays):
+            append_report(root, f"- STOPPED: {label} failed {retries + 1} times on a provider or network error. Evidence: `{log}`.")
+            stop(log.parent, f"STOPPED: {label} failed {retries + 1} times on a provider or network error, not on the slice: {reason}; see {log}")
+        delay = delays[retries]
+        retries += 1
+        try:
+            shutil.copyfile(log, log.with_name(f"{log.stem}.infra-{retries}{log.suffix}"))
+        except OSError as e:
+            log_event(f"could not keep a copy of {log}: {e}")
+        log_event(f"{label}: provider or network error ({reason}); retry {retries} of {len(delays)} in {took(delay)}. This does not use an attempt.")
+        time.sleep(delay)
+
+
+def preflight_problems(root: Path, cfg: dict) -> list[str]:
+    problems = []
+    min_free = float(cfg.get("min_free_gb", 10))
+    free = shutil.disk_usage(root).free / 2**30
+    if min_free > 0 and free < min_free:
+        problems.append(f"only {free:.1f} GiB free on the disk holding {root} (min_free_gb is {min_free:g})")
+    needs_gh = cfg_bool(cfg, "ship", True) and not ((cfg.get("pr_create_command") or "").strip() and (cfg.get("pr_merge_command") or "").strip())
+    if needs_gh:
+        if not shutil.which("gh"):
+            problems.append("`gh` is not on PATH; it is needed to open and merge the PR")
+        elif run(["gh", "auth", "token"]).returncode != 0:
+            problems.append("`gh` is not logged in; run `gh auth login`")
+    return problems
 
 
 def run_role(role: str, root: Path, cfg: dict, s: Slice, run_dir: Path, attempt: int, log: Path, extra: dict[str, str] | None = None) -> int:
@@ -458,30 +955,31 @@ def check_executable(root: Path, check: str) -> bool:
 
 def ensure_clean_tree(root: Path, run_dir: Path) -> None:
     status = run(["git", "status", "--porcelain", "--", ".", ":(exclude).wins-adlc"], cwd=root)
-    if status.stdout.strip():
-        stop(run_dir, "STOPPED: working tree has uncommitted changes")
+    dirty = status.stdout.strip().splitlines()
+    if dirty:
+        shown = ", ".join(line.strip() for line in dirty[:8]) + (f" (+{len(dirty) - 8} more)" if len(dirty) > 8 else "")
+        stop(run_dir, f"STOPPED: working tree has uncommitted changes: {shown}")
 
 
 def update_base(root: Path, cfg: dict, run_dir: Path) -> str:
     base = cfg.get("base_branch", "main")
     remote = cfg.get("remote", "origin")
-    if run(["git", "fetch", "-q", remote], cwd=root).returncode != 0:
-        stop(run_dir, f"STOPPED: could not fetch {remote}")
-    if run(["git", "switch", "-q", base], cwd=root).returncode != 0:
-        stop(run_dir, f"STOPPED: could not switch to {base}")
-    if run(["git", "pull", "-q", "--ff-only", remote, base], cwd=root).returncode != 0:
-        stop(run_dir, f"STOPPED: could not update {base}")
-    sha = run(["git", "rev-parse", base], cwd=root, check=True)
-    return sha.stdout.strip()
+    git_or_stop(root, run_dir, ["fetch", "-q", remote], f"STOPPED: could not fetch {remote}")
+    git_or_stop(root, run_dir, ["switch", "-q", base], f"STOPPED: could not switch to {base}")
+    git_or_stop(root, run_dir, ["pull", "-q", "--ff-only", remote, base], f"STOPPED: could not update {base}")
+    sha = run(["git", "rev-parse", base], cwd=root, check=True).stdout.strip()
+    log_event(f"base {base} at {sha[:10]}")
+    return sha
 
 
 def ensure_branch(root: Path, cfg: dict, s: Slice, base: str, run_dir: Path) -> str:
     branch = f"{cfg.get('branch_prefix', 'adlc/')}{s.id}"
     switched = run(["git", "switch", "-q", branch], cwd=root)
     if switched.returncode != 0:
-        created = run(["git", "switch", "-q", "-c", branch, base], cwd=root)
-        if created.returncode != 0:
-            stop(run_dir, f"STOPPED: could not create or switch to {branch}")
+        git_or_stop(root, run_dir, ["switch", "-q", "-c", branch, base], f"STOPPED: could not create or switch to {branch}")
+        log_event(f"branch {branch}: created from {base}")
+    else:
+        log_event(f"branch {branch}: reused")
     return branch
 
 
@@ -490,38 +988,35 @@ def current_branch(root: Path) -> str:
     return p.stdout.strip()
 
 
-def commit_if_needed(root: Path, s: Slice, attempt: int) -> None:
+def commit_if_needed(root: Path, s: Slice, attempt: int, message: str | None = None) -> None:
     run(["git", "add", "-A", "--", ".", ":(exclude).wins-adlc"], cwd=root)
     staged = run(["git", "diff", "--cached", "--quiet"], cwd=root)
     if staged.returncode != 0:
-        run(["git", "commit", "-qm", f"ADLC {s.id} attempt {attempt}"], cwd=root, check=True)
+        run(["git", "commit", "-qm", message or f"ADLC {s.id} attempt {attempt}"], cwd=root, check=True)
 
 
-def ensure_done_check(root: Path, cfg: dict, s: Slice, run_dir: Path) -> None:
+def ensure_done_check(root: Path, cfg: dict, s: Slice, run_dir: Path) -> bool:
     if check_executable(root, s.check):
-        return
+        return False
     if not command_for_role(cfg, "check_author"):
         stop(run_dir, "STOPPED: done check is missing and no check_author worker is configured")
     attempts = cfg_int(cfg, "check_author_attempts", 2)
     for attempt in range(1, attempts + 1):
         code = run_role("check_author", root, cfg, s, run_dir, attempt, run_dir / f"check-author-{attempt}.log")
         if code != 0:
-            (run_dir / "feedback.txt").write_text(f"check_author_command exited {code}\n", encoding="utf-8")
+            feedback(run_dir, f"check_author_command exited {code}")
             continue
         path = root / s.check
         if path.exists():
             path.chmod(path.stat().st_mode | 0o111)
         if check_executable(root, s.check) and run_check(root, s.check, run_dir / f"check-author-proof-{attempt}.log") != 0:
-            return
+            return True
         if check_executable(root, s.check):
             aside = root / f"{s.check}.passed-{now_id()}"
             shutil.move(str(root / s.check), str(aside))
-            (run_dir / "feedback.txt").write_text(
-                f"The check passed before build, so it proved nothing. It was moved to {aside}.\n",
-                encoding="utf-8",
-            )
+            feedback(run_dir, f"The check passed before build, so it proved nothing. It was moved to {aside}.")
         else:
-            (run_dir / "feedback.txt").write_text("The done check is still missing or not executable.\n", encoding="utf-8")
+            feedback(run_dir, "The done check is still missing or not executable.")
     stop(run_dir, "STOPPED: no done check that fails on the base branch")
 
 
@@ -549,11 +1044,19 @@ def make_pr(root: Path, cfg: dict, s: Slice, branch: str, run_dir: Path) -> str:
             stop(run_dir, f"STOPPED: pr_create_command exited {code}")
         out = run_dir / "pr-url.txt"
         return out.read_text(encoding="utf-8").strip() if out.exists() else "(created by pr_create_command)"
+    existing = run(["gh", "pr", "list", *repo_args, "--head", branch, "--state", "open", "--json", "url", "-q", ".[0].url"], cwd=root)
+    if existing.returncode == 0 and existing.stdout.strip().startswith("http"):
+        url = existing.stdout.strip().splitlines()[0]
+        log_event(f"pr already open for {branch}: {url}")
+        return url
     p = run(["gh", "pr", "create", *repo_args, "--base", base, "--head", branch, "--title", title, "--body", body], cwd=root)
     if p.returncode != 0:
-        (run_dir / "pr-create.log").write_text((p.stdout or "") + (p.stderr or ""), encoding="utf-8")
-        stop(run_dir, "STOPPED: gh pr create failed")
-    return (p.stdout or p.stderr).strip().splitlines()[-1]
+        out = (p.stdout or "") + (p.stderr or "")
+        (run_dir / "pr-create.log").write_text(out, encoding="utf-8")
+        stop(run_dir, f"STOPPED: gh pr create failed: {' | '.join(out.strip().splitlines()[-3:]) or 'no output'}")
+    url = (p.stdout or p.stderr).strip().splitlines()[-1]
+    log_event(f"pr created: {url}")
+    return url
 
 
 def merge_pr(root: Path, cfg: dict, s: Slice, pr: str, run_dir: Path) -> None:
@@ -564,24 +1067,37 @@ def merge_pr(root: Path, cfg: dict, s: Slice, pr: str, run_dir: Path) -> None:
             stop(run_dir, f"STOPPED: pr_merge_command exited {code}")
         return
     repo_args = ["--repo", cfg["pr_repo"]] if cfg.get("pr_repo") else []
+    state = run(["gh", "pr", "view", pr, *repo_args, "--json", "state", "-q", ".state"], cwd=root)
+    if state.returncode == 0 and state.stdout.strip() == "MERGED":
+        log_event(f"pr already merged: {pr}")
+        return
     p = run(["gh", "pr", "merge", pr, *repo_args, "--merge"], cwd=root)
     if p.returncode != 0:
-        (run_dir / "pr-merge.log").write_text((p.stdout or "") + (p.stderr or ""), encoding="utf-8")
-        stop(run_dir, f"STOPPED: could not merge {pr}")
+        out = (p.stdout or "") + (p.stderr or "")
+        (run_dir / "pr-merge.log").write_text(out, encoding="utf-8")
+        stop(run_dir, f"STOPPED: could not merge {pr}: {' | '.join(out.strip().splitlines()[-3:]) or 'no output'}")
+    log_event(f"pr merged: {pr}")
 
 
-def ship(root: Path, cfg: dict, s: Slice, branch: str, run_dir: Path) -> str:
+def push_branch(root: Path, cfg: dict, branch: str, run_dir: Path) -> None:
     remote = cfg.get("remote", "origin")
-    if run(["git", "push", "-q", "-u", remote, branch], cwd=root).returncode != 0:
-        stop(run_dir, "STOPPED: push failed")
-    pr = make_pr(root, cfg, s, branch, run_dir)
-    merge_pr(root, cfg, s, pr, run_dir)
-    base = cfg.get("base_branch", "main")
-    if run(["git", "switch", "-q", base], cwd=root).returncode != 0:
-        stop(run_dir, f"STOPPED: could not switch to {base} after merge")
-    if run(["git", "pull", "-q", "--ff-only", remote, base], cwd=root).returncode != 0:
-        stop(run_dir, f"STOPPED: could not pull {base} after merge")
-    return pr
+    git_or_stop(root, run_dir, ["push", "-q", "-u", remote, branch], "STOPPED: push failed")
+    log_event(f"pushed {branch} to {remote}")
+
+
+def create_or_update_pr(root: Path, cfg: dict, s: Slice, branch: str, run_dir: Path, pr: str | None) -> str:
+    push_branch(root, cfg, branch, run_dir)
+    return pr or make_pr(root, cfg, s, branch, run_dir)
+
+
+def pr_review_enabled(cfg: dict) -> bool:
+    return cfg_bool(cfg, "pr_review", True)
+
+
+def pr_review_passed(path: Path) -> bool:
+    if not path.exists():
+        return False
+    return "VERDICT: PASS" in path.read_text(encoding="utf-8", errors="replace")
 
 
 def cmd_verify(args: argparse.Namespace) -> None:
@@ -594,112 +1110,525 @@ def cmd_verify(args: argparse.Namespace) -> None:
     raise SystemExit(code)
 
 
-def cmd_run(args: argparse.Namespace) -> None:
-    root = repo_root()
-    ensure_initialized(root)
-    cfg = load_config(root)
-    s = find_slice(root, args.slice)
-    rd = run_folder(root, s.id)
-    write_run_prompts(root, s, rd)
-    print(f"run: {rd}")
-    append_report(root, f"\n## {s.id} ({dt.datetime.now():%Y-%m-%d %H:%M})\n")
+class Progress:
+    """What a slice run has finished, kept in the run folder so `adlc resume` can continue it."""
 
-    ensure_clean_tree(root, rd)
+    def __init__(self, run_dir: Path):
+        self.path = run_dir / "progress.json"
+        self.data: dict = {}
+        if self.path.exists():
+            try:
+                self.data = json.loads(self.path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                self.data = {}
+
+    def get(self, key: str, default: object = None) -> object:
+        return self.data.get(key, default)
+
+    def set(self, **values: object) -> None:
+        self.data.update(values)
+        tmp = self.path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(self.data, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp, self.path)
+
+    def did(self, step: str, attempt: int) -> bool:
+        return bool((self.data.get("steps") or {}).get(f"{step}-{attempt}"))
+
+    def mark(self, step: str, attempt: int) -> None:
+        steps = dict(self.data.get("steps") or {})
+        steps[f"{step}-{attempt}"] = True
+        self.set(steps=steps)
+
+
+def resume_point(prog: Progress, cfg: dict, more_attempts: int = 0) -> tuple[int, int]:
+    """(attempt to continue with, attempts allowed in total)."""
+    allowed = int(prog.get("attempts_allowed") or cfg_int(cfg, "attempts", 3)) + more_attempts
+    used = int(prog.get("attempt") or 0)
+    first = used + 1 if prog.get("attempt_over") else max(used, 1)
+    return first, allowed
+
+
+def next_step(prog: Progress, cfg: dict) -> str:
+    if prog.get("done"):
+        return "nothing; the run finished"
+    if prog.get("merged"):
+        return "the done check on the base branch"
+    if prog.get("passed"):
+        return "push, PR and merge"
+    if not prog.get("plan"):
+        return "the plan"
+    first, allowed = resume_point(prog, cfg)
+    if first > allowed:
+        return f"build attempt {first}, which needs --more-attempts (all {allowed} are used)"
+    for step, name in (("build", "build"), ("check", "done check"), ("review", "review"), ("pr_review", "PR review")):
+        if not prog.did(step, first):
+            return f"the {name} of attempt {first}"
+    return f"finishing attempt {first}"
+
+
+def resumable_run(root: Path, slice_id: str | None = None) -> Path | None:
+    """The newest slice run that passed the fail-first gate and has not finished."""
+    finished = {sid for sid, row in read_state(root).items() if row[1:2] == ["done"]}
+    for path in sorted((adlc_dir(root) / "runs").glob("*/progress.json"), reverse=True):
+        prog = Progress(path.parent)
+        sid = str(prog.get("slice") or "")
+        if (slice_id and sid != slice_id) or not prog.get("fail_first"):
+            continue
+        if prog.get("done"):
+            finished.add(sid)
+        if sid in finished:
+            continue
+        return path.parent
+    return None
+
+
+def run_one(
+    root: Path, cfg: dict, s: Slice, resume: Path | None = None, more_attempts: int = 0, accept_protected: bool = False
+) -> None:
     base = cfg.get("base_branch", "main")
-    base_sha = update_base(root, cfg, rd)
-    ensure_done_check(root, cfg, s, rd)
+    if resume:
+        rd = resume
+        prog = Progress(rd)
+        note_current_run(rd)
+        count = int(prog.get("resumes") or 0) + 1
+        if (rd / "STOPPED").exists():
+            (rd / "STOPPED").rename(rd / f"STOPPED.{count}")
+        prog.set(resumes=count)
+        log_event(f"=== slice {s.id}: resuming run {rd} at {next_step(prog, cfg)}")
+        append_report(root, f"\n## {s.id} resumed ({dt.datetime.now():%Y-%m-%d %H:%M})\n")
+    else:
+        earlier = resumable_run(root, s.id)
+        rd = run_folder(root, s.id)
+        prog = Progress(rd)
+        note_current_run(rd)
+        write_run_prompts(root, s, rd)
+        log_event(f"=== slice {s.id}: run {rd}")
+        if earlier:
+            log_event(f"note: run {earlier.name} of this slice stopped earlier; `adlc resume {earlier.name}` continues it without redoing finished steps")
+        append_report(root, f"\n## {s.id} ({dt.datetime.now():%Y-%m-%d %H:%M})\n")
 
-    first = run_check(root, s.check, rd / "check-before.log")
-    if first == 0:
-        mark_state(root, s.id, "done", "already passed on base")
-        append_report(root, f"- DONE: `{s.check}` already passes on `{base}`.")
-        print(f"DONE {s.id}: check already passes on {base}")
-        return
-    print("fail-first gate: OK (done check fails before build)")
+    problems = preflight_problems(root, cfg)
+    if problems:
+        append_report(root, f"- STOPPED before any worker ran: {'; '.join(problems)}.")
+        stop(rd, f"STOPPED: preflight failed, no worker was started: {'; '.join(problems)}")
+    log_event(f"preflight: ok ({shutil.disk_usage(root).free / 2**30:.0f} GiB free)")
 
-    branch = ensure_branch(root, cfg, s, base, rd)
-    guard_before = fingerprint(root, cfg, rd / "guard-before.txt")
+    if resume:
+        branch = str(prog.get("branch"))
+        base = str(prog.get("base") or base)
+        first_attempt, attempts = resume_point(prog, cfg, more_attempts)
+        prog.set(attempts_allowed=attempts)
+        if not prog.get("merged"):
+            mid_build = bool(prog.get("plan")) and not prog.get("passed") and not prog.did("build", first_attempt)
+            if current_branch(root) != branch:
+                ensure_clean_tree(root, rd)
+                git_or_stop(root, rd, ["switch", "-q", branch], f"STOPPED: could not switch to {branch}")
+            elif not mid_build:
+                ensure_clean_tree(root, rd)
+            else:
+                dirty = run(["git", "status", "--porcelain", "--", ".", ":(exclude).wins-adlc"], cwd=root).stdout.strip().splitlines()
+                if dirty:
+                    log_event(f"keeping {len(dirty)} uncommitted change(s) left by the interrupted build")
+                    note = "The previous build was interrupted. Its unfinished changes are still in the working tree; review them before continuing."
+                    old = (rd / "feedback.txt").read_text(encoding="utf-8") if (rd / "feedback.txt").exists() else ""
+                    if note not in old:
+                        (rd / "feedback.txt").write_text((old.rstrip("\n") + "\n" if old else "") + note + "\n", encoding="utf-8")
+            guard_now = fingerprint(root, cfg, rd / f"guard-resume-{prog.get('resumes')}.txt")
+            if guard_now != prog.get("guard"):
+                if not accept_protected:
+                    stop(
+                        rd,
+                        "STOPPED: files under protect_paths (done checks or specs) changed since this run started. "
+                        f"Compare {rd / 'guard-before.txt'} with {rd / f'guard-resume-{count}.txt'}. "
+                        f"If the changes are yours, run `adlc resume {rd.name} --accept-protected-changes`.",
+                    )
+                log_event("protected files changed since the run started; accepted by --accept-protected-changes")
+                prog.set(guard=guard_now)
+        guard_before = str(prog.get("guard"))
+        base_sha = run(["git", "rev-parse", base], cwd=root, check=True).stdout.strip()
+        if base_sha != prog.get("base_sha"):
+            log_event(f"note: {base} moved from {str(prog.get('base_sha'))[:10]} to {base_sha[:10]} since this run started")
+            prog.set(base_sha=base_sha)
+    else:
+        ensure_clean_tree(root, rd)
+        base_sha = update_base(root, cfg, rd)
 
-    if not command_for_role(cfg, "plan"):
-        print(f"planner prompt: {rd / 'planner.md'}")
-        stop(rd, "STOPPED: no plan worker configured", 2)
-    code = run_role("plan", root, cfg, s, rd, 0, rd / "plan.log")
-    if code != 0:
-        stop(rd, f"STOPPED: plan worker exited {code}", code)
+        if check_executable(root, s.check) and run_check(root, s.check, rd / "check-before-base.log") == 0:
+            mark_state(root, s.id, "done", "already passed on base")
+            append_report(root, f"- DONE: `{s.check}` already passes on `{base}`.")
+            log_event(f"DONE {s.id}: check already passes on {base}")
+            note_current_run(None)
+            return
+
+        branch = ensure_branch(root, cfg, s, base, rd)
+        created_check = ensure_done_check(root, cfg, s, rd)
+
+        first = run_check(root, s.check, rd / "check-before.log")
+        if first == 0:
+            hint = f" An earlier run of this slice can be continued with `adlc resume {earlier.name}`." if earlier else ""
+            stop(rd, f"STOPPED: done check already passes on the slice branch before build; fail-first gate not proven.{hint}")
+        log_event("fail-first gate: OK (done check fails before build)")
+
+        if created_check:
+            commit_if_needed(root, s, 0, f"ADLC {s.id} done check")
+
+        guard_before = fingerprint(root, cfg, rd / "guard-before.txt")
+        first_attempt, attempts = 1, cfg_int(cfg, "attempts", 3)
+        prog.set(slice=s.id, branch=branch, base=base, base_sha=base_sha, guard=guard_before, fail_first=True, attempts_allowed=attempts)
+
+    if not prog.get("plan"):
+        if not command_for_role(cfg, "plan"):
+            log_event(f"planner prompt: {rd / 'planner.md'}")
+            stop(rd, "STOPPED: no plan worker configured", 2)
+        code = run_role("plan", root, cfg, s, rd, 0, rd / "plan.log")
+        if code != 0:
+            stop(rd, f"STOPPED: plan worker exited {code}", code)
+        prog.set(plan=True)
 
     if not command_for_role(cfg, "build"):
-        print(f"builder prompt: {rd / 'builder.md'}")
+        log_event(f"builder prompt: {rd / 'builder.md'}")
         stop(rd, "STOPPED: no build worker configured", 2)
 
     if not command_for_role(cfg, "review"):
-        print(f"reviewer prompt: {rd / 'reviewer.md'}")
+        log_event(f"reviewer prompt: {rd / 'reviewer.md'}")
         stop(rd, "STOPPED: no review worker configured; reviewer verdict gate cannot run", 2)
 
-    attempts = cfg_int(cfg, "attempts", 3)
-    passed = False
-    for attempt in range(1, attempts + 1):
-        code = run_role("build", root, cfg, s, rd, attempt, rd / f"build-{attempt}.log")
-        if code != 0:
-            (rd / "feedback.txt").write_text(f"build worker exited {code}; see build-{attempt}.log\n", encoding="utf-8")
-            continue
+    passed = bool(prog.get("passed"))
+    pr: str | None = str(prog.get("pr")) if prog.get("pr") else None
+    ships = cfg_bool(cfg, "ship", True)
 
-        guard_after = fingerprint(root, cfg, rd / f"guard-after-{attempt}.txt")
-        if guard_after != guard_before:
-            stop(rd, "STOPPED: protected spec/check files changed during build")
-        if current_branch(root) != branch or run(["git", "rev-parse", base], cwd=root, check=True).stdout.strip() != base_sha:
-            stop(rd, f"STOPPED: build changed branch or moved {base}")
+    def attempt_failed(text: str) -> None:
+        feedback(rd, text)
+        prog.set(attempt_over=True)
 
-        commit_if_needed(root, s, attempt)
-
-        check_code = run_check(root, s.check, rd / f"check-{attempt}.log")
-        if check_code != 0:
-            (rd / "feedback.txt").write_text(f"done check still fails; see check-{attempt}.log\n", encoding="utf-8")
-            continue
-
-        diff = run(["git", "diff", f"{base}...HEAD"], cwd=root)
-        (rd / f"diff-{attempt}.patch").write_text(diff.stdout, encoding="utf-8")
-        code = run_role("review", root, cfg, s, rd, attempt, rd / f"review-{attempt}.log", {"ADLC_DIFF_FILE": str(rd / f"diff-{attempt}.patch")})
-        if code != 0:
-            (rd / "feedback.txt").write_text(f"review worker exited {code}; see review-{attempt}.log\n", encoding="utf-8")
-            continue
-        if review_passed(rd / f"review-{attempt}.log"):
-            passed = True
+    # A step already recorded in progress.json is skipped, so a resumed run continues where it stopped.
+    for attempt in range(first_attempt, attempts + 1):
+        if passed:
             break
-        (rd / "feedback.txt").write_text(f"reviewer blocked the merge; see review-{attempt}.log\n", encoding="utf-8")
+        prog.set(attempt=attempt, attempt_over=False)
+
+        if not prog.did("build", attempt):
+            code = run_role("build", root, cfg, s, rd, attempt, rd / f"build-{attempt}.log")
+            if code != 0:
+                attempt_failed(f"build worker exited {code}; see build-{attempt}.log")
+                continue
+            guard_after = fingerprint(root, cfg, rd / f"guard-after-{attempt}.txt")
+            if guard_after != guard_before:
+                stop(rd, "STOPPED: protected spec/check files changed during build")
+            if current_branch(root) != branch or run(["git", "rev-parse", base], cwd=root, check=True).stdout.strip() != base_sha:
+                stop(rd, f"STOPPED: build changed branch or moved {base}")
+            commit_if_needed(root, s, attempt)
+            prog.mark("build", attempt)
+
+        if not prog.did("check", attempt):
+            check_code = run_check(root, s.check, rd / f"check-{attempt}.log")
+            if check_code != 0:
+                attempt_failed(f"done check still fails; see check-{attempt}.log")
+                continue
+            prog.mark("check", attempt)
+
+        if not prog.did("review", attempt):
+            diff = run(["git", "diff", f"{base}...HEAD"], cwd=root)
+            (rd / f"diff-{attempt}.patch").write_text(diff.stdout, encoding="utf-8")
+            code = run_role("review", root, cfg, s, rd, attempt, rd / f"review-{attempt}.log", {"ADLC_DIFF_FILE": str(rd / f"diff-{attempt}.patch")})
+            if code != 0:
+                attempt_failed(f"review worker exited {code}; see review-{attempt}.log")
+                continue
+            if not review_passed(rd / f"review-{attempt}.log"):
+                attempt_failed(f"reviewer blocked the merge; see review-{attempt}.log")
+                continue
+            prog.mark("review", attempt)
+
+        if ships and pr_review_enabled(cfg) and not prog.did("pr_review", attempt):
+            if not command_for_role(cfg, "pr_review"):
+                log_event(f"pr reviewer prompt: {rd / 'pr-reviewer.md'}")
+                stop(rd, "STOPPED: no pr_review worker configured; PR review gate cannot run", 2)
+            pr = create_or_update_pr(root, cfg, s, branch, rd, pr)
+            prog.set(pr=pr)
+            code = run_role("pr_review", root, cfg, s, rd, attempt, rd / f"pr-review-{attempt}.log", {"ADLC_PR": pr})
+            if code != 0:
+                attempt_failed(f"PR review worker exited {code}; see pr-review-{attempt}.log")
+                continue
+            if not pr_review_passed(rd / f"pr-review-{attempt}.log"):
+                attempt_failed(f"PR review found issues; see pr-review-{attempt}.log")
+                continue
+            prog.mark("pr_review", attempt)
+
+        log_event(f"review passed on attempt {attempt}")
+        prog.set(passed=attempt)
+        passed = True
 
     if not passed:
-        stop(rd, f"STOPPED after {attempts} attempts. Branch {branch} kept, not pushed.")
+        where = f"Branch {branch} kept" + (f", PR {pr} left open" if pr else ", not pushed")
+        stop(rd, f"STOPPED after {attempts} attempts. {where}. To give it more: `adlc resume {rd.name} --more-attempts N`.")
 
-    if cfg_bool(cfg, "ship", True):
-        pr = ship(root, cfg, s, branch, rd)
+    if ships:
+        if not prog.get("merged"):
+            push_branch(root, cfg, branch, rd)
+            pr = pr or make_pr(root, cfg, s, branch, rd)
+            prog.set(pr=pr)
+            merge_pr(root, cfg, s, pr, rd)
+            prog.set(merged=True)
+        remote = cfg.get("remote", "origin")
+        git_or_stop(root, rd, ["switch", "-q", base], f"STOPPED: could not switch to {base} after merge")
+        git_or_stop(root, rd, ["pull", "-q", "--ff-only", remote, base], f"STOPPED: could not pull {base} after merge")
         main_code = run_check(root, s.check, rd / "check-main.log")
         if main_code != 0:
             append_report(root, f"- MERGED {pr}, but `{s.check}` fails on `{base}`. Evidence: `{rd / 'check-main.log'}`.")
             stop(rd, f"MERGED {pr}, but the done check fails on {base}")
-        mark_state(root, s.id, "done", pr)
+        mark_state(root, s.id, "done", str(pr))
+        prog.set(done=True)
         append_report(root, f"- DONE: merged {pr}. `{s.check}` passes on `{base}`. Evidence: `{rd}`.")
-        print(f"DONE {s.id}: merged {pr}")
+        log_event(f"DONE {s.id}: merged {pr}")
+        notify(f"ADLC slice done: {root.name}", f"{s.id} merged {pr}")
     else:
         mark_state(root, s.id, "done", str(rd))
+        prog.set(done=True)
         append_report(root, f"- DONE: `{s.check}` passed and review said PASS. Ship disabled. Evidence: `{rd}`.")
-        print(f"DONE {s.id}: ship disabled")
+        log_event(f"DONE {s.id}: ship disabled")
+        notify(f"ADLC slice done: {root.name}", f"{s.id} passed (ship disabled)")
+    note_current_run(None)
+
+
+def next_queued_slice(root: Path) -> Slice | None:
+    state = read_state(root)
+    for s in read_slices(root):
+        if state.get(s.id, ["", ""])[1:2] != ["done"]:
+            return s
+    return None
+
+
+def stop_requested(root: Path) -> bool:
+    return (adlc_dir(root) / "STOP").exists()
+
+
+def run_all(root: Path, cfg: dict) -> None:
+    while True:
+        if stop_requested(root):
+            log_event(f"STOP requested by {adlc_dir(root) / 'STOP'}; driver exiting")
+            notify(f"ADLC stopped: {root.name}", "stop requested; driver exited between slices")
+            return
+        s = next_queued_slice(root)
+        if not s:
+            log_event("all queued slices done; driver exiting")
+            append_report(root, "\nAll queued slices done.")
+            notify(f"ADLC finished: {root.name}", "all queued slices done")
+            return
+        problems = provider_login_problems(cfg)
+        if problems:
+            append_report(root, f"- STOPPED before `{s.id}`: {'; '.join(problems)}.")
+            ensure_provider_login(cfg)
+        run_one(root, cfg, s)
+
+
+def pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except PermissionError:
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def driver_pids(root: Path) -> list[int]:
+    pids = set()
+    for pid_file in (adlc_dir(root) / "runs").glob("*/pid"):
+        if _alive(pid_file):
+            pids.add(int(pid_file.read_text(encoding="utf-8").strip()))
+    found = run(["pgrep", "-f", "wins-adlc/bin/adlc (run|resume)"])
+    for raw in found.stdout.split():
+        cwd = run(["lsof", "-a", "-p", raw, "-d", "cwd", "-Fn"]).stdout
+        if f"n{root}" in cwd.splitlines():
+            pids.add(int(raw))
+    # This process and the launchd wrapper that started it are not "another driver".
+    return sorted(pids - {os.getpid(), os.getppid()})
+
+
+def launchd_start(root: Path, rd: Path, cmd: list[str], log: Path) -> int:
+    job = "com.wins.adlc." + re.sub(r"[^A-Za-z0-9.-]", "-", f"{root.name}.{rd.name}")
+    exited = rd / "exited"
+    q = shlex.quote
+    script = (
+        f"[ -e {q(str(exited))} ] && {{ launchctl remove {q(job)}; exit 0; }}; "
+        f"cd {q(str(root))} && {' '.join(q(c) for c in cmd)} >> {q(str(log))} 2>&1 </dev/null; "
+        f'echo "driver exited $? at $(date)" >> {q(str(log))}; touch {q(str(exited))}; launchctl remove {q(job)}'
+    )
+    p = run(["launchctl", "submit", "-l", job, "--", "/bin/zsh", "-lc", script])
+    if p.returncode != 0:
+        die(f"launchctl submit failed: {(p.stderr or p.stdout).strip()}")
+    (rd / "launchd-label").write_text(job + "\n", encoding="utf-8")
+    for _ in range(100):
+        m = re.search(r'"PID" = (\d+);', run(["launchctl", "list", job]).stdout)
+        if m:
+            return int(m.group(1))
+        time.sleep(0.1)
+    die(f"launchd job {job} did not start; see {log}")
+    return 0
+
+
+def refuse_second_driver(root: Path) -> None:
+    running = driver_pids(root)
+    if running:
+        die(f"a driver is already running in {root} (pid {', '.join(map(str, running))}); use `adlc wait` to follow it or `adlc stop all` to stop it")
+
+
+def detach_run(args: argparse.Namespace) -> None:
+    root = repo_root()
+    ensure_initialized(root)
+    whole_queue = args.all or args.slice == "all"
+    start_detached(root, load_config(root), "all" if whole_queue else args.slice, ["run", "--all" if whole_queue else args.slice])
+
+
+def start_detached(root: Path, cfg: dict, label: str, driver_args: list[str]) -> None:
+    refuse_second_driver(root)
+    rd = run_folder(root, f"driver-{label}")
+    log = rd / "driver.log"
+    cmd = [sys.executable, str(Path(__file__).resolve()), *driver_args]
+    via = cfg.get("detach_via") or ("launchd" if sys.platform == "darwin" and shutil.which("launchctl") else "process")
+    if via == "launchd":
+        pid = launchd_start(root, rd, cmd, log)
+    else:
+        with log.open("ab") as f:
+            pid = subprocess.Popen(cmd, cwd=root, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, start_new_session=True).pid
+    (rd / "pid").write_text(f"{pid}\n", encoding="utf-8")
+    print(f"detached via {via}: pid={pid} run={rd} log={log}")
+    print("follow it and get a summary when it ends: adlc wait")
+
+
+def print_result(root: Path, since: float | None) -> int:
+    a = adlc_dir(root)
+    slices = read_slices(root)
+    state = read_state(root)
+    left = [s.id for s in slices if state.get(s.id, ["", ""])[1:2] != ["done"]]
+    print(f"slices: {len(slices) - len(left)}/{len(slices)} done" + (f"; not done: {', '.join(left)}" if left else ""))
+    last_stop = a / "LAST_STOP"
+    if last_stop.exists() and (since is None or last_stop.stat().st_mtime >= since):
+        print("RESULT: STOPPED")
+        for line in last_stop.read_text(encoding="utf-8", errors="replace").splitlines()[:12]:
+            print(f"  {line}")
+        return 1
+    if not left:
+        print("RESULT: all queued slices done")
+        return 0
+    print("RESULT: the driver exited without a stop record. Last lines of driver.log:")
+    logs = sorted(a.glob("runs/*-driver-*/driver.log"))
+    if logs:
+        for line in logs[-1].read_text(encoding="utf-8", errors="replace").splitlines()[-10:]:
+            print(f"  {line[:300]}")
+    return 4
+
+
+def cmd_wait(args: argparse.Namespace) -> None:
+    root = repo_root()
+    ensure_initialized(root)
+    events = adlc_dir(root) / "events.log"
+    pids = driver_pids(root)
+    if not pids:
+        print("no ADLC driver is running in this repo")
+        raise SystemExit(print_result(root, None) or 2)
+    started = time.time()
+    pos = events.stat().st_size if events.exists() else 0
+    print(f"waiting for driver pid {', '.join(map(str, pids))}; following {events}", flush=True)
+
+    def drain() -> None:
+        nonlocal pos
+        if not events.exists():
+            return
+        if events.stat().st_size < pos:
+            pos = 0
+        with events.open("r", encoding="utf-8", errors="replace") as f:
+            f.seek(pos)
+            chunk = f.read()
+            pos = f.tell()
+        for line in chunk.splitlines():
+            print(line, flush=True)
+
+    while any(pid_alive(p) for p in pids):
+        drain()
+        if args.timeout and time.time() - started > args.timeout * 60:
+            print(f"wait timed out after {args.timeout} minutes; the driver is still running")
+            raise SystemExit(3)
+        time.sleep(args.interval)
+    drain()
+    print("driver exited", flush=True)
+    raise SystemExit(print_result(root, started))
+
+
+def cmd_run(args: argparse.Namespace) -> None:
+    root = repo_root()
+    ensure_initialized(root)
+    cfg = load_config(root)
+    if args.detach:
+        ensure_provider_login(cfg, offer_login=True)
+        detach_run(args)
+        return
+    start_logging(root, cfg)
+    target = "--all" if args.all or args.slice == "all" else args.slice
+    log_event(f"driver start: pid={os.getpid()} run {target} repo={root} events={adlc_dir(root) / 'events.log'}")
+    ensure_provider_login(cfg, offer_login=True)
+    if args.all or args.slice == "all":
+        run_all(root, cfg)
+        return
+    s = find_slice(root, args.slice)
+    run_one(root, cfg, s)
 
 
 def cmd_resume(args: argparse.Namespace) -> None:
     root = repo_root()
     ensure_initialized(root)
-    path = adlc_dir(root) / "runs" / args.run_id
-    if not path.exists():
-        die(f"no such run: {path}")
-    print(f"resume is provider-specific for now. Run folder: {path}")
-    stopped = path / "STOPPED"
-    if stopped.exists():
-        print(stopped.read_text(encoding="utf-8").strip())
+    cfg = load_config(root)
+    if args.run_id:
+        path = adlc_dir(root) / "runs" / args.run_id
+        if not path.exists():
+            die(f"no such run: {path}")
+    else:
+        found = resumable_run(root)
+        if not found:
+            die("no stopped run to resume; start one with `adlc run <slice>`")
+        path = found
+    prog = Progress(path)
+    if not prog.get("fail_first"):
+        if (path / "context.json").exists() and not prog.path.exists():
+            die(f"{path.name} has no progress record: it stopped before its done check was proven, or was made by an older adlc. Start the slice again with `adlc run <slice>`.")
+        die(f"{path.name} is not a slice run that can be resumed")
+    s = find_slice(root, str(prog.get("slice")))
+    if prog.get("done") or read_state(root).get(s.id, ["", ""])[1:2] == ["done"]:
+        die(f"slice {s.id} is already done; nothing to resume")
+    newest = resumable_run(root, s.id)
+    if newest and newest != path:
+        die(f"a newer run of {s.id} exists: resume {newest.name} instead")
+    first, allowed = resume_point(prog, cfg, args.more_attempts)
+    if not prog.get("passed") and first > allowed:
+        die(f"{path.name} used all {allowed} attempts; add `--more-attempts N` to give it more (the last feedback is in {path / 'feedback.txt'})")
+    if args.detach:
+        ensure_provider_login(cfg, offer_login=True)
+        driver_args = ["resume", path.name]
+        if args.more_attempts:
+            driver_args += ["--more-attempts", str(args.more_attempts)]
+        if args.accept_protected_changes:
+            driver_args.append("--accept-protected-changes")
+        if args.all:
+            driver_args.append("--all")
+        start_detached(root, cfg, f"resume-{s.id}", driver_args)
+        return
+    refuse_second_driver(root)
+    start_logging(root, cfg)
+    log_event(f"driver start: pid={os.getpid()} resume {path.name} repo={root} events={adlc_dir(root) / 'events.log'}")
+    ensure_provider_login(cfg, offer_login=True)
+    run_one(root, cfg, s, resume=path, more_attempts=args.more_attempts, accept_protected=args.accept_protected_changes)
+    if args.all:
+        run_all(root, cfg)
 
 
 def cmd_stop(args: argparse.Namespace) -> None:
     root = repo_root()
     ensure_initialized(root)
+    if args.run_id in {"all", "driver", "global"}:
+        path = adlc_dir(root) / "STOP"
+        path.write_text(f"stop requested at {dt.datetime.now().isoformat(timespec='seconds')}\n", encoding="utf-8")
+        print(f"wrote {path}")
+        return
     path = adlc_dir(root) / "runs" / args.run_id
     path.mkdir(parents=True, exist_ok=True)
     (path / "STOP").write_text(f"stop requested at {dt.datetime.now().isoformat(timespec='seconds')}\n", encoding="utf-8")
@@ -729,6 +1658,11 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("doctor").set_defaults(func=cmd_doctor)
     sub.add_parser("status").set_defaults(func=cmd_status)
 
+    wait = sub.add_parser("wait", help="follow the running driver's events and print a result summary when it exits")
+    wait.add_argument("--timeout", type=float, default=0, help="give up after this many minutes (0 = no limit)")
+    wait.add_argument("--interval", type=float, default=5, help="seconds between checks")
+    wait.set_defaults(func=cmd_wait)
+
     q = sub.add_parser("queue")
     qsub = q.add_subparsers(dest="queue_cmd", required=True)
     qsub.add_parser("list").set_defaults(func=cmd_queue_list)
@@ -746,10 +1680,16 @@ def parser() -> argparse.ArgumentParser:
 
     runp = sub.add_parser("run")
     runp.add_argument("slice", nargs="?", default="next")
+    runp.add_argument("--all", action="store_true", help="run queued slices until all are done or one stops")
+    runp.add_argument("--detach", action="store_true", help="start the driver in the background with a pid file and driver.log")
     runp.set_defaults(func=cmd_run)
 
-    resume = sub.add_parser("resume")
-    resume.add_argument("run_id")
+    resume = sub.add_parser("resume", help="continue a stopped slice run from its first unfinished step")
+    resume.add_argument("run_id", nargs="?", help="run folder name; default is the newest stopped run")
+    resume.add_argument("--more-attempts", type=int, default=0, help="allow this many more build attempts")
+    resume.add_argument("--accept-protected-changes", action="store_true", help="accept changes you made to done checks or specs since the run started")
+    resume.add_argument("--all", action="store_true", help="after this slice, carry on with the rest of the queue")
+    resume.add_argument("--detach", action="store_true", help="resume in the background, like run --detach")
     resume.set_defaults(func=cmd_resume)
 
     stop = sub.add_parser("stop")
@@ -763,8 +1703,23 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    for sig in (signal.SIGHUP, signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, handle_signal)
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(line_buffering=True)
     args = parser().parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except SystemExit as e:
+        code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
+        if code != 0:
+            record_unexpected_stop(f"STOPPED: driver exited {code}; see the ERROR line before this in events.log")
+        raise
+    except BaseException as e:
+        message = f"CRASH: {type(e).__name__}: {e}\n" + traceback.format_exc()
+        record_unexpected_stop(message)
+        print(message, file=sys.stderr)
+        raise
 
 
 if __name__ == "__main__":
