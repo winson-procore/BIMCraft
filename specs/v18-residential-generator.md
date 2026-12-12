@@ -29,7 +29,7 @@ So the slices are the family (R1), then its delivery (R2), then balconies (R3). 
 
 ## Rules for every slice
 
-1. **The receiver's contract holds.** Sections 2 and 4 of `specs/v18-synthetic-drawing-handoff.md` are true after every slice. The earlier V18 checks (`done/v18-g4-layout-gate.sh`, `done/v18-g2-failure-gate.sh`, `done/v18-g5-wall-thickness.sh`, `done/v18-g3-building-types.sh`, `done/v18-g1-area-engine.sh`) are never edited and still pass. Each slice's check runs the previous slice's check, so the whole chain is proven again.
+1. **The receiver's contract holds.** Sections 2 and 4 of `specs/v18-synthetic-drawing-handoff.md` are true after every slice. The earlier V18 checks (`done/v18-g4-layout-gate.sh`, `done/v18-g2-failure-gate.sh`, `done/v18-g5-wall-thickness.sh`, `done/v18-g3-building-types.sh`, `done/v18-g1-area-engine.sh`) are never edited and still pass. Each slice's check runs the previous slice's check, so the whole chain is proven again. A slice that makes a check of an earlier slice untrue on purpose says so in its section, runs the check before that one, and repeats what is still true.
 2. **No new flag, no new brief field.** The receiver's two fixed commands (handoff section 2) deliver an apartment and rebuild its preview. What makes a plan an apartment is in its family file.
 3. **Nine outlines, nine properties.** `shape` stays one of the nine ids in `shapes.json`. No new DWG property or `manifest.csv` column is required: `archetype` already names the family. Nothing new is called `layout`; that column is the layout hash.
 4. **Existing families do not change.** Two pins. Their hashes are recorded from the base branch when the check is written, and kept under `done/`, in the check or in a file beside it:
@@ -104,28 +104,40 @@ Done when, on the sample run with `--unreviewed allow`:
 
 ## R2 Delivery
 
-Slice `v18-r2-apartment-delivery`, **not queued**. Previous check: R1's.
+Slice `v18-r2-apartment-delivery`. Previous check: `done/v18-g1-area-engine.sh`.
 
-It is queued when a person has looked at R1's look report and said yes, by adding this line here: `Approved for delivery: <name>, <date>`. The check fails without the line, and a builder can't add it, because `specs/` is protected. The same person settles these here before the slice is queued:
+`done/v18-r1-apartment-family.sh` is not run by this slice's check, because R2 makes two of its checks untrue on purpose: it requires the family to be unreviewed, and no delivery to hold its rows. This check repeats what is still true of R1 instead: R1's family file requirements other than `review.status`, every gate of its sample run (with no `--unreviewed`), the 20 reruns, its Rust test and the look report.
 
-- **The share.** The family's `weight`. Left at 1 it takes half of the `residential` seeds, about 7% of an unpinned delivery.
-- **The outlines.** Delivery gives every family each of the nine outlines equally often. The trial family is refused on about 30% of its seeds that way (`narrow_bar`, `court`, half of `stepped`). Either the family is made to fill them, or its file names the outlines it is delivered in and a seed picks among those. A family that names none keeps all nine, and its bytes.
-- **Area-driven seeds.** `done/v18-g1-area-engine.sh` asks `residential` for 130 to 230 m² and lets no building type have more than 25% of its seeds refused. The trial family rarely builds past 180 m², and a seed is given its family before its area, so a third or more of its seeds there would be refused, which can take `residential` past that 25%. Either the family is sized to reach 230 m², or a family file says the areas it is delivered at and a seed outside them goes to another family of its building type. A family that says nothing keeps its seeds, and its bytes.
-- **Counting refusals by family.** `deliver` reports refusals by building type and by outline, not by family. Either the floor below is measured on `residential` as a whole, or the reply gains a count by family, as an added field.
+Approved for delivery: Winson Chu, December 12, 2026. The look report of R1, made by its check on `main` after PR #61, was looked at and approved as it is. The check fails without this line.
 
-Requirements, once those are settled:
+Settled with the approval:
 
-- The family is `reviewed`, and `schema_version: 2` deliveries draw it for `residential`.
-- The floor the handoff set for a new building type (G3) holds for the family. In a `residential` batch that holds at least 200 of its seeds: at most 15% are refused, at most 5% of its rows repeat a layout, at least 98% pass the receiver's wall rules as the earlier checks measure them, and its rooms spread by at least 2 between the 10th and the 90th percentile.
+- **The share.** The family's `weight` stays 1, so it takes about half of the `residential` seeds, about 7% of an unpinned delivery.
+- **The outlines.** Delivery gives every family each of the nine outlines equally often, and this family is refused on about 30% of its seeds that way. So a family file may name the outlines it is delivered on, and a seed of that family picks among those. This family names `bar`, `corner_notch`, `t_shape`, `side_nub` and `opposite_wings`.
+- **Area-driven seeds.** `done/v18-g1-area-engine.sh` asks `residential` for 130 to 230 m², and this family rarely builds past 180 m². So a family file may give the gross areas it is delivered at, and an area-driven seed whose target is outside them goes to another family of its building type. This family is delivered at targets up to 180 m².
+- **Counting refusals by family.** `deliver`'s reply gains `failure_by_family`, and the floor below is measured on the family itself.
+
+Requirements:
+
+- The family is `reviewed`, and `schema_version: 2` deliveries draw it for `residential`, with `weight` 1.
+- **Outlines.** The family file's `deliver` may hold `shapes`, a list of ids from `shapes.json`, none twice. A seed of a family that has it picks its shape among those, with the same salt as today. A family without it keeps all nine, and its bytes. A bad list is refused when the family is read, with an error that says what to fix. The apartment family names the five outlines above, and none of its delivered rows has another.
+- **Areas.** The family file's `deliver` may hold `area_m2`, the least and the most gross area it is delivered at, in whole square metres. An area-driven seed whose family has a range that does not hold its target is given another family of the same building type whose range holds it, or that has no range, as today's weighted pick would choose among those. Such a seed is drawn exactly as on base: same `sha256`, `archetype`, `shape`, `rooms` and `layout`. A seed with no area target is not moved. The apartment family's range ends at 180 m².
+- **Refusals by family.** `deliver`'s reply has `failure_by_family`: for each `archetype` delivered or refused, `requested`, `delivered`, `skipped` and `failure_rate`, as `failure_by_building_type` has them. A seed counts under the family it was finally given. Nothing else in the reply changes.
+- **The new building type floor (G3) holds for the family.** In a `residential` batch that holds at least 200 of its seeds:
+  - at most 15% of them are refused, by `failure_by_family`;
+  - at most 5% of its rows repeat a layout;
+  - at least 98% pass the receiver's wall rules, as the earlier checks measure them;
+  - its rooms spread by at least 2 between the 10th and the 90th percentile.
 - The handoff's 1,000-seed benchmark (section 4) passes with the family in.
 - 20 delivered seeds of the family rebuild with the receiver's preview command as it stands, into a PNG of at least 10 KB and a `building` hash equal to `layout`.
 - Two reruns of 100 seeds give the same SHA-256 for every file, and the same refusal codes.
-- The deliver pin of rule 4 holds in its R2 form.
-- The note that goes back to the receiver names the new `archetype` value.
+- The deliver pin of rule 4 holds in its R2 form, with the hashes R1 recorded (`done/v18-r1-base-pins.json`). The generate pin holds for the nine families that were there before R1.
+- `generate --archetype residential-multifamily-low-rise` builds without `--unreviewed`, on each of its five outlines.
+- `docs/areas/graph-generator.md` says what `deliver.shapes`, `deliver.area_m2` and `failure_by_family` do, and names the new `archetype` value the receiver will see.
 
 ## R3 Balconies
 
-Slice `v18-r3-balconies`, **not queued**, and most likely after the freeze. Previous check: R2's.
+Slice `v18-r3-balconies`, **not queued**, and most likely after the freeze. Previous check: `done/v18-r2-apartment-delivery.sh`.
 
 A family file can mark a room type as outdoor. What is drawn then:
 
