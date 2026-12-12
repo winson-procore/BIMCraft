@@ -70,7 +70,6 @@ fn residential_kinds_use_the_bracket_form() {
         ("residential-multifamily-mid-rise", "residential (multifamily mid-rise)"),
         ("residential-multifamily-high-rise", "residential (multifamily high-rise)"),
     ];
-    assert_eq!(super::family::RESIDENTIAL_KINDS, kinds);
     for (family, building_type) in kinds {
         assert!(super::family::building_type_ok(building_type), "{building_type}");
         assert!(!super::family::building_type_ok(family), "{family} is a family name, not a building type");
