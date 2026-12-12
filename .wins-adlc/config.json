@@ -5,6 +5,13 @@
   "artifact_retention": "local",
   "protect_paths": ["done", "specs"],
   "ship": true,
+  "role_workers": {
+    "check_author": { "provider": "cursor", "model": "claude-opus-5-5-high" },
+    "plan": { "provider": "cursor", "model": "claude-opus-5-5-high" },
+    "build": { "provider": "cursor", "model": "claude-opus-5-5-medium" },
+    "review": { "provider": "cursor", "model": "claude-opus-5-5-high" },
+    "pr_review": { "provider": "cursor", "model": "claude-opus-5-5-high" }
+  },
   "provider_commands": {
     "cursor": "cursor agent -p --force --model \"$ADLC_MODEL\" --output-format json --trust --workspace \"$ADLC_ROOT\" \"$(cat \"$ADLC_PROMPT_FILE\")\""
   }

@@ -65,6 +65,7 @@ adlc artifacts <run-id>
 - Use `adlc run --all --detach` for unattended queue runs. It writes a driver run folder with `pid` and `driver.log`.
 - Use `adlc stop all` to request a queue run to stop between slices.
 - Before starting a run, run `adlc doctor`. If it warns that cursor agent is not logged in, stop and ask the user to run `cursor agent login` in Terminal.app or iTerm (or set `CURSOR_API_KEY`). Do not start the run until `adlc doctor` reports `OK  worker providers logged in`.
+- Workers use `CURSOR_API_KEY` when it is set. When it is not, the driver reads it from the Keychain item `apikey:CURSOR_API_KEY` (what `apikey set CURSOR_API_KEY` stores) and passes it to every worker. A key does not expire or rotate, so it holds where a saved `cursor agent login` can be lost; `adlc doctor` says where the key came from.
 - `adlc run` refuses to start when a configured `cursor` worker is not logged in, and the driver re-checks before every slice. A worker that fails with the cursor login error stops the slice instead of using up build attempts. If the user is logged in in their own terminal but the driver still reports this, the driver was started from a sandboxed shell; have the user start it from a real terminal.
 
 ## Generic Layout

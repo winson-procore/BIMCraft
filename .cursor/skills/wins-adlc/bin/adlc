@@ -246,7 +246,8 @@ LOGIN_HELP = """To fix it, open Terminal.app or iTerm and run:
 
     cursor agent login
 
-or set CURSOR_API_KEY in the environment that starts the driver, then run `adlc doctor` to confirm.
+or store an API key, which does not expire, with `apikey set CURSOR_API_KEY` (or set CURSOR_API_KEY in the
+environment that starts the driver), then run `adlc doctor` to confirm.
 If `cursor agent status` says you are logged in from your own terminal, the driver was started from a
 sandboxed shell (such as a Cursor chat) that cannot read your saved login. Start it from a real terminal."""
 
@@ -256,6 +257,24 @@ def active_roles(cfg: dict) -> list[str]:
     if pr_review_enabled(cfg):
         roles.append("pr_review")
     return roles
+
+
+CURSOR_KEY_ITEM = "apikey:CURSOR_API_KEY"
+CURSOR_KEY_SOURCE = ""
+
+
+def load_cursor_api_key() -> str:
+    """Where the workers' CURSOR_API_KEY comes from: the environment, else the Keychain item `apikey set` writes."""
+    if os.environ.get("CURSOR_API_KEY"):
+        return "environment"
+    if sys.platform != "darwin" or not shutil.which("security"):
+        return ""
+    p = run(["security", "find-generic-password", "-a", os.environ.get("USER", ""), "-s", CURSOR_KEY_ITEM, "-w"])
+    key = (p.stdout or "").strip()
+    if p.returncode != 0 or not key:
+        return ""
+    os.environ["CURSOR_API_KEY"] = key
+    return f"Keychain item {CURSOR_KEY_ITEM}"
 
 
 def cursor_login_problem() -> str | None:
@@ -469,7 +488,7 @@ def cmd_doctor(_: argparse.Namespace) -> None:
         if problems:
             print(LOGIN_HELP)
         else:
-            print("OK  worker providers logged in")
+            print("OK  worker providers logged in" + (f" (CURSOR_API_KEY from {CURSOR_KEY_SOURCE})" if CURSOR_KEY_SOURCE else ""))
 
 
 def _alive(pid_file: Path) -> bool:
@@ -1708,6 +1727,8 @@ def main() -> None:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(line_buffering=True)
     args = parser().parse_args()
+    global CURSOR_KEY_SOURCE
+    CURSOR_KEY_SOURCE = load_cursor_api_key()
     try:
         args.func(args)
     except SystemExit as e:
