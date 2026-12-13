@@ -503,6 +503,12 @@ def cmd_doctor(_: argparse.Namespace) -> None:
         print(f"provider/network retries: after {', '.join(f'{d / 60:g}m' for d in infra_retry_delays()) or 'none'}")
         free = shutil.disk_usage(root).free / 2**30
         print(f"free disk: {free:.1f} GiB (min_free_gb {float(cfg.get('min_free_gb', 10)):g})")
+        caches = incremental_cache_dirs(root, cfg)
+        if caches:
+            size = sum(dir_bytes(d) for d in caches)
+            print(f"incremental compile cache: {size / 2**30:.1f} GiB under {', '.join(str(d) for d in caches)}")
+            if cfg_bool(cfg, "reclaim_incremental", True):
+                print("  (dropped before a slice when free space is under min_free_gb, or under min_free_gb+8 GiB and the cache is over 1 GiB)")
         for problem in preflight_problems(root, cfg):
             print(f"WARN  {problem}")
         problems = provider_login_problems(cfg)
@@ -1028,20 +1034,82 @@ def run_provider(command: str, root: Path, log: Path, env: dict[str, str]) -> in
         time.sleep(delay)
 
 
-def preflight_problems(root: Path, cfg: dict) -> list[str]:
-    problems = []
-    min_free = float(cfg.get("min_free_gb", 10))
-    free = shutil.disk_usage(root).free / 2**30
-    if min_free > 0 and free < min_free:
-        problems.append(f"only {free:.1f} GiB free on the disk holding {root} (min_free_gb is {min_free:g})")
+def incremental_cache_dirs(root: Path, cfg: dict) -> list[Path]:
+    spots = [root]
     if worktree_enabled(cfg):
-        spot = worktree_path(root, cfg)
-        while not spot.exists() and spot != spot.parent:
-            spot = spot.parent
-        if os.stat(spot).st_dev != os.stat(root).st_dev:
-            free = shutil.disk_usage(spot).free / 2**30
-            if min_free > 0 and free < min_free:
-                problems.append(f"only {free:.1f} GiB free on the disk holding the ADLC worktree {worktree_path(root, cfg)} (min_free_gb is {min_free:g})")
+        wt = worktree_path(root, cfg)
+        if wt.exists():
+            spots.append(wt)
+    found = []
+    for spot in spots:
+        for rel in ("target/debug/incremental", "target/release/incremental"):
+            path = spot / rel
+            if path.is_dir():
+                found.append(path)
+    return found
+
+
+def dir_bytes(path: Path) -> int:
+    total = 0
+    for dirpath, _dirnames, filenames in os.walk(path, followlinks=False):
+        for name in filenames:
+            try:
+                total += (Path(dirpath) / name).stat().st_size
+            except OSError:
+                pass
+    return total
+
+
+def reclaim_build_caches(root: Path, cfg: dict) -> None:
+    """Drop compiler incremental caches when the disk is tight. They grow back; they are not the release binary."""
+    if not cfg_bool(cfg, "reclaim_incremental", True):
+        return
+    min_free = float(cfg.get("min_free_gb", 10))
+    dirs = incremental_cache_dirs(root, cfg)
+    if not dirs:
+        return
+    free = shutil.disk_usage(root).free / 2**30
+    size = sum(dir_bytes(d) for d in dirs)
+    tight = min_free > 0 and free < min_free
+    bulky = size >= 2**30 and min_free > 0 and free < min_free + 8
+    if not (tight or bulky):
+        return
+    for path in dirs:
+        shutil.rmtree(path, ignore_errors=True)
+    log_event(f"reclaimed {size / 2**30:.1f} GiB of incremental compile cache under {', '.join(str(d) for d in dirs)}")
+
+
+def disk_spots(root: Path, cfg: dict) -> list[tuple[str, Path]]:
+    spots = [("repo", root)]
+    if worktree_enabled(cfg):
+        wt = worktree_path(root, cfg)
+        spots.append(("ADLC worktree", wt if wt.exists() else wt.parent))
+    seen: set[int] = set()
+    out = []
+    for label, path in spots:
+        probe = path
+        while not probe.exists() and probe != probe.parent:
+            probe = probe.parent
+        try:
+            dev = os.stat(probe).st_dev
+        except OSError:
+            continue
+        if dev in seen:
+            continue
+        seen.add(dev)
+        out.append((label, probe))
+    return out
+
+
+def preflight_problems(root: Path, cfg: dict, reclaim: bool = False) -> list[str]:
+    problems = []
+    if reclaim:
+        reclaim_build_caches(root, cfg)
+    min_free = float(cfg.get("min_free_gb", 10))
+    for label, path in disk_spots(root, cfg):
+        free = shutil.disk_usage(path).free / 2**30
+        if min_free > 0 and free < min_free:
+            problems.append(f"only {free:.1f} GiB free on the disk holding the {label} {path} (min_free_gb is {min_free:g})")
     needs_gh = cfg_bool(cfg, "ship", True) and not ((cfg.get("pr_create_command") or "").strip() and (cfg.get("pr_merge_command") or "").strip())
     if needs_gh:
         if not shutil.which("gh"):
@@ -1439,7 +1507,7 @@ def run_one(
             log_event(f"note: run {earlier.name} of this slice stopped earlier; `adlc resume {earlier.name}` continues it without redoing finished steps")
         append_report(root, f"\n## {s.id} ({dt.datetime.now():%Y-%m-%d %H:%M})\n")
 
-    problems = preflight_problems(root, cfg)
+    problems = preflight_problems(root, cfg, reclaim=True)
     if problems:
         append_report(root, f"- STOPPED before any worker ran: {'; '.join(problems)}.")
         stop(rd, f"STOPPED: preflight failed, no worker was started: {'; '.join(problems)}")
@@ -1968,18 +2036,92 @@ def pid_alive(pid: int) -> bool:
         return False
 
 
+def process_command(pid: int) -> str:
+    p = run(["ps", "-p", str(pid), "-o", "command="])
+    return (p.stdout or "").strip() if p.returncode == 0 else ""
+
+
+def process_cwd(pid: int) -> str:
+    proc = Path(f"/proc/{pid}/cwd")
+    try:
+        if proc.exists() or proc.is_symlink():
+            return str(proc.resolve())
+    except OSError:
+        pass
+    p = run(["lsof", "-a", "-p", str(pid), "-d", "cwd", "-Fn"])
+    for line in p.stdout.splitlines():
+        if line.startswith("n"):
+            return line[1:]
+    return ""
+
+
+def is_driver_python(pid: int) -> bool:
+    """The Python `adlc run` / `adlc resume` process, not the launchd zsh wrapper and not `adlc wait`."""
+    if pid in {os.getpid(), os.getppid()} or not pid_alive(pid):
+        return False
+    cmd = process_command(pid)
+    if not cmd:
+        return False
+    head = Path(cmd.split()[0]).name.lower()
+    if "python" not in head:
+        return False
+    if not re.search(r"\badlc(\.py)?\b", cmd) or not re.search(r"\b(run|resume)\b", cmd):
+        return False
+    if re.search(r"\b(wait|stop|doctor|status)\b", cmd):
+        return False
+    return True
+
+
+def cwd_in_repo(pid: int, root: Path) -> bool:
+    cwd = process_cwd(pid)
+    if not cwd:
+        return False
+    try:
+        cwd_p, root_p = Path(cwd).resolve(), root.resolve()
+    except OSError:
+        return cwd.rstrip("/") == str(root) or cwd.startswith(str(root) + "/")
+    return cwd_p == root_p or root_p in cwd_p.parents
+
+
 def driver_pids(root: Path) -> list[int]:
-    pids = set()
-    for pid_file in (adlc_dir(root) / "runs").glob("*/pid"):
-        if _alive(pid_file):
-            pids.add(int(pid_file.read_text(encoding="utf-8").strip()))
-    found = run(["pgrep", "-f", "wins-adlc/bin/adlc (run|resume)"])
+    """Live Python driver processes for this repo. Pid files are ignored when they name a dead or reused pid, or the zsh wrapper."""
+    pids: set[int] = set()
+    found = run(["pgrep", "-f", r"adlc.*(run|resume)"])
     for raw in found.stdout.split():
-        cwd = run(["lsof", "-a", "-p", raw, "-d", "cwd", "-Fn"]).stdout
-        if f"n{root}" in cwd.splitlines():
-            pids.add(int(raw))
-    # This process and the launchd wrapper that started it are not "another driver".
-    return sorted(pids - {os.getpid(), os.getppid()})
+        try:
+            pid = int(raw)
+        except ValueError:
+            continue
+        if is_driver_python(pid) and cwd_in_repo(pid, root):
+            pids.add(pid)
+    for pid_file in (adlc_dir(root) / "runs").glob("*/pid"):
+        if (pid_file.parent / "exited").exists():
+            continue
+        try:
+            pid = int(pid_file.read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
+            continue
+        if is_driver_python(pid) and cwd_in_repo(pid, root):
+            pids.add(pid)
+    return sorted(pids)
+
+
+def terminate_driver(pid: int) -> None:
+    """SIGTERM the Python driver. Kill the process group only when this pid is the group leader, so a launchd zsh wrapper is not killed (that restarts the job)."""
+    try:
+        pgid = os.getpgid(pid)
+    except OSError:
+        return
+    if pgid == pid:
+        try:
+            os.killpg(pid, signal.SIGTERM)
+            return
+        except (ProcessLookupError, PermissionError, OSError):
+            pass
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except (ProcessLookupError, PermissionError, OSError):
+        pass
 
 
 def launchd_start(root: Path, rd: Path, cmd: list[str], log: Path) -> int:
@@ -2060,13 +2202,10 @@ def cmd_wait(args: argparse.Namespace) -> None:
     root = repo_root()
     ensure_initialized(root)
     events = adlc_dir(root) / "events.log"
-    pids = driver_pids(root)
-    if not pids:
-        print("no ADLC driver is running in this repo")
-        raise SystemExit(print_result(root, None) or 2)
     started = time.time()
     pos = events.stat().st_size if events.exists() else 0
-    print(f"waiting for driver pid {', '.join(map(str, pids))}; following {events}", flush=True)
+    seen: list[int] = []
+    announced = False
 
     def drain() -> None:
         nonlocal pos
@@ -2081,13 +2220,27 @@ def cmd_wait(args: argparse.Namespace) -> None:
         for line in chunk.splitlines():
             print(line, flush=True)
 
-    while any(pid_alive(p) for p in pids):
-        drain()
-        if args.timeout and time.time() - started > args.timeout * 60:
-            print(f"wait timed out after {args.timeout} minutes; the driver is still running")
-            raise SystemExit(3)
-        time.sleep(args.interval)
+    while True:
+        pids = driver_pids(root)
+        if pids:
+            if pids != seen:
+                seen = pids
+                print(f"waiting for driver pid {', '.join(map(str, pids))}; following {events}", flush=True)
+                announced = True
+            drain()
+            if args.timeout and time.time() - started > args.timeout * 60:
+                print(f"wait timed out after {args.timeout} minutes; the driver is still running")
+                raise SystemExit(3)
+            time.sleep(args.interval)
+            continue
+        if not announced and time.time() - started < max(args.interval, 2):
+            time.sleep(0.2)
+            continue
+        break
     drain()
+    if not announced:
+        print("no ADLC driver is running in this repo")
+        raise SystemExit(print_result(root, None) or 2)
     print("driver exited", flush=True)
     raise SystemExit(print_result(root, started))
 
@@ -2181,15 +2334,24 @@ def cmd_resume(args: argparse.Namespace) -> None:
 def cmd_stop(args: argparse.Namespace) -> None:
     root = repo_root()
     ensure_initialized(root)
+    stamp = f"stop requested at {dt.datetime.now().isoformat(timespec='seconds')}\n"
     if args.run_id in {"all", "driver", "global"}:
         path = adlc_dir(root) / "STOP"
-        path.write_text(f"stop requested at {dt.datetime.now().isoformat(timespec='seconds')}\n", encoding="utf-8")
+        path.write_text(stamp, encoding="utf-8")
         print(f"wrote {path}")
-        return
-    path = adlc_dir(root) / "runs" / args.run_id
-    path.mkdir(parents=True, exist_ok=True)
-    (path / "STOP").write_text(f"stop requested at {dt.datetime.now().isoformat(timespec='seconds')}\n", encoding="utf-8")
-    print(f"wrote {path / 'STOP'}")
+    else:
+        path = adlc_dir(root) / "runs" / args.run_id
+        path.mkdir(parents=True, exist_ok=True)
+        (path / "STOP").write_text(stamp, encoding="utf-8")
+        print(f"wrote {path / 'STOP'}")
+    pids = driver_pids(root)
+    for pid in pids:
+        terminate_driver(pid)
+    if pids:
+        print("sent SIGTERM to driver pid " + ", ".join(map(str, pids)))
+        print("the driver records STOPPED and keeps uncommitted builder files; resume with `adlc resume`")
+    else:
+        print("no live driver process; it will see the STOP file if it starts again")
 
 
 def cmd_artifacts(args: argparse.Namespace) -> None:

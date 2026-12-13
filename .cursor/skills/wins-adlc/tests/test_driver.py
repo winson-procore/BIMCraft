@@ -545,6 +545,43 @@ def link_chain(e: Env) -> None:
 
 
 @scenario
+def stop_all_ends_the_current_slice(mode):
+    e = Env("stopnow", mode, extra_cfg={"detach_via": "process"})
+    sh("git commit -qam cfg --allow-empty && git push -q", cwd=e.repo, env=e.env)
+    started = e.adlc("run", "s1", "--detach", STUB_BUILD="hang")
+    e.ok(started.returncode == 0 and "detached" in started.stdout, "detach starts", started.stdout)
+    deadline = time.time() + 60
+    while not (e.state / "hanging").exists():
+        if time.time() > deadline:
+            raise RuntimeError("detached driver never hung:\n" + (e.repo / ".wins-adlc/events.log").read_text())
+        time.sleep(0.1)
+    time.sleep(0.3)
+    fake = e.repo / ".wins-adlc/runs/old-driver-stale/pid"
+    fake.parent.mkdir(parents=True)
+    fake.write_text(f"{os.getpid()}\n")
+    stopped = e.adlc("stop", "all")
+    e.ok(stopped.returncode == 0 and "SIGTERM" in stopped.stdout, "stop all signals the live driver", stopped.stdout)
+    w = e.adlc("wait", "--interval", "0.2", "--timeout", "1")
+    e.ok(w.returncode == 1 and "STOPPED" in w.stdout, "wait follows the live driver and reports the stop, not a stale pid", w.stdout + w.stderr)
+    e.ok("SIGTERM" in e.read("LAST_STOP"), "the driver recorded the signal", e.read("LAST_STOP"))
+    (e.state / "hanging").unlink(missing_ok=True)
+    e.cleanup()
+
+
+@scenario
+def reclaim_incremental_when_disk_is_tight(mode):
+    e = Env("reclaim", mode, extra_cfg={"min_free_gb": 100000})
+    cache = e.repo / "target/debug/incremental"
+    cache.mkdir(parents=True)
+    (cache / "chunk").write_bytes(b"x" * 4096)
+    p = e.adlc("run", "s1")
+    out = p.stdout + p.stderr
+    e.ok(p.returncode != 0 and "preflight failed" in out, "still stops when free space is under min_free_gb", out)
+    e.ok("reclaimed" in out and not cache.exists(), "incremental cache is dropped before the slice", out)
+    e.cleanup()
+
+
+@scenario
 def chain_once_at_end(mode):
     e = Env("chain", mode, slices=2)
     link_chain(e)

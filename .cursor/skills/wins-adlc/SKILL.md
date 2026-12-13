@@ -65,7 +65,7 @@ adlc artifacts <run-id>
 - Do not run long ADLC workers in the chat foreground. Use detached/cloud execution when configured.
 - If a command reports `STOPPED`, summarize the stop reason and evidence path.
 - Use `adlc run --all --detach` for unattended queue runs. It writes a driver run folder with `pid` and `driver.log`.
-- Use `adlc stop all` to request a queue run to stop between slices.
+- Use `adlc stop all` to stop the live driver (SIGTERM to the Python `adlc run` process, not the launchd wrapper) and to leave a STOP file so a restarted queue does not continue. Resume with `adlc resume`.
 - `adlc status` and `adlc doctor` say whether the worktree is on. When it is off, the driver switches branches and commits in the user's checkout: nobody, person or agent, may edit, commit or switch branches there while a run is going. When it is on, leave the ADLC worktree alone instead, and commit and push specs before running their slices.
 - Before starting a run, run `adlc doctor`. If it warns that cursor agent is not logged in, stop and ask the user to run `cursor agent login` in Terminal.app or iTerm (or set `CURSOR_API_KEY`). Do not start the run until `adlc doctor` reports `OK  worker providers logged in`.
 - Workers use `CURSOR_API_KEY` when it is set. When it is not, the driver reads it from the Keychain item `apikey:CURSOR_API_KEY` (what `apikey set CURSOR_API_KEY` stores) and passes it to every worker. A key does not expire or rotate, so it holds where a saved `cursor agent login` can be lost; `adlc doctor` says where the key came from.
@@ -181,7 +181,7 @@ Keep the chat free and report when the driver finishes:
 
 After a stop is fixed, continue with `adlc resume --detach` (add `--all` to carry on with the queue), then `adlc wait` in the background as above.
 
-If the chat was closed or restarted, run `adlc wait` again in the background; it attaches to the running driver (found by pid file, or by any `adlc run` process whose working directory is this repo). Never run `adlc run` without `--detach` in the chat.
+If the chat was closed or restarted, run `adlc wait` again in the background; it attaches to a live Python `adlc run` / `adlc resume` for this repo, not a stale pid file or the launchd wrapper. Never run `adlc run` without `--detach` in the chat.
 
 ## Resuming A Stopped Run
 
@@ -217,7 +217,7 @@ Done checks are the slow part of a slice, so the driver avoids running them twic
 - **Time limit.** Every worker call has a limit: `worker_timeout_minutes` (default 120, `0` for none), or `timeout_minutes` inside a `role_workers` entry for one role. At the limit the driver ends the worker and everything it started, and stops the slice with `ran past the N-minute limit`. Each worker runs in its own process group, and is also ended when the driver itself is stopped.
 - **Provider and network errors.** A worker that fails with a connection error, rate limit, overload or 5xx in its last lines is retried after `infra_retry_minutes` (default 1, 5 and 15 minutes). These retries do not use a build attempt. When they run out, the slice stops with `failed N times on a provider or network error, not on the slice`. Each failed try's output is kept as `<log>.infra-N.log`. Set `infra_error_patterns` (a list of regular expressions) to replace the built-in list.
 - **Worker says it failed.** A worker that exits 0 but reports `"is_error": true` in its JSON result counts as failed.
-- **Preflight.** Before each slice the driver stops, without starting a worker, when free disk is under `min_free_gb` (default 10) or, with `ship` on, when `gh` is missing or not logged in. `adlc doctor` shows the limits, the retry delays, free disk and any preflight warning.
+- **Preflight.** Before each slice the driver stops, without starting a worker, when free disk is under `min_free_gb` (default 10) or, with `ship` on, when `gh` is missing or not logged in. It measures the repo disk and, when `worktree` is on another volume, that disk too. If space is tight it deletes `target/debug/incremental` and `target/release/incremental` in the repo and the worktree (set `"reclaim_incremental": false` to keep them). `adlc doctor` shows free disk and the cache size.
 
 When a run stops for one of these reasons, report it as an environment problem, not a problem with the slice.
 
@@ -233,7 +233,7 @@ Every stop, crash, finished queue, and merged slice sends a notification: a macO
 
 `adlc status` shows the last stop, the last ten events, and warns when the latest detached driver is no longer running but left no stop record (killed by SIGKILL, logout, reboot, or a sandbox). When asked about a run, read `adlc status` and `.wins-adlc/events.log` before digging into run folders.
 
-`adlc run --all` runs queued slices one by one until all are done or one slice stops. Between slices it checks `.wins-adlc/STOP`, which `adlc stop all` creates. Unexpected crashes and SIGHUP/SIGTERM/SIGINT write a `STOPPED` file in the active run folder when possible.
+`adlc run --all` runs queued slices one by one until all are done or one slice stops. `adlc stop all` writes `.wins-adlc/STOP` and SIGTERMs the Python driver so the current worker ends (its `finally` stops the process group). Do not SIGTERM the launchd zsh wrapper: if that dies before it writes `exited`, launchd starts the job again. Unexpected crashes and SIGHUP/SIGTERM/SIGINT write a `STOPPED` file in the active run folder when possible.
 
 If `pr_create_command` or `pr_merge_command` is empty, the driver uses `gh pr create` and `gh pr merge`. A custom `pr_create_command` should write the PR URL to `$ADLC_RUN_DIR/pr-url.txt` when possible.
 
