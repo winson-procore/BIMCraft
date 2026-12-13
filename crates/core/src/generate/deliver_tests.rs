@@ -266,9 +266,14 @@ fn a_v2_delivery_stamps_its_rows_drawings_and_reports_alike() {
     assert_eq!(reply["requested_seeds"], 3);
     assert_eq!(reply["delivered_seeds"], rows.len());
     assert_eq!(reply["skipped_seeds"], 3 - rows.len());
-    for key in ["failure_by_building_type", "failure_by_shape"] {
+    for key in ["failure_by_building_type", "failure_by_shape", "failure_by_family"] {
         let total: u64 = reply[key].as_object().expect(key).values().map(|g| g["requested"].as_u64().expect("requested")).sum();
         assert_eq!(total, 3, "{key} covers every requested seed");
+    }
+    for (arch, g) in reply["failure_by_family"].as_object().expect("failure_by_family") {
+        let delivered = rows.iter().filter(|c| c[12] == arch).count();
+        assert_eq!(g["delivered"], delivered, "{arch}: {g}");
+        assert_eq!(g["requested"].as_u64().map(|r| r - g["skipped"].as_u64().unwrap_or(0)), Some(delivered as u64), "{arch}: {g}");
     }
 
     let c = &rows[0];
@@ -318,6 +323,7 @@ fn v2_seed_draws_cover_options_and_pins_do_not_move_other_draws() {
             "house",
             "medical-day",
             "office-pattern",
+            "residential-multifamily-low-rise",
             "school",
             "studio-office",
         ])

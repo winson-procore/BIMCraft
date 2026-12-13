@@ -365,3 +365,43 @@ fn g1_area_control_drives_layout_geometry_and_preview_parity() {
     let pm: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(pdir.join("manifest.json")).expect("pm")).expect("json");
     assert_eq!(pm["building"].as_str(), Some(layout), "preview layout hash must match manifest.csv");
 }
+
+/// R2: a family's `deliver.shapes` are the only outlines its seeds are given, and an area-driven seed whose target is outside its
+/// `deliver.area_m2` goes to another family of the type; a seed with no target is never moved.
+#[test]
+fn a_familys_outlines_and_area_range_steer_its_delivered_seeds() {
+    const APT: &str = "residential-multifamily-low-rise";
+    let fam = family::Family::parse(family::builtin(APT).expect("the apartment family")).expect("parses");
+    let deliver = fam.deliver.expect("delivery defaults");
+    let (outlines, (_, most)) = (deliver.shapes.expect("its outlines"), deliver.area_m2.expect("its areas"));
+
+    let unpinned = jobs("r2-unpinned", r#"{"first_seed": 9400000, "count": 400, "building_types": ["residential"]}"#);
+    let apartments: Vec<&Job> = unpinned.iter().filter(|j| j.archetype == APT).collect();
+    let share = apartments.len() as f64 / unpinned.len() as f64;
+    assert!((0.35..=0.65).contains(&share), "weight 1 beside `house` takes about half the residential seeds: {share}");
+    let mut seen = BTreeSet::new();
+    for j in &apartments {
+        let shape = j.shape.clone().expect("a v2 job has a shape");
+        assert!(outlines.contains(&shape), "seed {} on {shape}", j.seed);
+        seen.insert(shape);
+    }
+    assert_eq!(seen.len(), outlines.len(), "every outline it names is used");
+    let others: BTreeSet<String> = unpinned.iter().filter(|j| j.archetype != APT).filter_map(|j| j.shape.clone()).collect();
+    assert_eq!(others.len(), 9, "a family naming no outlines keeps all nine");
+
+    let above = jobs(
+        "r2-above",
+        &format!(
+            r#"{{"first_seed": 9300000, "count": 60, "building_types": ["residential"], "min_area_m2": {}, "max_area_m2": 230}}"#,
+            most + 1
+        ),
+    );
+    assert!(above.iter().all(|j| j.archetype != APT), "a target past {most} m² goes to another residential family");
+    let within = jobs(
+        "r2-within",
+        &format!(r#"{{"first_seed": 9310000, "count": 60, "building_types": ["residential"], "min_area_m2": 130, "max_area_m2": {most}}}"#),
+    );
+    assert!(within.iter().filter(|j| j.archetype == APT).count() >= 10, "targets inside its range keep it");
+    let unpinned_again = jobs("r2-unpinned-again", r#"{"first_seed": 9300000, "count": 60, "building_types": ["residential"]}"#);
+    assert!(unpinned_again.iter().any(|j| j.archetype == APT), "with no target, a seed is not moved");
+}

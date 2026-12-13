@@ -96,6 +96,9 @@ fn passes(step: &Step, rects: &[Rc], corners: Option<usize>) -> bool {
         .is_ok()
 }
 
+/// The narrowest strip, mm, a jog gives a spine room that is not circulation: a lived-in room has no part thinner than this.
+const LEAST_LIVED_IN_STRIP: i64 = 600;
+
 fn offsets(rng: &mut Rnd) -> Vec<i64> {
     let mut all: Vec<i64> = (300..=1200).step_by(50).collect();
     rng.shuffle(&mut all);
@@ -193,7 +196,11 @@ pub fn jog(step: &Step, acc: &mut Acc, rng: &mut Rnd) -> R<()> {
         if !spines.contains(&spine.0) || len != c.f {
             continue;
         }
+        let least = if cx.fam.types[cx.rooms[spine.0].ty].is_circulation() { 0 } else { LEAST_LIVED_IN_STRIP };
         for e in offsets(rng) {
+            if e < least || c.f < least {
+                continue;
+            }
             let Some(new) = refit(cx.fx, &c, -e, e) else { continue };
             let strip = place(&[(spine.0, 0, 0, c.f, e)], c.ox, c.oy, c.orient);
             let mut trial: Vec<Rc> = acc.rects.iter().filter(|r| !c.rooms.contains(&r.0)).copied().collect();
