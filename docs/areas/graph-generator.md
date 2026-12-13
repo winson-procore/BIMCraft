@@ -312,8 +312,14 @@ spine room to a bath-kind room, which `residential_multifamily_no_bath_opens_ont
 `building_type` is `residential (multifamily low-rise)`, `pack_id` is null, `deliver` is 6 to 10 rooms with `rooms_tol: 0`, and its counts,
 sizes and links are the project's own choices. It is `reviewed` (approved for delivery on December 12, 2026, from R1's look report), so
 `generate --archetype residential-multifamily-low-rise` builds it without `--unreviewed`, and `schema_version: 2` deliveries draw it for
-`residential` with `weight` 1 beside `house`: about half the residential seeds. Its `deliver.shapes` are `bar`, `corner_notch`, `t_shape`,
-`side_nub` and `opposite_wings` (it was refused on about 30% of seeds on the other four), and its `deliver.area_m2` is 50 to 180 m², past which
+`residential` with `weight` 1 beside `house`: about half the residential seeds. Its `deliver.shapes` are `bar`, `l_shape`, `corner_notch`, `t_shape`,
+`side_nub` and `opposite_wings` (on the sample it was refused on a quarter to a third of the seeds on `narrow_bar` and `stepped`, and
+on most of them on `court`). The kitchen's `max_side_ratio` is 3.2, not 2.5 (R4, approved from its trial on December 12, 2026): the L's
+raised wing is deeper than the bar by at least 0.45 of the bar's depth, and the 4.2 m living room makes the bar 9 m deep or more. On the
+family as R2 left it, no room could fill the wing and only a kitchen of 3.2 to 1 reached across it. Since R3 added the lobby, the
+lobby and the bath fill the wing in most `l_shape` plans and the kitchen in few, and `l_shape` builds on nearly every seed with the
+kitchen at either ratio. The longer kitchen stays because it keeps `l_shape` building when R5 widens the living room to 4.6 m (37 of 100
+seeds without it in the trial, 100 with it). Its `deliver.area_m2` is 50 to 180 m², past which
 it rarely builds. The receiver sees it as the `archetype` value `residential-multifamily-low-rise` (the `manifest.csv` column and the DWG
 property), with `building_type` `residential`.
 
