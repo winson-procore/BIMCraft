@@ -1,0 +1,1060 @@
+{
+ "base_commit": "458f3ab0a36635d5661f929b023691e1436217aa",
+ "generator_version": "dwg_generator-0.3.0+0123456789ab",
+ "manifest_header": [
+  "seed",
+  "file",
+  "sha256",
+  "generator_version",
+  "units",
+  "wall_layers",
+  "door_layers",
+  "window_layers",
+  "building",
+  "floor",
+  "drawing",
+  "building_type",
+  "archetype",
+  "shape",
+  "rooms",
+  "interior",
+  "bumps",
+  "gridlines",
+  "layout"
+ ],
+ "note": "Recorded from the R2 base branch (the apartment family unreviewed), with the fixed generator version, for done/v18-r2-apartment-delivery.sh. R1's hashes are in v18-r1-base-pins.json.",
+ "reply_keys": [
+  "average_file_bytes",
+  "buildings",
+  "delivered_seeds",
+  "failure_by_building_type",
+  "failure_by_shape",
+  "failure_rate",
+  "files",
+  "folder",
+  "generator_version",
+  "layout_diversity",
+  "requested_seeds",
+  "rerun_folder",
+  "skip_codes",
+  "skipped",
+  "skipped_seeds",
+  "sources"
+ ],
+ "residential_area": {
+  "brief": {
+   "batches": [
+    {
+     "building_types": [
+      "residential"
+     ],
+     "count": 60,
+     "first_seed": 9300000,
+     "max_area_m2": 230,
+     "min_area_m2": 181
+    },
+    {
+     "building_types": [
+      "residential"
+     ],
+     "count": 60,
+     "first_seed": 9310000,
+     "max_area_m2": 180,
+     "min_area_m2": 130
+    }
+   ],
+   "schema_version": 2
+  },
+  "rows": {
+   "9300000": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-bcd953c0f0de",
+    "rooms": "12",
+    "sha256": "437a972204ed3fd1f10dbba722ebf95b7ca50a3a3555edc289218138a1aea25b",
+    "shape": "bar"
+   },
+   "9300001": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-56527bd4c5ee",
+    "rooms": "12",
+    "sha256": "4edc2424045de8dc3f61b4af70b728b0ec7bcb7f802abb3ed10b294a4ebbb7fd",
+    "shape": "side_nub"
+   },
+   "9300002": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-1a86c50d6e5d",
+    "rooms": "11",
+    "sha256": "99d0c9aefc7df91fea7e0bc7dc75389f38258ae49560953f906fcc01e856e4b8",
+    "shape": "bar"
+   },
+   "9300003": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-2fabf8a46507",
+    "rooms": "12",
+    "sha256": "480b6f3ac9173b6d77e9e278359d03d7f82ced9f57338bd2d554c8ac6ba9c57e",
+    "shape": "side_nub"
+   },
+   "9300004": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-0fe993155ad7",
+    "rooms": "8",
+    "sha256": "edf3ce3cc3b743d925c19a4accf798764f8c1ffe66d62c89151713ab55acae30",
+    "shape": "opposite_wings"
+   },
+   "9300005": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-8f4f99fe1598",
+    "rooms": "12",
+    "sha256": "57b81bff6add731fe56e2e7c15b803d87ba95fabf3aa0785dd44777d4583b4e0",
+    "shape": "opposite_wings"
+   },
+   "9300006": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-5c07ddb86bb5",
+    "rooms": "9",
+    "sha256": "387fe91f9f08b6c8949912efa992f2ef3eaf286f88fdb86eabeb808087de046a",
+    "shape": "l_shape"
+   },
+   "9300007": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-7284bb4a4f4b",
+    "rooms": "12",
+    "sha256": "9292d8706d0d1aefcbd1c209b284ceb8fad5b740c7207fb6ebc82b6727ca3e06",
+    "shape": "t_shape"
+   },
+   "9300008": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-d4fb245b121a",
+    "rooms": "10",
+    "sha256": "21a46028ad90d2b4fcb39ea461a3d614200f999463402bbb54218bb012f6869d",
+    "shape": "bar"
+   },
+   "9300009": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-4033e3587d6a",
+    "rooms": "9",
+    "sha256": "d62c48e6dcc40db8fbe17f815abb6baf0f0029e9024cb4b4ab428fb034b32992",
+    "shape": "stepped"
+   },
+   "9300010": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-6b8e7a08356b",
+    "rooms": "8",
+    "sha256": "1b574e764ffbd478599e737edeb1a0dc87037cbd1cc856939ca3d84254cd3aee",
+    "shape": "bar"
+   },
+   "9300011": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-10c75904fd43",
+    "rooms": "10",
+    "sha256": "84364cafbda5ce5e5f7099bda1d5664c2fc1884d8ac369aecca1e24485c9f20b",
+    "shape": "t_shape"
+   },
+   "9300012": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-66ccfc259086",
+    "rooms": "11",
+    "sha256": "f8557832562e8f7544740d9c15ca9714feba8d2e603a20d9e9b0fb99ad287021",
+    "shape": "side_nub"
+   },
+   "9300013": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-c6e1296e5c04",
+    "rooms": "8",
+    "sha256": "51713b2ad7d3f9cc92ff8ef86621b495ff03d40e48344e02e98a00c0835728d2",
+    "shape": "side_nub"
+   },
+   "9300014": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-30b059bb6fd3",
+    "rooms": "10",
+    "sha256": "ff6b80b8e6ab752715145a5b871bc13ec5d0da1464cfec63b8e2b945d97a8975",
+    "shape": "narrow_bar"
+   },
+   "9300015": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-fe509c243b8d",
+    "rooms": "12",
+    "sha256": "7ff2aaa0cd5ad40ba85483ae63533eb27bbaca6c4c079f9d2668b8bcb65df750",
+    "shape": "court"
+   },
+   "9300016": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-cef415e959d9",
+    "rooms": "8",
+    "sha256": "8c1b9200afe25ab741eb13726225205e878ab1cd349552520f168b02b5478b9c",
+    "shape": "side_nub"
+   },
+   "9300017": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-ef0204081335",
+    "rooms": "11",
+    "sha256": "b2e87126708db9a903c2d088558477980ea0737509679b4b7f50d757ccc73424",
+    "shape": "stepped"
+   },
+   "9300018": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-66e84051520e",
+    "rooms": "10",
+    "sha256": "98f25195640aeb993e5a15ec75fdfd599e0c7e12f07f0d5bdc3ad5b3d4fb8d23",
+    "shape": "bar"
+   },
+   "9300019": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-96828eab3712",
+    "rooms": "9",
+    "sha256": "2403df8be893a17849dd5c8492e374fb598181d5c1579773e518b5429641c956",
+    "shape": "court"
+   },
+   "9300020": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-6506d8a4db7f",
+    "rooms": "12",
+    "sha256": "f1449301b2399ef8e8ab81f022751656288104e4ca2f6bf320fa90ceb0ca4e1f",
+    "shape": "stepped"
+   },
+   "9300021": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-feefd4eab955",
+    "rooms": "9",
+    "sha256": "e5e9342c07371f5e9649675e3411057bde116da824131688051d8ca2ef1e50d0",
+    "shape": "stepped"
+   },
+   "9300022": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-b2030bdf5f71",
+    "rooms": "11",
+    "sha256": "f8d6a84056de8c277f22e2e4532cdce20f86e2f7f133d0b77d636155eb8e4360",
+    "shape": "court"
+   },
+   "9300023": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-44f98b5055a4",
+    "rooms": "9",
+    "sha256": "40d7cdf2432906fb43d3a1fb3cac1069165b428d7d2452c88e887e78324e43e9",
+    "shape": "l_shape"
+   },
+   "9300024": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-2002b5b0c42b",
+    "rooms": "8",
+    "sha256": "d8968882070cde286b73ddbcb2346e7074b2835c06c4e028102380d99302969d",
+    "shape": "court"
+   },
+   "9300025": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-0bad24426630",
+    "rooms": "10",
+    "sha256": "7a056a480fca71a549831b560cc3a95875345b4e0e5a854075ff9cf27977f94b",
+    "shape": "corner_notch"
+   },
+   "9300026": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-cbe1e02a5b6c",
+    "rooms": "12",
+    "sha256": "d2fe495fd4b10c7daf88ee8e289edc5e283d0be98ed1cb2e6934580532af3895",
+    "shape": "bar"
+   },
+   "9300027": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-5a20678dea54",
+    "rooms": "9",
+    "sha256": "cbffa823d9fec91d737bd72f8751e283cf45605fa38acde33f8ab9d05d10639b",
+    "shape": "opposite_wings"
+   },
+   "9300028": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-30b6ff43c80d",
+    "rooms": "9",
+    "sha256": "3110fda3e8288a89a183cbd357f2db81df813487db2a0b733e30d16dc7878a37",
+    "shape": "narrow_bar"
+   },
+   "9300029": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-d29fabf20c1f",
+    "rooms": "11",
+    "sha256": "2513a595657601df72fe459613690f53084ab272dd0a2a446a07b837415e9f32",
+    "shape": "t_shape"
+   },
+   "9300030": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-a5bc36994e35",
+    "rooms": "12",
+    "sha256": "cd5f0c02ca670a9759764a90a4fcf75e6699f1fbf396a500e0e1bb23856baae7",
+    "shape": "stepped"
+   },
+   "9300031": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-67ca408e57a2",
+    "rooms": "9",
+    "sha256": "0046ee4fbcae443210e881a955c646e2253d5dbd4ad0e915f89929f29372305b",
+    "shape": "stepped"
+   },
+   "9300032": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-d7d084e2ac46",
+    "rooms": "8",
+    "sha256": "5f4819bdb7ae2050b98dea7f0f321c0778a054a39b5b6b95e81c30d7b0ac48ac",
+    "shape": "narrow_bar"
+   },
+   "9300033": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-83b774286675",
+    "rooms": "12",
+    "sha256": "68d26ec87eced2749a2eb057166520371f07a7ae7f3de1a58addaab9ec875f1e",
+    "shape": "opposite_wings"
+   },
+   "9300034": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-73b5c0cb8298",
+    "rooms": "12",
+    "sha256": "5a16c277594ad4ed7bfcd57bbcc5f7a90f06f674c1dc731f36c8cfc8f4ed44b4",
+    "shape": "court"
+   },
+   "9300035": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-4b9040bc00c6",
+    "rooms": "10",
+    "sha256": "798bf6f7505714e1909ee55be5ff4d2331a83016c6015299f5e0e209381fe76f",
+    "shape": "l_shape"
+   },
+   "9300036": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-119869d1b2f0",
+    "rooms": "12",
+    "sha256": "3f7074b1a06ce1c019d1b71f944dbd4228b1279a042d89405445c1aae08b1043",
+    "shape": "corner_notch"
+   },
+   "9300037": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-f6f27cd99c56",
+    "rooms": "8",
+    "sha256": "216cb84c6d1371caefd2481ae796b39aa305f93bedca5c46f431e19844c08847",
+    "shape": "court"
+   },
+   "9300038": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-19d125c8248e",
+    "rooms": "12",
+    "sha256": "29cd8af10437562fc3260a82130e5811485383b96aa597ec24a0dd12fd3731a8",
+    "shape": "t_shape"
+   },
+   "9300039": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-851cdd90e509",
+    "rooms": "10",
+    "sha256": "d1c9ad12f3da1d890b88165c4cf35737e55a3d579f3dc2f422ab66303169a296",
+    "shape": "narrow_bar"
+   },
+   "9300040": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-a11d739f870b",
+    "rooms": "9",
+    "sha256": "f5327314025d218b732e91e8e3e83fc38c933bf8f780ebbe3c13bb3a518b8e7a",
+    "shape": "court"
+   },
+   "9300041": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-9d1a2bb48f59",
+    "rooms": "12",
+    "sha256": "21e451eab1235bf194e07b36317d7d6eef87378f1b7f1a41dfb83208c1a15f00",
+    "shape": "opposite_wings"
+   },
+   "9300042": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-72239488b933",
+    "rooms": "12",
+    "sha256": "2d4b8f86ac9c56aa0073e04377fc1a31df84e173a61336fde2c9b9bd753556aa",
+    "shape": "corner_notch"
+   },
+   "9300043": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-c8867aba98f8",
+    "rooms": "10",
+    "sha256": "8cfa8a74d6143b89f395fd2fbafe7e42286c566fc9370b5d0dc1b2b8fa33c0d8",
+    "shape": "court"
+   },
+   "9300044": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-c14d176744a7",
+    "rooms": "12",
+    "sha256": "2772bf2bafcd5d28660f39b7e1832f3648d656de4a9ad7bfad56ab89dba36ede",
+    "shape": "opposite_wings"
+   },
+   "9300045": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-b15393f93c34",
+    "rooms": "11",
+    "sha256": "c3d92cfaa8433bc406c4731adb8742f4d5e4d67a23ab23d0cf6ae92cd30813fa",
+    "shape": "opposite_wings"
+   },
+   "9300046": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-eebd7a209ada",
+    "rooms": "8",
+    "sha256": "b5e1c54bf4ab4b8f05fb2cc74b29f177ea0029e35438a900134d2b1db3de5f60",
+    "shape": "narrow_bar"
+   },
+   "9300047": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-eb35e6ad1edf",
+    "rooms": "9",
+    "sha256": "35f86825efc7f3546a4e9a9af5fad336c78c7dbf413e54ed3f66a159937cde73",
+    "shape": "court"
+   },
+   "9300048": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-6bde93126f55",
+    "rooms": "10",
+    "sha256": "d7ac6b9d50c1e254d59471f7c06803f24e0be00bef8d8e07b4a04903529cfe17",
+    "shape": "opposite_wings"
+   },
+   "9300049": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-37944f7ec27e",
+    "rooms": "10",
+    "sha256": "f6c2ef7bde7ddff0b8ee481fd5dbcd9b02badd5accb66fa59ec0f0b0a6ffb39f",
+    "shape": "l_shape"
+   },
+   "9300050": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-4369efc0dd9b",
+    "rooms": "11",
+    "sha256": "c80286823e556675c879a9320078d1d5a416e660f28d560222e123dd59d346fe",
+    "shape": "bar"
+   },
+   "9300051": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-a253d6e9489d",
+    "rooms": "12",
+    "sha256": "5e6c8092a8e9f3a6620d3376f0d3b003285ca7ff6afa54a5240b3336bab29252",
+    "shape": "corner_notch"
+   },
+   "9300052": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-1b536c271204",
+    "rooms": "12",
+    "sha256": "5ab1c2e74da12d56c070478e12805b5374d6cfc157fa50311c79087513876360",
+    "shape": "bar"
+   },
+   "9300053": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-3d635cf52815",
+    "rooms": "9",
+    "sha256": "64316a597ee91ab3649edc8ad02b4c199346bc009a02ac7296cb8ad37049c90b",
+    "shape": "court"
+   },
+   "9300054": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-45eff3181892",
+    "rooms": "10",
+    "sha256": "83f41e0af4a82017aaa1aa6f3205ee4bc59b4fefa677517684905191ae28a6f9",
+    "shape": "narrow_bar"
+   },
+   "9300055": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-8cb5a787cca7",
+    "rooms": "12",
+    "sha256": "8f834431c107676c40e99045b71a9a0df9649a6c7a6a534e56307f4207cecbdf",
+    "shape": "side_nub"
+   },
+   "9300056": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-baa8de440dee",
+    "rooms": "11",
+    "sha256": "05aae13805698573fca755caa2fd5cb22c05dfc627327258ba62428b4b55b2e4",
+    "shape": "l_shape"
+   },
+   "9300057": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-f9f8875419d8",
+    "rooms": "12",
+    "sha256": "2894e9d4dea875758ed9e8c2fd6488055faa32693171458cc1287f811c44f7de",
+    "shape": "court"
+   },
+   "9300058": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-699cf2209c56",
+    "rooms": "9",
+    "sha256": "64a9cbe673c2b9cbc8a386b10a11686b4b69fbc71c74eda4daf456790f276c0c",
+    "shape": "narrow_bar"
+   },
+   "9300059": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-54c7920b3315",
+    "rooms": "9",
+    "sha256": "145cdc08d914b6fcdebe047aaafed7bb142a851dbf4a28de194ef4d370a612c4",
+    "shape": "l_shape"
+   },
+   "9310000": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-d3e419d5f905",
+    "rooms": "12",
+    "sha256": "4ada9fb699ce9dba9bbae3da2e4a58939f6706c4ad3fe5850c9212da22331d8a",
+    "shape": "side_nub"
+   },
+   "9310001": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-d54975dff7b0",
+    "rooms": "11",
+    "sha256": "c3e173d17d7d350e83336eb7286a1d9bd8e0a61dada65bf0254aee7587811f9d",
+    "shape": "stepped"
+   },
+   "9310002": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-df6ba8d8f7d4",
+    "rooms": "10",
+    "sha256": "87db27336e4077759f063360d066c37573a97509227366fc9d69db11c3ff4cb2",
+    "shape": "l_shape"
+   },
+   "9310003": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-f0d3b860cb9f",
+    "rooms": "10",
+    "sha256": "f754021e419c07d6e12c74c8e2fa93e23b47fa09971c3a508e67195b0c26c5fa",
+    "shape": "corner_notch"
+   },
+   "9310004": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-8b751528c6cb",
+    "rooms": "9",
+    "sha256": "55230838c7b6b8103cc930b70fd7de6ca64e5561b9db2157177a60ad3538ae4e",
+    "shape": "bar"
+   },
+   "9310005": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-ffd9d8979b3e",
+    "rooms": "12",
+    "sha256": "44b522902543187f09cb70b2d0e4a255bce9050610ba94836391710280891219",
+    "shape": "court"
+   },
+   "9310006": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-c6c3561c8311",
+    "rooms": "9",
+    "sha256": "a7fe321251127a966a60fa9bb2c69e201d2a2fa844274ce5223cea5d4d875ab0",
+    "shape": "stepped"
+   },
+   "9310007": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-adabd57b0d51",
+    "rooms": "8",
+    "sha256": "f3c8cebc0859f382e40bde7c63ec067c2d3f8e4f4c60c8c2d236fbe0d87f2046",
+    "shape": "court"
+   },
+   "9310008": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-736d1e95f972",
+    "rooms": "8",
+    "sha256": "4ed0f199d97617cacda4b03be7c6339189b7514c466149e174cf9f47b2d4670b",
+    "shape": "t_shape"
+   },
+   "9310009": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-90d7ae017cc6",
+    "rooms": "11",
+    "sha256": "7b09993756345b15c7dcd6bb60a609e904a07eba0cb1d8de1f708282fb2efd4e",
+    "shape": "narrow_bar"
+   },
+   "9310010": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-b948c768f73c",
+    "rooms": "8",
+    "sha256": "257ce820c44c35bc57ae4e21ad598fe438b55d24ebfbc03414874fa3e246a644",
+    "shape": "side_nub"
+   },
+   "9310011": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-41f57b57ee5b",
+    "rooms": "8",
+    "sha256": "e2a7dbb7b93a684195bcc91fffbdaf4de1df7042446805ea09a876a533e2bfa4",
+    "shape": "court"
+   },
+   "9310012": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-56401859c5ed",
+    "rooms": "11",
+    "sha256": "9c13f15a512f2dc57e5120da9c559a6b335ea4814e6631b8fa58beff55080123",
+    "shape": "court"
+   },
+   "9310013": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-9e5d4616dbfd",
+    "rooms": "9",
+    "sha256": "a17f41579547b8d2f69955a0bf3a3a427d32ad9eb47ac4a60d506b943b457922",
+    "shape": "narrow_bar"
+   },
+   "9310014": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-38bc1c9bb262",
+    "rooms": "8",
+    "sha256": "4e1ecc46dd40b775ceea43651ed23d84a4e0fecc078a99b222013b1578f5baf6",
+    "shape": "t_shape"
+   },
+   "9310015": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-2f666407a86f",
+    "rooms": "11",
+    "sha256": "2e5a159b17b565a64a53b989ba286865386b3932224f1fef07b701d53f8b18f0",
+    "shape": "t_shape"
+   },
+   "9310016": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-4a8c07fc47c1",
+    "rooms": "12",
+    "sha256": "853366a25faa4eee1e933f966e832f015ebce5f48bb644ab558848e05a08cce3",
+    "shape": "opposite_wings"
+   },
+   "9310017": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-b1be48af3545",
+    "rooms": "10",
+    "sha256": "a2a411155bfe853439ad327f84ccea8d476298d3613184c9d7b3455fd5c407fb",
+    "shape": "side_nub"
+   },
+   "9310018": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-1c33e3ae1299",
+    "rooms": "8",
+    "sha256": "790fae273342705ca3dbfaf5c2a178c25340e4ce1d872beadcf2b3a915f4f5da",
+    "shape": "bar"
+   },
+   "9310019": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-1d744635713e",
+    "rooms": "11",
+    "sha256": "fc18cd0ab77e6e32aa5a887140009689bfbc026d5a9b1a4c3f2dbd2159027f95",
+    "shape": "stepped"
+   },
+   "9310020": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-b7156dd11efb",
+    "rooms": "10",
+    "sha256": "bc9b77a8cb4360a26a2696d745e981ed28c03b5eff34f39d7003a6f0f3d591df",
+    "shape": "side_nub"
+   },
+   "9310021": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-94dca128db4c",
+    "rooms": "11",
+    "sha256": "d16720d6185fe7023aeb271cdd42079bc51c54a251abde43893942ee3b71da8c",
+    "shape": "l_shape"
+   },
+   "9310022": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-1266cb7008cb",
+    "rooms": "9",
+    "sha256": "d72cea5dd026ab4f3dc90aab949d29370c0da91a9feb146838bded599ac50ad9",
+    "shape": "opposite_wings"
+   },
+   "9310023": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-045ff6725754",
+    "rooms": "10",
+    "sha256": "0ba1bcbb52519eba7977f500ebfb917d72564457f1904fe8a7beb6b91e178c40",
+    "shape": "l_shape"
+   },
+   "9310024": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-5012b23abe3e",
+    "rooms": "9",
+    "sha256": "79e7fae482a163dfadd166bdfd31237a37933173bd21db74a4d9c6bde0ca2f73",
+    "shape": "side_nub"
+   },
+   "9310025": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-6a14a11cd98b",
+    "rooms": "12",
+    "sha256": "b805eb71571e0e34c4812ae87db66a1df46f5924226cbf59a7de96ade4711dfc",
+    "shape": "narrow_bar"
+   },
+   "9310026": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-d1607f944ebc",
+    "rooms": "8",
+    "sha256": "3e7d8bf05c8086c2575770c7b71e9d3b76776690ec13140f92d0ed068e53e309",
+    "shape": "l_shape"
+   },
+   "9310027": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-25f1b1efe234",
+    "rooms": "9",
+    "sha256": "528c4677b158b8a7481bdf43c06c678c9b64c936fbaa50c52cf75470b6378fbd",
+    "shape": "l_shape"
+   },
+   "9310028": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-15cb4edd242a",
+    "rooms": "9",
+    "sha256": "711a1547d56b0e208946e4405db43ecfb9877e3b57c6bd50a4bd26a1d7137cd6",
+    "shape": "side_nub"
+   },
+   "9310029": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-ab7a44c794dd",
+    "rooms": "9",
+    "sha256": "77b289f6f3d5d1462bd82df90d0097b8463bc1cd144884ddda2b4a54c44df110",
+    "shape": "stepped"
+   },
+   "9310030": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-3b0fabe2bd92",
+    "rooms": "8",
+    "sha256": "d9df1fdcc8f76da0da690448af3503e29d97d688388cab238b21fb97ea38ceb9",
+    "shape": "side_nub"
+   },
+   "9310031": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-d1984965b946",
+    "rooms": "10",
+    "sha256": "78ee2f769fee8117bdd1f15245ff82b48aa82650c1fe71cd21a87fe1b555acc1",
+    "shape": "corner_notch"
+   },
+   "9310032": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-4887f0682675",
+    "rooms": "9",
+    "sha256": "4325d54a62161fcaa6d8e218d7d43075985639c17170364712bb845fbd87f07b",
+    "shape": "opposite_wings"
+   },
+   "9310033": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-4230bed82d20",
+    "rooms": "9",
+    "sha256": "2a80d1d6a98a509306fbc28a9e9e051401e602f9446188f47297abb8bad6e329",
+    "shape": "side_nub"
+   },
+   "9310034": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-2afe27c4cacf",
+    "rooms": "9",
+    "sha256": "27a02ecbba6fb164226c4f3ae0e943586f35b0fa876e59b1a5182576c2e106c3",
+    "shape": "opposite_wings"
+   },
+   "9310035": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-ea0559ad81cf",
+    "rooms": "9",
+    "sha256": "0664178e4e47e4fed4b917f8b208f6a246fd07690029f2ccca6ee0685e563d2b",
+    "shape": "corner_notch"
+   },
+   "9310036": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-c15b1a1c5c69",
+    "rooms": "11",
+    "sha256": "b89a9ffa2f1d7356e02ae4cdf84903aaa85bbbf7f2dfb1ff552b89f19dfd6a8d",
+    "shape": "opposite_wings"
+   },
+   "9310037": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-210bea7483c1",
+    "rooms": "10",
+    "sha256": "f9e0b639a3f0f12bc29ba71079bad9bc24990e0f302e309729e29c9ebb3ed3ef",
+    "shape": "bar"
+   },
+   "9310038": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-ae3ca86d7958",
+    "rooms": "9",
+    "sha256": "bbcfb29e246618d14e3c42ed109a8bdd023dba92c4baaad098aa21f6fc7cb927",
+    "shape": "side_nub"
+   },
+   "9310039": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-7ab68154f578",
+    "rooms": "10",
+    "sha256": "f04bc6aeca576376908eb1a2ae0e31dd1f2cebe1fedf2b20f9b372199a2a5b40",
+    "shape": "opposite_wings"
+   },
+   "9310040": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-2b814e75adaa",
+    "rooms": "12",
+    "sha256": "98a27174d561d1ec1019c2eef3912a896e5a8e80036c691a8d3cba79043103b1",
+    "shape": "narrow_bar"
+   },
+   "9310041": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-2430e0bbad2d",
+    "rooms": "10",
+    "sha256": "e787ba65e1f422fbaa021d4e72969b29eaf32062cb771cf19199a4ccac0b0d99",
+    "shape": "l_shape"
+   },
+   "9310042": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-1b10416bd8bb",
+    "rooms": "10",
+    "sha256": "c1aebb7abcfeb81637589906618a71731686ec9355a668e031e89220ab0ffc75",
+    "shape": "opposite_wings"
+   },
+   "9310043": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-0d6926137f55",
+    "rooms": "9",
+    "sha256": "68ca23536b0cbf1ea3dd4fc62f2bfd776c2486f33880be135e154dafc2e3a426",
+    "shape": "bar"
+   },
+   "9310044": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-78faa27c6242",
+    "rooms": "10",
+    "sha256": "c3d9116e7d28065c6dfcaa6b3505657cc844cae62e2b4899dc26f43c46629f6d",
+    "shape": "opposite_wings"
+   },
+   "9310045": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-0f3758e8d763",
+    "rooms": "10",
+    "sha256": "012a51af8966fa62c19f5fa44213b3e2a3079912da1dbc25b51166f4b1c91a49",
+    "shape": "narrow_bar"
+   },
+   "9310046": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-3eac55ac37f1",
+    "rooms": "11",
+    "sha256": "e2ab08ceccb684483330be8223660ecfab5ae8db939426d806ce8d525dbf8ee6",
+    "shape": "t_shape"
+   },
+   "9310047": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-9788da258218",
+    "rooms": "12",
+    "sha256": "1f261dd0b4e17d567f2a66a396f0b9034fe312133f1d6b9610a13da7d0241811",
+    "shape": "bar"
+   },
+   "9310048": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-7a58fd146c3d",
+    "rooms": "10",
+    "sha256": "25c673dd57d59397350fa1bec9fddaa0f1d8ac11ebad17c44485b43d0b72a252",
+    "shape": "corner_notch"
+   },
+   "9310049": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-be7a4f05d4f0",
+    "rooms": "10",
+    "sha256": "479b3b814edf0686d9b82193527986d8636427788d4e8219c9a928e8adadb88e",
+    "shape": "corner_notch"
+   },
+   "9310050": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-5e9de8ba5226",
+    "rooms": "8",
+    "sha256": "11ee3e914bef330a56083481f8fa4dbf003b7aa2590b8c38856ed5165dc4be03",
+    "shape": "bar"
+   },
+   "9310051": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-9a4f52689daa",
+    "rooms": "11",
+    "sha256": "e52389fc7af31cb4ce2d3b0326cefd340b28978bb1bcaaed4893785bd32cebb0",
+    "shape": "stepped"
+   },
+   "9310052": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-6469096e1d5f",
+    "rooms": "12",
+    "sha256": "a46c9cb21c126b3c018ff3583aa7f5ce5944b76a1a1b867e69231468f650cae7",
+    "shape": "t_shape"
+   },
+   "9310053": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-79b112000005",
+    "rooms": "8",
+    "sha256": "e133220b8e1c009694f986858aa69891cbba53f481e49c58594eca9c6e1acbe4",
+    "shape": "bar"
+   },
+   "9310054": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-7ef3042e967d",
+    "rooms": "8",
+    "sha256": "2918fcaf5e564da42f4852f70f4562861d7ffabc8559f29814d594c67887c669",
+    "shape": "stepped"
+   },
+   "9310055": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-7d8f070e14df",
+    "rooms": "10",
+    "sha256": "5c925f3098b5b79fbaae44f7ac77fa8b43a6fa6527d6fd6a248f1857cfd2fa7a",
+    "shape": "court"
+   },
+   "9310056": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-5062bcb5d849",
+    "rooms": "8",
+    "sha256": "2baf8cf7a9912afb6c3a4ab9e22492da2fcf7878ab8406ff10f974c7050b3d04",
+    "shape": "narrow_bar"
+   },
+   "9310057": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-aee0de09c746",
+    "rooms": "10",
+    "sha256": "026e2a8543a4d014f68120aa27a4a662905123304a4418210ff6b7924b265e37",
+    "shape": "stepped"
+   },
+   "9310058": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-c8796f004489",
+    "rooms": "8",
+    "sha256": "17bdfd654c5afe258975ad2b4a7672d056d56926d0bc005606fb9a0a05ddc823",
+    "shape": "opposite_wings"
+   },
+   "9310059": {
+    "archetype": "house",
+    "building_type": "residential",
+    "layout": "house-962eb0187188",
+    "rooms": "9",
+    "sha256": "b3580db6d71e4a91ad5bae7f08adab96698d38389af27baa61199d0f351b2422",
+    "shape": "opposite_wings"
+   }
+  },
+  "skipped": {}
+ },
+ "usage_flags": {
+  "deliver": [
+   "--brief",
+   "--delivery-id",
+   "--jobs",
+   "--out",
+   "--rerun",
+   "--rights"
+  ],
+  "generate_shape_graph": [
+   "--archetype",
+   "--area",
+   "--bumps",
+   "--ext-light",
+   "--ext-pen",
+   "--family-file",
+   "--gridlines",
+   "--int-light",
+   "--int-pen",
+   "--interior",
+   "--out",
+   "--rooms",
+   "--rooms-tol",
+   "--seed",
+   "--shape",
+   "--unreviewed"
+  ]
+ }
+}
