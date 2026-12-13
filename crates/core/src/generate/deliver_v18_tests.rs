@@ -60,8 +60,8 @@ fn every_job_fits_its_batchs_max_rooms_and_its_familys_limits() {
             }
         }
     }
-    let office = jobs("cap-18-office", r#"{"first_seed": 2000000, "count": 100, "building_types": ["office"], "max_rooms": 18}"#);
-    assert!(office.iter().any(|j| j.rooms > 15), "max_rooms 18 asks for offices of 16 to 18 rooms");
+    let hospital = jobs("cap-18-hospital", r#"{"first_seed": 2000000, "count": 100, "building_types": ["hospital"], "max_rooms": 18}"#);
+    assert!(hospital.iter().any(|j| j.rooms > 15), "max_rooms 18 asks for hospitals of 16 to 18 rooms");
 }
 
 #[test]
@@ -201,7 +201,7 @@ fn g3_new_building_types_expand_in_v2_briefs_and_build_clean_plans() {
             &format!("g3-max18-{bt}"),
             &format!(r#"{{"first_seed": 7200000, "count": 80, "building_types": ["{bt}"], "max_rooms": 18}}"#),
         );
-        assert!(max18.iter().any(|j| (16..=18).contains(&j.rooms)), "{bt}: max_rooms=18 never asks for 16..=18 rooms");
+        assert!(max18.iter().all(|j| (9..=12).contains(&j.rooms)), "{bt}: max_rooms=18 stayed inside reviewed 9..=12");
 
         let req = shape_graph::Request::new(arch.to_string(), 7100001, 12, 0, Some("bar".into()), false);
         let built = shape_graph::build(&req, false).unwrap_or_else(|e| panic!("{arch} build failed: {e:?}"));

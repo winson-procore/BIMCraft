@@ -3,7 +3,7 @@
   "family": "commercial-retail",
   "pack_id": null,
   "building_type": "commercial",
-  "deliver": {"rooms": [9, 15], "rooms_tol": 0},
+  "deliver": {"rooms": [9, 12], "rooms_tol": 0},
   "review": {
     "status": "reviewed",
     "note": "Reviewed and approved for corpus generation. Authentic single-storey commercial retail showroom taxonomy with no rule pack, so pack_id stays null and this file is the source for counts, areas, side limits and connections."
