@@ -304,7 +304,11 @@ quote no kind.
 
 **The apartment family** (`residential-multifamily-low-rise.json`; `shape_graph/apartment_family_tests.rs`) draws one dwelling to a plan with
 the living room (and optional dining room) on the spine (4.2 m least side) instead of a corridor, an entry at the spine's end with one
-outside door, and kitchen, 1 to 3 bedrooms (each with optional beside-parent storage), 1 to 2 baths and optional laundry off it. Its
+outside door, and kitchen, 1 to 3 bedrooms (each with optional beside-parent storage), a lobby and optional laundry off it. The lobby
+(`kind` `hall`, 3 to 5.5 m², at least 1,100 mm a side) opens off the living room by a cased opening or a single door and holds the one
+bath beside it, so no bath opens onto the living or dining room; a bedroom may have an en-suite (room type `ensuite`, `kind` `bath`, at
+most one, beside it) that opens off that bedroom alone (R3, approved from its trial on December 12, 2026). No link of the family joins a
+spine room to a bath-kind room, which `residential_multifamily_no_bath_opens_onto_the_spine` checks on 20 built graphs. Its
 `building_type` is `residential (multifamily low-rise)`, `pack_id` is null, `deliver` is 6 to 10 rooms with `rooms_tol: 0`, and its counts,
 sizes and links are the project's own choices. It is `reviewed` (approved for delivery on December 12, 2026, from R1's look report), so
 `generate --archetype residential-multifamily-low-rise` builds it without `--unreviewed`, and `schema_version: 2` deliveries draw it for
