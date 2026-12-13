@@ -306,8 +306,12 @@ quote no kind.
 the living room (and optional dining room) on the spine (4.2 m least side) instead of a corridor, an entry at the spine's end with one
 outside door, and kitchen, 1 to 3 bedrooms (each with optional beside-parent storage), 1 to 2 baths and optional laundry off it. Its
 `building_type` is `residential (multifamily low-rise)`, `pack_id` is null, `deliver` is 6 to 10 rooms with `rooms_tol: 0`, and its counts,
-sizes and links are the project's own choices. Its `review.status` is `unreviewed`, so `generate` refuses it with `unreviewed_family` unless
-given `--unreviewed allow`, and `schema_version: 2` deliveries leave it out until reviewed.
+sizes and links are the project's own choices. It is `reviewed` (approved for delivery on December 12, 2026, from R1's look report), so
+`generate --archetype residential-multifamily-low-rise` builds it without `--unreviewed`, and `schema_version: 2` deliveries draw it for
+`residential` with `weight` 1 beside `house`: about half the residential seeds. Its `deliver.shapes` are `bar`, `corner_notch`, `t_shape`,
+`side_nub` and `opposite_wings` (it was refused on about 30% of seeds on the other four), and its `deliver.area_m2` is 50 to 180 m², past which
+it rarely builds. The receiver sees it as the `archetype` value `residential-multifamily-low-rise` (the `manifest.csv` column and the DWG
+property), with `building_type` `residential`.
 
 **Jogs and bumps** (Slice 3; `shape_graph/layout/interior.rs`). `--interior` is `aligned`, `jogged` or `mixed` (the default: the seed
 chooses, and only a mixed call draws a number for it, so an aligned plan is what it was before the option); `--bumps` is `on` (the
@@ -469,7 +473,14 @@ and prints one JSON summary (`folder`, `rerun_folder`, `generator_version`, `fil
   interior (`aligned` or `jogged`), bumps and gridlines; pinning `interior`, `bumps` or `gridlines` changes only that option. Unknown v2 keys, including
   `archetype`, `shape`, `rooms`, `rooms_tol`, `area` and `unreviewed`, are `invalid_brief`. A seed's room count is drawn from its family's
   `deliver.rooms`, which no family sets above 15 (the receiver's token limit; `no_family_delivers_more_than_15_rooms`): clinic 10 to 14,
-  commercial-retail 9 to 15, dining-restaurant 9 to 15, hospital 15 (its smallest program), house 8 to 12, medical-day and office-pattern 10 to 15, school 10 to 13, studio-office 7 to 15.
+  commercial-retail 9 to 15, dining-restaurant 9 to 15, hospital 15 (its smallest program), house 8 to 12, medical-day and office-pattern 10 to 15, school 10 to 13, studio-office 7 to 15,
+  residential-multifamily-low-rise 6 to 10.
+- **A family's outlines and areas.** A family file's `deliver` may also hold `shapes`, a list of ids from `shapes.json`, none twice: a seed of that
+  family picks its shape among those (in the catalogue's order, with the same salt), and a family without it keeps all nine and its bytes. It may hold
+  `area_m2`, `[least, most]` whole square metres: an area-driven seed (a batch with `area_m2` or `min_area_m2`/`max_area_m2`) whose weighted pick has
+  a range that does not hold its target is given another family of its building type whose range holds it, or that has no range, by the same
+  weighted pick among those, so it is drawn exactly as when that family was the type's only one. A seed with no target is never moved. A bad
+  `deliver.shapes` or `deliver.area_m2` is refused when the family is read (`invalid_family` for `--family-file`), naming the key.
 - **A seed** is built in memory (`shape_graph::build`), its script run in a fresh `Session`, given the properties and saved as DWG, so its bytes are what
   `generate` then `run` write with drawing properties added. v2 DWGs stamp string custom properties `generator_version`, `building_type`, `archetype`,
   `shape`, `rooms`, `interior`, `bumps`, `gridlines` and `brief_schema = 2`; v1 DWGs stamp only `generator_version`. A seed `build` refuses is in
@@ -486,6 +497,9 @@ and prints one JSON summary (`folder`, `rerun_folder`, `generator_version`, `fil
   `rerun: 0` (for a caller that checks determinism itself) makes no `ID-rerun/` at all, and `rerun_folder` is null.
 - **Manifest.** v1 keeps the historical columns. v2 appends `building_type`, `archetype`, `shape`, `rooms`, `interior`, `bumps` and `gridlines`, mirroring
   the properties stamped into each DWG.
+- **`failure_by_family`** in the reply: for each `archetype` delivered or refused, `requested`, `delivered`, `skipped` and `failure_rate`, as
+  `failure_by_building_type` has them. A seed counts under the family it was finally given (after an area move), so summed by each family's
+  plain building type it gives `failure_by_building_type`.
 - **Refusals** (`invalid_brief`, `missing_rights`, `delivery_exists`, `invalid_params`) are all checked before anything is created, and a failure later removes
   what the run made. The command can run for minutes, also through MCP.
 - Not done by `deliver`: uploading or telling the receiver the counts.
@@ -502,6 +516,9 @@ and prints one JSON summary (`folder`, `rerun_folder`, `generator_version`, `fil
 - 2026-11-16: a double door's two swings hang on its outer jambs and close at its centre (they hung a frame width inside and overlapped
   100 mm), and `unequal_double` is drawn as an equal Double Door: the receiver read both as two single doors sharing a jamb.
 - 2026-11-16: a school delivers 10 to 13 rooms, keeping the proposal's minimum of four classrooms.
+- 2026-12-12: `residential-multifamily-low-rise` is reviewed and delivered for `residential` (about half its seeds), on its five
+  `deliver.shapes` and at targets up to 180 m² (`deliver.area_m2`); the reply gains `failure_by_family`. Rows of every other family are
+  unchanged.
 
 ## Not yet
 

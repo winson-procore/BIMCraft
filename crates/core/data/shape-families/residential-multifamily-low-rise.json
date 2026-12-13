@@ -4,8 +4,8 @@
  "pack_id": null,
  "building_type": "residential (multifamily low-rise)",
  "review": {
-  "status": "unreviewed",
-  "note": "An apartment whose living room is the spine, with no hall and no balcony. Counts, sizes and links are the project's own choices."
+  "status": "reviewed",
+  "note": "An apartment whose living room is the spine, with no hall and no balcony. Counts, sizes and links are the project's own choices. Its look report was approved for delivery by Winson Chu on December 12, 2026."
  },
  "entry": {
   "rooms": [
@@ -350,6 +350,17 @@
    6,
    10
   ],
-  "rooms_tol": 0
+  "rooms_tol": 0,
+  "shapes": [
+   "bar",
+   "corner_notch",
+   "t_shape",
+   "side_nub",
+   "opposite_wings"
+  ],
+  "area_m2": [
+   50,
+   180
+  ]
  }
 }

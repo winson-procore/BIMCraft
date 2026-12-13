@@ -262,7 +262,7 @@ struct FamilyFile {
     #[serde(default)]
     weight: Option<f64>,
     #[serde(default)]
-    deliver: Option<DeliverDefaults>,
+    deliver: Option<DeliverFile>,
     review: Review,
     /// The traces and scripts the file was written from: a person reads them before signing a delivery's rights statement.
     #[serde(default)]
@@ -272,11 +272,76 @@ struct FamilyFile {
     links: Vec<LinkFile>,
 }
 
+/// `deliver` as the file holds it: `shapes` and `area_m2` are read as they are, so a wrong one is refused naming its key.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct DeliverFile {
+    rooms: [i64; 2],
+    rooms_tol: i64,
+    #[serde(default)]
+    shapes: Option<JsonValue>,
+    #[serde(default)]
+    area_m2: Option<JsonValue>,
+}
+
+/// The largest gross area, m², a family may be delivered at (`deliver.area_m2`).
+const MAX_DELIVER_AREA_M2: i64 = 1_000_000;
+
+/// How a reviewed family is delivered.
+#[derive(Clone, Debug)]
 pub struct DeliverDefaults {
     pub rooms: [i64; 2],
     pub rooms_tol: i64,
+    /// The outlines a delivered seed picks among, in the catalogue's order; all nine when left out.
+    pub shapes: Option<Vec<String>>,
+    /// The least and the most gross area, whole m², an area-driven seed is delivered at; any when left out.
+    pub area_m2: Option<(i64, i64)>,
+}
+
+impl DeliverDefaults {
+    fn read(d: &DeliverFile) -> Result<DeliverDefaults, String> {
+        if d.rooms[0] < 1 || d.rooms[0] > d.rooms[1] || d.rooms[1] > 200 || !(0..=200).contains(&d.rooms_tol) {
+            return Err("`deliver.rooms` is two whole numbers from 1 to 200, fewest first, and `deliver.rooms_tol` is from 0 to 200".into());
+        }
+        let shapes = match &d.shapes {
+            None => None,
+            Some(v) => Some(deliver_shapes(v)?),
+        };
+        let area_m2 = match &d.area_m2 {
+            None => None,
+            Some(v) => {
+                let pair = v.as_array().filter(|a| a.len() == 2).and_then(|a| Some((a[0].as_i64()?, a[1].as_i64()?)));
+                match pair {
+                    Some((lo, hi)) if 1 <= lo && lo <= hi && hi <= MAX_DELIVER_AREA_M2 => Some((lo, hi)),
+                    _ => {
+                        return Err(format!(
+                            "`deliver.area_m2` is the least and the most gross area a seed is delivered at: two whole square metres \
+                             from 1 to {MAX_DELIVER_AREA_M2}, least first, such as [60, 180]"
+                        ));
+                    }
+                }
+            }
+        };
+        Ok(DeliverDefaults { rooms: d.rooms, rooms_tol: d.rooms_tol, shapes, area_m2 })
+    }
+}
+
+/// `deliver.shapes` checked against the catalogue, put in its order.
+fn deliver_shapes(v: &JsonValue) -> Result<Vec<String>, String> {
+    let catalogue: Vec<String> = shapes()?.into_iter().map(|s| s.id).collect();
+    let usage = || format!("`deliver.shapes` is a list of the outlines a seed is delivered on, none twice, from {}", catalogue.join(", "));
+    let list = v.as_array().filter(|a| !a.is_empty()).ok_or_else(usage)?;
+    let mut seen = BTreeSet::new();
+    for item in list {
+        let id = item.as_str().ok_or_else(usage)?;
+        if !catalogue.iter().any(|c| c == id) {
+            return Err(format!("{}; `{}` is not one", usage(), id.chars().take(40).collect::<String>()));
+        }
+        if !seen.insert(id) {
+            return Err(format!("{}; `{id}` is given twice", usage()));
+        }
+    }
+    Ok(catalogue.into_iter().filter(|c| seen.contains(c.as_str())).collect())
 }
 
 /// A room type, indexed.
@@ -298,6 +363,13 @@ pub struct Ty {
     /// Whether the room gets windows in its exterior walls.
     pub window: bool,
     pub contents: Vec<Content>,
+}
+
+impl Ty {
+    /// Whether the room is for passing through, as a hall is, rather than for staying in.
+    pub fn is_circulation(&self) -> bool {
+        self.role == "circulation"
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -398,11 +470,7 @@ impl Family {
         if file.weight.is_some_and(|w| !w.is_finite() || w <= 0.0) {
             return Err("`weight` is above 0".into());
         }
-        if let Some(d) = &file.deliver
-            && (d.rooms[0] < 1 || d.rooms[0] > d.rooms[1] || d.rooms[1] > 200 || !(0..=200).contains(&d.rooms_tol))
-        {
-            return Err("`deliver.rooms` is two whole numbers from 1 to 200, fewest first, and `deliver.rooms_tol` is from 0 to 200".into());
-        }
+        let deliver = file.deliver.as_ref().map(DeliverDefaults::read).transpose()?;
         if !matches!(file.review.status.as_str(), "reviewed" | "unreviewed") {
             return Err("`review.status` is `reviewed` or `unreviewed`".into());
         }
@@ -507,7 +575,7 @@ impl Family {
         if let Some(c) = file.entry.iter().flat_map(|e| &e.types).find(|c| c.door().is_none()) {
             return Err(format!("`entry.types`: the connection type `{}` is not a door, and the way in is one", c.id()));
         }
-        if let Some(d) = &file.deliver {
+        if let Some(d) = &deliver {
             let lo: i64 = types.iter().map(|t| t.count.0).sum();
             let hi: i64 = types.iter().map(|t| t.count.1).sum();
             if d.rooms[0] - d.rooms_tol < lo || d.rooms[1] + d.rooms_tol > hi {
@@ -523,7 +591,7 @@ impl Family {
             pack_id: file.pack_id,
             building_type: file.building_type,
             weight: file.weight.unwrap_or(1.0),
-            deliver: file.deliver,
+            deliver,
             review: file.review,
             sources: file.sources.unwrap_or_default(),
             entry,

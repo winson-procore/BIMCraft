@@ -202,6 +202,16 @@ struct ReviewedFamily {
     limit_hi: i64,
     tol: i64,
     area_by_rooms: BTreeMap<i64, (f64, f64)>,
+    /// `deliver.shapes`: the outlines its seeds pick among, when it names them.
+    shapes: Option<Vec<String>>,
+    /// `deliver.area_m2`: the gross areas an area-driven seed of it may be asked for, when it gives them.
+    area_m2: Option<(i64, i64)>,
+}
+
+impl ReviewedFamily {
+    fn holds_area(&self, target: i64) -> bool {
+        self.area_m2.is_none_or(|(lo, hi)| (lo..=hi).contains(&target))
+    }
 }
 
 /// The plain building type SD records. v1 still writes whatever the family file says.
@@ -243,6 +253,8 @@ fn reviewed_families() -> Result<BTreeMap<String, Vec<ReviewedFamily>>, Refusal>
             limit_hi,
             tol,
             area_by_rooms,
+            shapes: fam.deliver.as_ref().and_then(|d| d.shapes.clone()),
+            area_m2: fam.deliver.as_ref().and_then(|d| d.area_m2),
         });
     }
     for fams in groups.values_mut() {
@@ -533,10 +545,17 @@ fn read_brief_v2(value: Value) -> Result<Vec<Job>, Refusal> {
             let Some(fams) = fits.get(&bt) else {
                 return Err(bad(format!("`building_types` names a type no reviewed family covers: {bt:?}")));
             };
-            let fam = &fams[pick_weighted(seed, V2_FAMILY_SALT, fams)];
+            let mut fam = &fams[pick_weighted(seed, V2_FAMILY_SALT, fams)];
             let (rooms, target_area_m2) = match *area_range {
                 Some((alo, ahi)) => {
                     let target = if alo == ahi { alo } else { range_for(seed, V2_AREA_SALT, alo, ahi) };
+                    if !fam.holds_area(target) {
+                        let others: Vec<ReviewedFamily> = fams.iter().filter(|f| f.holds_area(target)).cloned().collect();
+                        if !others.is_empty() {
+                            let name = &others[pick_weighted(seed, V2_FAMILY_SALT, &others)].name;
+                            fam = fams.iter().find(|f| f.name == *name).unwrap_or(fam);
+                        }
+                    }
                     (rooms_for_target_area(fam, seed, target), Some(target))
                 }
                 None => {
@@ -544,7 +563,8 @@ fn read_brief_v2(value: Value) -> Result<Vec<Job>, Refusal> {
                     (range_for(seed, V2_ROOMS_SALT, lo, hi), None)
                 }
             };
-            let shape = shape_ids[pick_index(seed, V2_SHAPE_SALT, shape_ids.len())].clone();
+            let outlines = fam.shapes.as_deref().unwrap_or(&shape_ids);
+            let shape = outlines[pick_index(seed, V2_SHAPE_SALT, outlines.len())].clone();
             let interior = opts.interior.unwrap_or(if seed_bool(seed, V2_INTERIOR_SALT) {
                 shape_graph::Interior::Jogged
             } else {
@@ -871,7 +891,8 @@ fn tally_json(groups: &BTreeMap<String, Tally>) -> Value {
     Value::Object(out)
 }
 
-/// G2: the seeds asked for, delivered and skipped; the skip codes; the failure rate overall, per building type and per shape.
+/// G2: the seeds asked for, delivered and skipped; the skip codes; the failure rate overall, per building type, per shape and
+/// per family (the archetype a seed was finally given).
 fn failure_report(jobs: &[Job], rows: &[&Row], skipped: &[Value]) -> Value {
     let delivered: BTreeSet<u64> = rows.iter().map(|r| r.seed).collect();
     let mut codes: BTreeMap<String, usize> = BTreeMap::new();
@@ -882,8 +903,12 @@ fn failure_report(jobs: &[Job], rows: &[&Row], skipped: &[Value]) -> Value {
     }
     let mut by_type: BTreeMap<String, Tally> = BTreeMap::new();
     let mut by_shape: BTreeMap<String, Tally> = BTreeMap::new();
+    let mut by_family: BTreeMap<String, Tally> = BTreeMap::new();
     for job in jobs {
         let ok = delivered.contains(&job.seed);
+        let e = by_family.entry(job.archetype.clone()).or_default();
+        e.requested += 1;
+        e.delivered += usize::from(ok);
         if let Some(t) = &job.building_type {
             let e = by_type.entry(t.clone()).or_default();
             e.requested += 1;
@@ -903,6 +928,7 @@ fn failure_report(jobs: &[Job], rows: &[&Row], skipped: &[Value]) -> Value {
         "skip_codes": codes,
         "failure_by_building_type": tally_json(&by_type),
         "failure_by_shape": tally_json(&by_shape),
+        "failure_by_family": tally_json(&by_family),
     })
 }
 
