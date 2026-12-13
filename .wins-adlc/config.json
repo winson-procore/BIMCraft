@@ -5,6 +5,8 @@
   "artifact_retention": "local",
   "protect_paths": ["done", "specs"],
   "ship": true,
+  "worktree": true,
+  "full_check_every": 0,
   "role_workers": {
     "check_author": { "provider": "cursor", "model": "claude-opus-5-5-high" },
     "plan": { "provider": "cursor", "model": "claude-opus-5-5-high" },

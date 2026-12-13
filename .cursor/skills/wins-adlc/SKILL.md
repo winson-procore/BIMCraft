@@ -22,7 +22,9 @@ ADLC is a driver-owned workflow:
 6. A reviewer worker must return `VERDICT: PASS`.
 7. The driver pushes and opens or updates a PR.
 8. A PR-review worker must return `VERDICT: PASS`; otherwise its findings feed the next build attempt.
-9. The driver merges the PR, pulls the base branch, reruns the check, then records evidence and state.
+9. The driver merges the PR, updates to the merged base branch, reruns the check, then records evidence and state.
+
+With `"worktree": true` all of this happens in a separate checkout kept for ADLC, so the user's own checkout is never switched, pulled or committed to. See "Where The Work Happens".
 
 Agents never decide pass/fail. The driver does.
 
@@ -64,6 +66,7 @@ adlc artifacts <run-id>
 - If a command reports `STOPPED`, summarize the stop reason and evidence path.
 - Use `adlc run --all --detach` for unattended queue runs. It writes a driver run folder with `pid` and `driver.log`.
 - Use `adlc stop all` to request a queue run to stop between slices.
+- `adlc status` and `adlc doctor` say whether the worktree is on. When it is off, the driver switches branches and commits in the user's checkout: nobody, person or agent, may edit, commit or switch branches there while a run is going. When it is on, leave the ADLC worktree alone instead, and commit and push specs before running their slices.
 - Before starting a run, run `adlc doctor`. If it warns that cursor agent is not logged in, stop and ask the user to run `cursor agent login` in Terminal.app or iTerm (or set `CURSOR_API_KEY`). Do not start the run until `adlc doctor` reports `OK  worker providers logged in`.
 - Workers use `CURSOR_API_KEY` when it is set. When it is not, the driver reads it from the Keychain item `apikey:CURSOR_API_KEY` (what `apikey set CURSOR_API_KEY` stores) and passes it to every worker. A key does not expire or rotate, so it holds where a saved `cursor agent login` can be lost; `adlc doctor` says where the key came from.
 - `adlc run` refuses to start when a configured `cursor` worker is not logged in, and the driver re-checks before every slice. A worker that fails with the cursor login error stops the slice instead of using up build attempts. If the user is logged in in their own terminal but the driver still reports this, the driver was started from a sandboxed shell; have the user start it from a real terminal.
@@ -104,6 +107,12 @@ Supported provider names are `claude`, `cursor`, `codex`, `antigravity`, and `co
   "worker_timeout_minutes": 120,
   "infra_retry_minutes": [1, 5, 15],
   "min_free_gb": 10,
+  "worktree": true,
+  "worktree_dir": "",
+  "worktree_setup": "",
+  "check_cache": true,
+  "full_check_every": 0,
+  "env": {},
   "agent_provider": "cursor",
   "check_model": "gemini-4-neon-high",
   "plan_model": "gemini-4-neon-high",
@@ -143,9 +152,22 @@ Supported provider names are `claude`, `cursor`, `codex`, `antigravity`, and `co
 }
 ```
 
-Provider commands receive environment variables including `ADLC_ROOT`, `ADLC_DIR`, `ADLC_RUN_DIR`, `ADLC_SLICE_ID`, `ADLC_SPEC`, `ADLC_SECTION`, `ADLC_CHECK`, `ADLC_PREVIOUS_CHECK`, `ADLC_ATTEMPT`, `ADLC_BRANCH`, `ADLC_BASE_BRANCH`, `ADLC_ROLE`, `ADLC_PROVIDER`, `ADLC_MODEL`, `ADLC_PROMPT_FILE`, prompt file paths, `ADLC_CONTEXT_FILE`, `ADLC_FEEDBACK_FILE`, and `ADLC_PR` for PR review and custom PR commands.
+Provider commands receive environment variables including `ADLC_ROOT` (the checkout the slice is built in: the ADLC worktree, or the repo when the worktree is off), `ADLC_HOME` (the repo the driver was started in), `ADLC_DIR`, `ADLC_RUN_DIR`, `ADLC_SLICE_ID`, `ADLC_SPEC`, `ADLC_SECTION`, `ADLC_CHECK`, `ADLC_PREVIOUS_CHECK`, `ADLC_ATTEMPT`, `ADLC_BRANCH`, `ADLC_BASE_BRANCH`, `ADLC_ROLE`, `ADLC_PROVIDER`, `ADLC_MODEL`, `ADLC_PROMPT_FILE`, prompt file paths, `ADLC_CONTEXT_FILE`, `ADLC_FEEDBACK_FILE`, and `ADLC_PR` for PR review and custom PR commands.
 
 Every provider call appends one row to `.wins-adlc/ledger.tsv` with timestamp, slice, role, provider, model, attempt, exit code, duration, log path and any JSON usage fields the provider reported (`cost_usd`, token counts, turns). Providers that only print text still get duration and exit-code rows. `cursor agent` reports input and output tokens but no cost, so its rows have tokens and an empty `cost_usd`.
+
+## Where The Work Happens
+
+With `"worktree": true` the driver builds every slice in a git worktree of the repo, not in the checkout it was started from. New repos get this from `adlc init`. A config without the key keeps the old behaviour (build in the checkout itself), so a repo that is part-way through a queue does not change until someone sets it.
+
+- **What stays put.** The checkout the driver was started in is only read and written under `.wins-adlc/`: the queue, state, run folders, logs, ledger and check cache. Its branch, its files and its local base branch are not touched, so the user (or another agent) can keep working, committing and switching branches there during a run. Nothing uncommitted there can end up in a slice.
+- **Where the worktree is.** `worktree_dir`, default `~/.wins-adlc/worktrees/<repo>-<id>`. There is one per repo and it is reused for every slice, so build output in it stays warm. It is created on the first run. If it is deleted, the next run or resume makes it again; commits are safe on the slice branch, only uncommitted work in it is lost.
+- **What it builds on.** Each slice starts from `<remote>/<base_branch>` after a fetch, not from the local base branch. Specs, done checks and code a slice needs must be pushed. The driver stops before any worker runs when the slice's spec or done check exists in the user's checkout but not on the remote base, and logs a note when local base commits are unpushed or the local spec differs.
+- **After a merge.** The driver fetches and runs the check on the merged remote base inside the worktree. It does not pull the user's checkout; `git pull` there when convenient.
+- **Files that are not in git.** A new worktree has only tracked files. Put whatever else a build needs (an `.env`, downloaded fixtures, `npm ci`) in `worktree_setup`, a shell command run once in a new worktree with `ADLC_ROOT` (the worktree) and `ADLC_HOME` (the repo), for example `"cp \"$ADLC_HOME/.env\" . && npm ci"`. The first build in a new worktree compiles from nothing unless `env` points it at a shared cache or build folder (see "Checking Once").
+- **Stops to expect.** The slice branch is checked out in the user's checkout (switch that checkout to another branch); the worktree has uncommitted changes left by an interrupted run (`adlc resume`, or discard them with the command in the message); `worktree_dir` is a folder that is not this repo's worktree.
+- **Resume** continues in the mode the run started in, whatever the config says now.
+- One driver per repo still runs one slice at a time. The worktree keeps the driver and the user apart; it does not yet run slices side by side.
 
 ## Running From A Chat
 
@@ -177,15 +199,16 @@ adlc resume --all                # then carry on with the rest of the queue
 - A build that was interrupted is run again as the same attempt. Its uncommitted changes are kept, and the builder is told about them.
 - A run that used all its attempts needs `--more-attempts N`. The last feedback is passed to the next build.
 - If done checks or specs changed since the run started, resume stops. When the change is the user's own fix, they confirm it with `--accept-protected-changes`. Never add that flag without asking the user.
-- Resume does not fetch or move the base branch. It reuses an open PR for the branch and skips the merge when the PR is already merged.
+- Resume does not fetch or move the base branch before the merge. It reuses an open PR for the branch and skips the merge when the PR is already merged.
 - A run that stopped before its done check was proven to fail has nothing to resume; start it again with `adlc run`.
 
 ## Checking Once
 
 Done checks are the slow part of a slice, so the driver avoids running them twice:
 
-- **Fast and full parts.** A check that reads `ADLC_CHECK_MODE` has a fast part (`fast`: the slice's own gates and the tests of what it changes) and a full part (`full`: everything, with the previous check and slow benchmarks). The driver runs the fast part for the fail-first proof and after every build attempt, and the full part once, after the reviewer and PR reviewer pass; if the full part fails, the attempt fails with its log as feedback. A check that does not read the variable runs whole each time, as before. The check-author prompt asks for both parts.
-- **Once per version of the code.** A check that passed on a committed tree is not run again on the same tree: the driver records each pass in `.wins-adlc/check-cache.tsv` (tree, check, mode, log) and logs `already passed on this code` instead. Done checks and specs are in the tree, so changing either runs the check again. This skips the check on the base branch after a merge that changed nothing. Set `"check_cache": false` to always run.
+- **Fast per slice, full chain once per queue.** A check that reads `ADLC_CHECK_MODE` has a fast part (`fast`: only this slice's gates and the tests of what it changes) and a full part (`full`: everything, including the previous check and slow benchmarks). The driver runs the fast part for the fail-first proof and after every build attempt. During `adlc run --all` it does not run the full part per slice. When the queue finishes it runs the full part once, of the latest check in each chain (a slice whose check is named as an earlier slice's previous check is covered by the later one). If that fails, a builder fixes the code and the same full check is run again, up to `attempts` times, and the fix is merged only when it passes. `"full_check_every": 1` restores a full check before every slice merges; a larger number runs the chain after that many slices and again at the end. A single `adlc run <slice>` always runs the full check before merging. A check that does not read `ADLC_CHECK_MODE` runs whole each time, so give long checks a fast part. The check-author prompt asks for both.
+- **Once per version of the code.** A check that passed on a committed tree is not run again on the same tree: the driver records each pass in `.wins-adlc/check-cache.tsv` (tree, check, mode, log) and logs `already passed on this code` instead. Done checks and specs are in the tree, so changing either runs the check again. This skips the check on the base branch after a merge that changed nothing. Set `"check_cache": false` to always run. The record is keyed by the tree, not the folder, so a pass in the ADLC worktree and a pass in the repo count the same.
+- **One fail-first run.** When the check author has just written the check and the driver's proof run failed, that run is the fail-first proof; the check is not run a second time on the same code before the build.
 - **Workers don't repeat it.** The builder runs the tests of what it changed and at most the fast part; reviewers read the driver's check logs instead of running checks.
 - **Shared environment.** `env` in `config.json` is a map of variables every worker and check gets, for example a compile cache (`"RUSTC_WRAPPER": "sccache"`) or a build folder shared between worktrees (`"CARGO_TARGET_DIR": "~/…"`). Only share a build folder when no check hard-codes `target/`.
 
@@ -213,5 +236,15 @@ Every stop, crash, finished queue, and merged slice sends a notification: a macO
 `adlc run --all` runs queued slices one by one until all are done or one slice stops. Between slices it checks `.wins-adlc/STOP`, which `adlc stop all` creates. Unexpected crashes and SIGHUP/SIGTERM/SIGINT write a `STOPPED` file in the active run folder when possible.
 
 If `pr_create_command` or `pr_merge_command` is empty, the driver uses `gh pr create` and `gh pr merge`. A custom `pr_create_command` should write the PR URL to `$ADLC_RUN_DIR/pr-url.txt` when possible.
+
+
+## Tests
+
+`tests/test_driver.py` runs the driver in throwaway repos with stub `cursor` and `gh` commands, once in place and once in a worktree. It does not touch a real provider, GitHub or repo.
+
+```bash
+python3 .cursor/skills/wins-adlc/tests/test_driver.py
+python3 .cursor/skills/wins-adlc/tests/test_driver.py /path/to/adlc ship_two
+```
 
 The existing `adlc-claude-slices` and `adlc-progress` skills are the BIMCraft-specific prototype. This skill is the reusable, repo-generic form.

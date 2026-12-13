@@ -180,6 +180,11 @@ def repo_root(start: Path | None = None) -> Path:
     return Path(p.stdout.strip())
 
 
+def home_root(root: Path) -> Path:
+    """The checkout that holds .wins-adlc. A slice's code may be checked out elsewhere, in the ADLC worktree."""
+    return CURRENT_ROOT or root
+
+
 def adlc_dir(root: Path) -> Path:
     return root / ".wins-adlc"
 
@@ -472,11 +477,13 @@ def cmd_doctor(_: argparse.Namespace) -> None:
     checks.append(("slices.tsv", (a / "slices.tsv").exists()))
     checks.append(("gh available", shutil.which("gh") is not None))
     checks.append(("claude available", shutil.which("claude") is not None))
-    status = run(["git", "status", "--porcelain"], cwd=root)
-    checks.append(("working tree clean", status.stdout.strip() == ""))
+    cfg = load_config(root)
+    if not worktree_enabled(cfg):
+        # With the worktree on, slices are not built here, so this checkout does not have to be clean.
+        status = run(["git", "status", "--porcelain"], cwd=root)
+        checks.append(("working tree clean", status.stdout.strip() == ""))
     for name, ok in checks:
         print(f"{'OK' if ok else 'WARN'}  {name}")
-    cfg = load_config(root)
     if cfg:
         print(f"base_branch: {cfg.get('base_branch', 'main')}")
         print(f"branch_prefix: {cfg.get('branch_prefix', 'adlc/')}")
@@ -486,6 +493,10 @@ def cmd_doctor(_: argparse.Namespace) -> None:
             print(f"{role}: provider={provider} model={model} command={command}")
         print(f"attempts: {cfg.get('attempts', 3)}")
         print(f"ship: {cfg.get('ship', True)}")
+        every = cfg_int(cfg, "full_check_every", 0)
+        chain = "before each slice merges" if every == 1 else ("once at the end of the queue" if every == 0 else f"every {every} slices, and at the end of the queue")
+        print(f"full check: {chain} during `adlc run --all` (a single slice always runs its own full check)")
+        print(worktree_line(root, cfg))
         use_config(cfg)
         limits = ", ".join(f"{role}={worker_limit_seconds(role) / 60:g}m" for role in active_roles(cfg))
         print(f"worker time limits: {limits} (0 = none)")
@@ -501,6 +512,18 @@ def cmd_doctor(_: argparse.Namespace) -> None:
             print(LOGIN_HELP)
         else:
             print("OK  worker providers logged in" + (f" (CURSOR_API_KEY from {CURSOR_KEY_SOURCE})" if CURSOR_KEY_SOURCE else ""))
+
+
+def worktree_line(root: Path, cfg: dict) -> str:
+    if not worktree_enabled(cfg):
+        return "worktree: off; slices are built in this checkout, which must stay clean and unused while a run is going"
+    path = worktree_path(root, cfg)
+    if not path.exists():
+        return f"worktree: on; {path} will be created by the first run"
+    if not is_worktree_of(root, path):
+        return f"worktree: on, but {path} exists and is not a worktree of this repo"
+    where = run(["git", "branch", "--show-current"], cwd=path).stdout.strip() or "a detached commit"
+    return f"worktree: on; slices are built in {path} (now on {where}); this checkout is not touched"
 
 
 def _alive(pid_file: Path) -> bool:
@@ -522,6 +545,7 @@ def cmd_status(_: argparse.Namespace) -> None:
         status = row[1] if row and len(row) > 1 else "queued"
         print(f"{status:10} {s.id:24} {s.section}")
     a = adlc_dir(root)
+    print(worktree_line(root, load_config(root)))
     runs = sorted((a / "runs").glob("*"))
     if runs:
         print(f"latest_run: {runs[-1]}")
@@ -639,7 +663,7 @@ def run_check(root: Path, check: str, log: Path, mode: str = "full") -> int:
     use_cache = cfg_bool(CURRENT_CFG, "check_cache", True)
     version = code_version(root) if use_cache else ""
     key = f"{version}:{check}:{mode}" if version else ""
-    hit = cached_pass(root, key) or (cached_pass(root, f"{version}:{check}:full") if version and mode == "fast" else None)
+    hit = cached_pass(home_root(root), key) or (cached_pass(home_root(root), f"{version}:{check}:full") if version and mode == "fast" else None)
     if hit:
         log.write_text(f"Not run: {check} passed on this exact code ({version[:12]}) at {hit[0]}. Log: {hit[2]}\n", encoding="utf-8")
         log_event(f"check {check} ({mode}): pass, already passed on this code at {hit[0]}; not run again (log {hit[2]})")
@@ -649,7 +673,7 @@ def run_check(root: Path, check: str, log: Path, mode: str = "full") -> int:
     code = shell(f'"{path}" "{root}"', cwd=root, env={"ADLC_CHECK_MODE": mode}, log=log)
     log_event(f"check {check} ({mode}): {'pass' if code == 0 else f'fail (exit {code})'} after {took(time.monotonic() - start)}")
     if code == 0 and key and code_version(root) == version:
-        with check_cache_path(root).open("a", encoding="utf-8") as f:
+        with check_cache_path(home_root(root)).open("a", encoding="utf-8") as f:
             f.write(f"{dt.datetime.now().isoformat(timespec='seconds')}\t{key}\t{log}\n")
     return code
 
@@ -664,13 +688,14 @@ def run_folder(root: Path, slice_id: str) -> Path:
     return path
 
 
-def write_run_prompts(root: Path, s: Slice, run_dir: Path) -> None:
+def write_run_prompts(root: Path, s: Slice, run_dir: Path, work: Path | None = None) -> None:
     prompts = SKILL_DIR / "prompts"
     for name in sorted(set(ROLE_PROMPTS.values())):
         shutil.copyfile(prompts / name, run_dir / name)
     context = {
         "slice": s.__dict__,
-        "repo": str(root),
+        "repo": str(work or root),
+        "home": str(root),
         "created_at": dt.datetime.now().isoformat(timespec="seconds"),
     }
     (run_dir / "context.json").write_text(json.dumps(context, indent=2) + "\n", encoding="utf-8")
@@ -728,8 +753,11 @@ def command_env(
     provider, model = role_worker(cfg, role)
     prompt_file = run_dir / ROLE_PROMPTS[role]
     env = {
+        # ADLC_ROOT is where the slice's code is checked out: the ADLC worktree, or the repo itself.
+        # ADLC_HOME is the repo the driver was started in; its .wins-adlc holds the queue, state and run folders.
         "ADLC_ROOT": str(root),
-        "ADLC_DIR": str(adlc_dir(root)),
+        "ADLC_HOME": str(home_root(root)),
+        "ADLC_DIR": str(adlc_dir(home_root(root))),
         "ADLC_RUN_DIR": str(run_dir),
         "ADLC_SLICE_ID": s.id,
         "ADLC_SPEC": s.spec,
@@ -955,7 +983,7 @@ def run_worker_once(command: str, root: Path, log: Path, env: dict[str, str], la
     elif code == 0 and last_json(output).get("is_error") is True:
         log_event(f"{label}: exited 0 but reported is_error; treating it as failed")
         code = 1
-    append_ledger(root, env, output, code, duration, log)
+    append_ledger(home_root(root), env, output, code, duration, log)
     log_event(f"{label}: exit {code} after {took(duration)}")
     if code != 0:
         tail = [line for line in output.strip().splitlines() if line.strip()][-3:]
@@ -977,18 +1005,18 @@ def run_provider(command: str, root: Path, log: Path, env: dict[str, str]) -> in
         code, output, timed_out = run_worker_once(command, root, log, env, label)
         if timed_out:
             limit = worker_limit_seconds(env.get("ADLC_ROLE", "")) / 60
-            append_report(root, f"- STOPPED: {label} ran past the {limit:g}-minute limit and was ended. Evidence: `{log}`.")
+            append_report(home_root(root), f"- STOPPED: {label} ran past the {limit:g}-minute limit and was ended. Evidence: `{log}`.")
             stop(log.parent, f"STOPPED: {label} ran past the {limit:g}-minute limit and was ended; see {log}")
         if code == 0:
             return 0
         if env.get("ADLC_PROVIDER") == "cursor" and CURSOR_AUTH_ERROR in output:
-            append_report(root, f"- STOPPED: {role} worker could not log in to cursor agent. Evidence: `{log}`.")
+            append_report(home_root(root), f"- STOPPED: {role} worker could not log in to cursor agent. Evidence: `{log}`.")
             stop(log.parent, f"STOPPED: {role} worker is not logged in to cursor agent; see {log}\n{LOGIN_HELP}")
         reason = infra_failure(output)
         if not reason:
             return code
         if retries >= len(delays):
-            append_report(root, f"- STOPPED: {label} failed {retries + 1} times on a provider or network error. Evidence: `{log}`.")
+            append_report(home_root(root), f"- STOPPED: {label} failed {retries + 1} times on a provider or network error. Evidence: `{log}`.")
             stop(log.parent, f"STOPPED: {label} failed {retries + 1} times on a provider or network error, not on the slice: {reason}; see {log}")
         delay = delays[retries]
         retries += 1
@@ -1006,6 +1034,14 @@ def preflight_problems(root: Path, cfg: dict) -> list[str]:
     free = shutil.disk_usage(root).free / 2**30
     if min_free > 0 and free < min_free:
         problems.append(f"only {free:.1f} GiB free on the disk holding {root} (min_free_gb is {min_free:g})")
+    if worktree_enabled(cfg):
+        spot = worktree_path(root, cfg)
+        while not spot.exists() and spot != spot.parent:
+            spot = spot.parent
+        if os.stat(spot).st_dev != os.stat(root).st_dev:
+            free = shutil.disk_usage(spot).free / 2**30
+            if min_free > 0 and free < min_free:
+                problems.append(f"only {free:.1f} GiB free on the disk holding the ADLC worktree {worktree_path(root, cfg)} (min_free_gb is {min_free:g})")
     needs_gh = cfg_bool(cfg, "ship", True) and not ((cfg.get("pr_create_command") or "").strip() and (cfg.get("pr_merge_command") or "").strip())
     if needs_gh:
         if not shutil.which("gh"):
@@ -1028,12 +1064,90 @@ def check_executable(root: Path, check: str) -> bool:
     return path.exists() and os.access(path, os.X_OK)
 
 
-def ensure_clean_tree(root: Path, run_dir: Path) -> None:
+def ensure_clean_tree(root: Path, run_dir: Path, worktree: bool = False, fresh: bool = False) -> None:
     status = run(["git", "status", "--porcelain", "--", ".", ":(exclude).wins-adlc"], cwd=root)
     dirty = status.stdout.strip().splitlines()
     if dirty:
         shown = ", ".join(line.strip() for line in dirty[:8]) + (f" (+{len(dirty) - 8} more)" if len(dirty) > 8 else "")
-        stop(run_dir, f"STOPPED: working tree has uncommitted changes: {shown}")
+        if not worktree:
+            stop(run_dir, f"STOPPED: working tree has uncommitted changes: {shown}")
+        hint = ""
+        if fresh:
+            hint = f" An earlier run left them. Continue that run with `adlc resume`, or discard them with `git -C {root} reset --hard && git -C {root} clean -fd`."
+        stop(run_dir, f"STOPPED: the ADLC worktree {root} has uncommitted changes: {shown}.{hint}")
+
+
+def worktree_enabled(cfg: dict) -> bool:
+    return cfg_bool(cfg, "worktree", False)
+
+
+def worktree_path(root: Path, cfg: dict) -> Path:
+    """One worktree per repo, reused for every slice so its build output stays warm."""
+    configured = str(cfg.get("worktree_dir") or "").strip()
+    if configured:
+        path = Path(os.path.expanduser(configured))
+        return path if path.is_absolute() else root / path
+    tag = hashlib.sha256(str(root).encode("utf-8")).hexdigest()[:8]
+    return Path.home() / ".wins-adlc" / "worktrees" / f"{root.name}-{tag}"
+
+
+def git_dir(path: Path, common: bool = False) -> Path | None:
+    p = run(["git", "rev-parse", "--git-common-dir" if common else "--git-dir"], cwd=path)
+    if p.returncode != 0:
+        return None
+    return (path / p.stdout.strip()).resolve()
+
+
+def is_worktree_of(root: Path, path: Path) -> bool:
+    if not path.is_dir():
+        return False
+    top = run(["git", "rev-parse", "--show-toplevel"], cwd=path)
+    if top.returncode != 0 or Path(top.stdout.strip()).resolve() != path.resolve():
+        return False
+    return git_dir(root, common=True) is not None and git_dir(root, common=True) == git_dir(path, common=True)
+
+
+def ensure_worktree(root: Path, cfg: dict, run_dir: Path) -> Path:
+    """Create the ADLC worktree if it is missing, and run `worktree_setup` once in a new one."""
+    path = worktree_path(root, cfg)
+    if path.resolve() == root.resolve():
+        stop(run_dir, "STOPPED: worktree_dir points at the repo itself; set it to another folder or turn `worktree` off")
+    if is_worktree_of(root, path):
+        pass
+    elif path.exists() and (not path.is_dir() or any(path.iterdir())):
+        stop(run_dir, f"STOPPED: {path} exists but is not a worktree of this repo. Remove it, or set worktree_dir in .wins-adlc/config.json.")
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        run(["git", "worktree", "prune"], cwd=root)
+        git_or_stop(root, run_dir, ["worktree", "add", "-q", "--detach", str(path)], f"STOPPED: could not create the ADLC worktree at {path}")
+        log_event(f"worktree: created {path}")
+    command = str(cfg.get("worktree_setup") or "").strip()
+    marker = (git_dir(path) or path) / "adlc-setup-done"
+    if command and not marker.exists():
+        log = run_dir / "worktree-setup.log"
+        log_event(f"worktree setup: start log={log}")
+        start = time.monotonic()
+        code = shell(command, cwd=path, env={"ADLC_ROOT": str(path), "ADLC_HOME": str(root)}, log=log)
+        if code != 0:
+            stop(run_dir, f"STOPPED: worktree_setup exited {code}; see {log}. It runs again on the next start.")
+        marker.write_text(dt.datetime.now().isoformat(timespec="seconds") + "\n", encoding="utf-8")
+        log_event(f"worktree setup: done after {took(time.monotonic() - start)}")
+    return path
+
+
+def checkout_base_in_worktree(work: Path, cfg: dict, run_dir: Path) -> tuple[str, str]:
+    """Put the worktree on the remote's base branch, detached. The repo's own checkout and local base branch are not touched."""
+    base = cfg.get("base_branch", "main")
+    remote = cfg.get("remote", "origin")
+    base_ref = f"{remote}/{base}"
+    git_or_stop(work, run_dir, ["fetch", "-q", remote], f"STOPPED: could not fetch {remote}")
+    git_or_stop(work, run_dir, ["switch", "-q", "--detach", base_ref], f"STOPPED: could not check out {base_ref} in the ADLC worktree")
+    sha = run(["git", "rev-parse", "HEAD"], cwd=work, check=True).stdout.strip()
+    log_event(f"base {base_ref} at {sha[:10]}")
+    ahead = run(["git", "rev-list", "--count", f"{base_ref}..refs/heads/{base}"], cwd=work)
+    if ahead.returncode == 0 and ahead.stdout.strip() not in ("", "0"):
+        log_event(f"note: local {base} has {ahead.stdout.strip()} commit(s) that are not on {base_ref}. This run builds on {base_ref}; push them if the slice needs them.")
+    return base_ref, sha
 
 
 def update_base(root: Path, cfg: dict, run_dir: Path) -> str:
@@ -1047,14 +1161,45 @@ def update_base(root: Path, cfg: dict, run_dir: Path) -> str:
     return sha
 
 
+def stop_if_inputs_not_pushed(home: Path, work: Path, s: Slice, branch: str, base_ref: str, run_dir: Path) -> None:
+    """The worktree only sees what is on the remote's base branch or the slice branch, not edits sitting in the user's checkout."""
+    refs = [base_ref]
+    if run(["git", "show-ref", "--verify", "--quiet", f"refs/heads/{branch}"], cwd=work).returncode == 0:
+        refs.append(branch)
+    seen = " or ".join(refs)
+    for label, rel in (("spec", s.spec), ("done check", s.check)):
+        mine = home / rel
+        if not rel or not mine.is_file():
+            continue
+        versions = []
+        for ref in refs:
+            p = subprocess.run(["git", "show", f"{ref}:{rel}"], cwd=work, capture_output=True)
+            if p.returncode == 0:
+                versions.append(p.stdout)
+        if not versions:
+            extra = "" if label == "spec" else " Or remove it from your checkout to have the check author write one."
+            stop(
+                run_dir,
+                f"STOPPED: the {label} {rel} is in your checkout but not on {seen}, so the ADLC worktree cannot see it. "
+                f"Commit and push it to {base_ref}, then run again.{extra}",
+            )
+        if mine.read_bytes() not in versions:
+            log_event(f"note: the {label} {rel} in your checkout differs from the one this run uses (from {seen}); push your version if it is the one you want")
+
+
 def ensure_branch(root: Path, cfg: dict, s: Slice, base: str, run_dir: Path) -> str:
     branch = f"{cfg.get('branch_prefix', 'adlc/')}{s.id}"
-    switched = run(["git", "switch", "-q", branch], cwd=root)
-    if switched.returncode != 0:
+    if run(["git", "show-ref", "--verify", "--quiet", f"refs/heads/{branch}"], cwd=root).returncode == 0:
+        git_or_stop(
+            root,
+            run_dir,
+            ["switch", "-q", branch],
+            f"STOPPED: could not switch to {branch}. If it is checked out in another checkout, switch that one to a different branch first.",
+        )
+        log_event(f"branch {branch}: reused")
+    else:
         git_or_stop(root, run_dir, ["switch", "-q", "-c", branch, base], f"STOPPED: could not create or switch to {branch}")
         log_event(f"branch {branch}: created from {base}")
-    else:
-        log_event(f"branch {branch}: reused")
     return branch
 
 
@@ -1226,6 +1371,8 @@ def resume_point(prog: Progress, cfg: dict, more_attempts: int = 0) -> tuple[int
 def next_step(prog: Progress, cfg: dict) -> str:
     if prog.get("done"):
         return "nothing; the run finished"
+    if prog.get("regression"):
+        return "the fix for the full chain" if prog.get("fixing") else "the full chain"
     if prog.get("merged"):
         return "the done check on the base branch"
     if prog.get("passed"):
@@ -1235,7 +1382,10 @@ def next_step(prog: Progress, cfg: dict) -> str:
     first, allowed = resume_point(prog, cfg)
     if first > allowed:
         return f"build attempt {first}, which needs --more-attempts (all {allowed} are used)"
-    for step, name in (("build", "build"), ("check", "done check"), ("review", "review"), ("pr_review", "PR review"), ("full_check", "full done check")):
+    steps = [("build", "build"), ("check", "done check"), ("review", "review"), ("pr_review", "PR review")]
+    if not prog.get("defer_full"):
+        steps.append(("full_check", "full done check"))
+    for step, name in steps:
         if not prog.did(step, first):
             return f"the {name} of attempt {first}"
     return f"finishing attempt {first}"
@@ -1258,7 +1408,13 @@ def resumable_run(root: Path, slice_id: str | None = None) -> Path | None:
 
 
 def run_one(
-    root: Path, cfg: dict, s: Slice, resume: Path | None = None, more_attempts: int = 0, accept_protected: bool = False
+    root: Path,
+    cfg: dict,
+    s: Slice,
+    resume: Path | None = None,
+    more_attempts: int = 0,
+    accept_protected: bool = False,
+    defer_full: bool = False,
 ) -> None:
     base = cfg.get("base_branch", "main")
     if resume:
@@ -1269,6 +1425,7 @@ def run_one(
         if (rd / "STOPPED").exists():
             (rd / "STOPPED").rename(rd / f"STOPPED.{count}")
         prog.set(resumes=count)
+        defer_full = bool(prog.get("defer_full"))
         log_event(f"=== slice {s.id}: resuming run {rd} at {next_step(prog, cfg)}")
         append_report(root, f"\n## {s.id} resumed ({dt.datetime.now():%Y-%m-%d %H:%M})\n")
     else:
@@ -1276,7 +1433,7 @@ def run_one(
         rd = run_folder(root, s.id)
         prog = Progress(rd)
         note_current_run(rd)
-        write_run_prompts(root, s, rd)
+        write_run_prompts(root, s, rd, worktree_path(root, cfg) if worktree_enabled(cfg) else None)
         log_event(f"=== slice {s.id}: run {rd}")
         if earlier:
             log_event(f"note: run {earlier.name} of this slice stopped earlier; `adlc resume {earlier.name}` continues it without redoing finished steps")
@@ -1288,27 +1445,51 @@ def run_one(
         stop(rd, f"STOPPED: preflight failed, no worker was started: {'; '.join(problems)}")
     log_event(f"preflight: ok ({shutil.disk_usage(root).free / 2**30:.0f} GiB free)")
 
+    # `root` is the repo the driver was started in; it keeps the queue, state and run folders.
+    # `work` is where the slice's code is checked out and where workers and checks run: the ADLC
+    # worktree when `worktree` is on, else `root`. A resumed run stays in the mode it started in.
+    use_worktree = bool(prog.get("worktree")) if resume else worktree_enabled(cfg)
+    work = root
+    base_ref = base
+    if use_worktree:
+        recorded = Path(str(prog.get("worktree"))) if resume else None
+        if recorded and is_worktree_of(root, recorded):
+            work = recorded
+        else:
+            if recorded:
+                log_event(f"worktree {recorded} is gone; uncommitted work in it is lost, the slice branch and its commits are kept")
+            work = ensure_worktree(root, cfg, rd)
+            if resume:
+                prog.set(worktree=str(work))
+        log_event(f"worktree: slice work happens in {work}; the checkout at {root} is not touched")
+
     if resume:
         branch = str(prog.get("branch"))
         base = str(prog.get("base") or base)
+        base_ref = str(prog.get("base_ref") or base)
         first_attempt, attempts = resume_point(prog, cfg, more_attempts)
         prog.set(attempts_allowed=attempts)
         if not prog.get("merged"):
             mid_build = bool(prog.get("plan")) and not prog.get("passed") and not prog.did("build", first_attempt)
-            if current_branch(root) != branch:
-                ensure_clean_tree(root, rd)
-                git_or_stop(root, rd, ["switch", "-q", branch], f"STOPPED: could not switch to {branch}")
+            if current_branch(work) != branch:
+                ensure_clean_tree(work, rd, use_worktree)
+                git_or_stop(
+                    work,
+                    rd,
+                    ["switch", "-q", branch],
+                    f"STOPPED: could not switch to {branch}. If it is checked out in another checkout, switch that one to a different branch first.",
+                )
             elif not mid_build:
-                ensure_clean_tree(root, rd)
+                ensure_clean_tree(work, rd, use_worktree)
             else:
-                dirty = run(["git", "status", "--porcelain", "--", ".", ":(exclude).wins-adlc"], cwd=root).stdout.strip().splitlines()
+                dirty = run(["git", "status", "--porcelain", "--", ".", ":(exclude).wins-adlc"], cwd=work).stdout.strip().splitlines()
                 if dirty:
                     log_event(f"keeping {len(dirty)} uncommitted change(s) left by the interrupted build")
                     note = "The previous build was interrupted. Its unfinished changes are still in the working tree; review them before continuing."
                     old = (rd / "feedback.txt").read_text(encoding="utf-8") if (rd / "feedback.txt").exists() else ""
                     if note not in old:
                         (rd / "feedback.txt").write_text((old.rstrip("\n") + "\n" if old else "") + note + "\n", encoding="utf-8")
-            guard_now = fingerprint(root, cfg, rd / f"guard-resume-{prog.get('resumes')}.txt")
+            guard_now = fingerprint(work, cfg, rd / f"guard-resume-{prog.get('resumes')}.txt")
             if guard_now != prog.get("guard"):
                 if not accept_protected:
                     stop(
@@ -1320,47 +1501,69 @@ def run_one(
                 log_event("protected files changed since the run started; accepted by --accept-protected-changes")
                 prog.set(guard=guard_now)
         guard_before = str(prog.get("guard"))
-        base_sha = run(["git", "rev-parse", base], cwd=root, check=True).stdout.strip()
+        base_sha = run(["git", "rev-parse", base_ref], cwd=work, check=True).stdout.strip()
         if base_sha != prog.get("base_sha"):
-            log_event(f"note: {base} moved from {str(prog.get('base_sha'))[:10]} to {base_sha[:10]} since this run started")
+            log_event(f"note: {base_ref} moved from {str(prog.get('base_sha'))[:10]} to {base_sha[:10]} since this run started")
             prog.set(base_sha=base_sha)
     else:
-        ensure_clean_tree(root, rd)
-        base_sha = update_base(root, cfg, rd)
+        ensure_clean_tree(work, rd, use_worktree, fresh=True)
+        if use_worktree:
+            base_ref, base_sha = checkout_base_in_worktree(work, cfg, rd)
+        else:
+            base_sha = update_base(root, cfg, rd)
 
-        if (
-            check_executable(root, s.check)
-            and run_check(root, s.check, rd / "check-before-base.log", "fast") == 0
-            and run_check(root, s.check, rd / "check-before-base-full.log") == 0
+        # While a queue defers the chain, a slice that already passes its own check is done.
+        # The full chain runs once, later, instead of here.
+        if check_executable(work, s.check) and run_check(work, s.check, rd / "check-before-base.log", "fast") == 0 and (
+            defer_full or run_check(work, s.check, rd / "check-before-base-full.log") == 0
         ):
             mark_state(root, s.id, "done", "already passed on base")
-            append_report(root, f"- DONE: `{s.check}` already passes on `{base}`.")
-            log_event(f"DONE {s.id}: check already passes on {base}")
+            append_report(root, f"- DONE: `{s.check}` already passes on `{base_ref}`.")
+            log_event(f"DONE {s.id}: check already passes on {base_ref}")
             note_current_run(None)
             return
 
-        branch = ensure_branch(root, cfg, s, base, rd)
-        created_check = ensure_done_check(root, cfg, s, rd)
+        if use_worktree:
+            stop_if_inputs_not_pushed(root, work, s, f"{cfg.get('branch_prefix', 'adlc/')}{s.id}", base_ref, rd)
+        branch = ensure_branch(work, cfg, s, base_ref, rd)
+        created_check = ensure_done_check(work, cfg, s, rd)
 
         # The fast part is a subset of the full check, so failing it proves the full check fails too.
-        first = run_check(root, s.check, rd / "check-before.log", "fast")
-        if first == 0:
-            hint = f" An earlier run of this slice can be continued with `adlc resume {earlier.name}`." if earlier else ""
-            stop(rd, f"STOPPED: done check already passes on the slice branch before build; fail-first gate not proven.{hint}")
-        log_event("fail-first gate: OK (done check fails before build)")
+        if created_check:
+            # The check author's proof run just failed on this same code; running the check again would show nothing new.
+            log_event("fail-first gate: OK (the new done check failed before build; see the check-author-proof log)")
+        else:
+            first = run_check(work, s.check, rd / "check-before.log", "fast")
+            if first == 0:
+                hint = f" An earlier run of this slice can be continued with `adlc resume {earlier.name}`." if earlier else ""
+                stop(rd, f"STOPPED: done check already passes on the slice branch before build; fail-first gate not proven.{hint}")
+            log_event("fail-first gate: OK (done check fails before build)")
 
         if created_check:
-            commit_if_needed(root, s, 0, f"ADLC {s.id} done check")
+            commit_if_needed(work, s, 0, f"ADLC {s.id} done check")
 
-        guard_before = fingerprint(root, cfg, rd / "guard-before.txt")
+        guard_before = fingerprint(work, cfg, rd / "guard-before.txt")
         first_attempt, attempts = 1, cfg_int(cfg, "attempts", 3)
-        prog.set(slice=s.id, branch=branch, base=base, base_sha=base_sha, guard=guard_before, fail_first=True, attempts_allowed=attempts)
+        prog.set(
+            slice=s.id,
+            branch=branch,
+            base=base,
+            base_ref=base_ref,
+            base_sha=base_sha,
+            worktree=str(work) if use_worktree else "",
+            guard=guard_before,
+            fail_first=True,
+            attempts_allowed=attempts,
+            defer_full=defer_full,
+        )
+        if defer_full:
+            log_event("full chain: not run for this slice; it runs once at the end of the queue")
 
     if not prog.get("plan"):
         if not command_for_role(cfg, "plan"):
             log_event(f"planner prompt: {rd / 'planner.md'}")
             stop(rd, "STOPPED: no plan worker configured", 2)
-        code = run_role("plan", root, cfg, s, rd, 0, rd / "plan.log")
+        code = run_role("plan", work, cfg, s, rd, 0, rd / "plan.log")
         if code != 0:
             stop(rd, f"STOPPED: plan worker exited {code}", code)
         prog.set(plan=True)
@@ -1388,29 +1591,34 @@ def run_one(
         prog.set(attempt=attempt, attempt_over=False)
 
         if not prog.did("build", attempt):
-            code = run_role("build", root, cfg, s, rd, attempt, rd / f"build-{attempt}.log")
+            code = run_role("build", work, cfg, s, rd, attempt, rd / f"build-{attempt}.log")
             if code != 0:
                 attempt_failed(f"build worker exited {code}; see build-{attempt}.log")
                 continue
-            guard_after = fingerprint(root, cfg, rd / f"guard-after-{attempt}.txt")
+            guard_after = fingerprint(work, cfg, rd / f"guard-after-{attempt}.txt")
             if guard_after != guard_before:
                 stop(rd, "STOPPED: protected spec/check files changed during build")
-            if current_branch(root) != branch or run(["git", "rev-parse", base], cwd=root, check=True).stdout.strip() != base_sha:
+            if use_worktree:
+                # The base here is the remote's branch, which a fetch may move, and the local base branch
+                # belongs to the user's checkout. So only the worktree's own branch is guarded.
+                if current_branch(work) != branch:
+                    stop(rd, f"STOPPED: build left the ADLC worktree on {current_branch(work) or 'a detached commit'} instead of {branch}")
+            elif current_branch(root) != branch or run(["git", "rev-parse", base], cwd=root, check=True).stdout.strip() != base_sha:
                 stop(rd, f"STOPPED: build changed branch or moved {base}")
-            commit_if_needed(root, s, attempt)
+            commit_if_needed(work, s, attempt)
             prog.mark("build", attempt)
 
         if not prog.did("check", attempt):
-            check_code = run_check(root, s.check, rd / f"check-{attempt}.log", "fast")
+            check_code = run_check(work, s.check, rd / f"check-{attempt}.log", "fast")
             if check_code != 0:
                 attempt_failed(f"done check still fails; see check-{attempt}.log")
                 continue
             prog.mark("check", attempt)
 
         if not prog.did("review", attempt):
-            diff = run(["git", "diff", f"{base}...HEAD"], cwd=root)
+            diff = run(["git", "diff", f"{base_ref}...HEAD"], cwd=work)
             (rd / f"diff-{attempt}.patch").write_text(diff.stdout, encoding="utf-8")
-            code = run_role("review", root, cfg, s, rd, attempt, rd / f"review-{attempt}.log", {"ADLC_DIFF_FILE": str(rd / f"diff-{attempt}.patch")})
+            code = run_role("review", work, cfg, s, rd, attempt, rd / f"review-{attempt}.log", {"ADLC_DIFF_FILE": str(rd / f"diff-{attempt}.patch")})
             if code != 0:
                 attempt_failed(f"review worker exited {code}; see review-{attempt}.log")
                 continue
@@ -1423,9 +1631,9 @@ def run_one(
             if not command_for_role(cfg, "pr_review"):
                 log_event(f"pr reviewer prompt: {rd / 'pr-reviewer.md'}")
                 stop(rd, "STOPPED: no pr_review worker configured; PR review gate cannot run", 2)
-            pr = create_or_update_pr(root, cfg, s, branch, rd, pr)
+            pr = create_or_update_pr(work, cfg, s, branch, rd, pr)
             prog.set(pr=pr)
-            code = run_role("pr_review", root, cfg, s, rd, attempt, rd / f"pr-review-{attempt}.log", {"ADLC_PR": pr})
+            code = run_role("pr_review", work, cfg, s, rd, attempt, rd / f"pr-review-{attempt}.log", {"ADLC_PR": pr})
             if code != 0:
                 attempt_failed(f"PR review worker exited {code}; see pr-review-{attempt}.log")
                 continue
@@ -1435,8 +1643,9 @@ def run_one(
             prog.mark("pr_review", attempt)
 
         # The full check (earlier checks, slow benchmarks) runs once, after the reviewers pass, not after every build.
-        if has_fast_mode(root, s.check) and not prog.did("full_check", attempt):
-            if run_check(root, s.check, rd / f"check-full-{attempt}.log") != 0:
+        # A queue run defers it: one chain at the end of the queue instead of one per slice.
+        if not defer_full and has_fast_mode(work, s.check) and not prog.did("full_check", attempt):
+            if run_check(work, s.check, rd / f"check-full-{attempt}.log") != 0:
                 attempt_failed(f"the fast part of the done check passes, but the full check fails; see check-full-{attempt}.log")
                 continue
             prog.mark("full_check", attempt)
@@ -1451,22 +1660,35 @@ def run_one(
 
     if ships:
         if not prog.get("merged"):
-            push_branch(root, cfg, branch, rd)
-            pr = pr or make_pr(root, cfg, s, branch, rd)
+            push_branch(work, cfg, branch, rd)
+            pr = pr or make_pr(work, cfg, s, branch, rd)
             prog.set(pr=pr)
-            merge_pr(root, cfg, s, pr, rd)
+            merge_pr(work, cfg, s, pr, rd)
             prog.set(merged=True)
         remote = cfg.get("remote", "origin")
-        git_or_stop(root, rd, ["switch", "-q", base], f"STOPPED: could not switch to {base} after merge")
-        git_or_stop(root, rd, ["pull", "-q", "--ff-only", remote, base], f"STOPPED: could not pull {base} after merge")
-        main_code = run_check(root, s.check, rd / "check-main.log")
+        if use_worktree:
+            # The merged base is checked in the worktree. The user's checkout and local base branch are left alone.
+            git_or_stop(work, rd, ["fetch", "-q", remote], f"STOPPED: could not fetch {remote} after merge")
+            git_or_stop(work, rd, ["switch", "-q", "--detach", base_ref], f"STOPPED: could not check out {base_ref} after merge")
+        else:
+            git_or_stop(root, rd, ["switch", "-q", base], f"STOPPED: could not switch to {base} after merge")
+            git_or_stop(root, rd, ["pull", "-q", "--ff-only", remote, base], f"STOPPED: could not pull {base} after merge")
+        if defer_full:
+            mark_state(root, s.id, "done", str(pr))
+            prog.set(done=True)
+            append_report(root, f"- DONE: merged {pr}. `{s.check}` passed its own check. The full chain runs once at the end of the queue. Evidence: `{rd}`.")
+            log_event(f"DONE {s.id}: merged {pr}; full chain deferred" + (f"; `git pull` in {root} brings your checkout up to date" if use_worktree else ""))
+            notify(f"ADLC slice done: {root.name}", f"{s.id} merged {pr}")
+            note_current_run(None)
+            return
+        main_code = run_check(work, s.check, rd / "check-main.log")
         if main_code != 0:
-            append_report(root, f"- MERGED {pr}, but `{s.check}` fails on `{base}`. Evidence: `{rd / 'check-main.log'}`.")
-            stop(rd, f"MERGED {pr}, but the done check fails on {base}")
+            append_report(root, f"- MERGED {pr}, but `{s.check}` fails on `{base_ref}`. Evidence: `{rd / 'check-main.log'}`.")
+            stop(rd, f"MERGED {pr}, but the done check fails on {base_ref}")
         mark_state(root, s.id, "done", str(pr))
         prog.set(done=True)
-        append_report(root, f"- DONE: merged {pr}. `{s.check}` passes on `{base}`. Evidence: `{rd}`.")
-        log_event(f"DONE {s.id}: merged {pr}")
+        append_report(root, f"- DONE: merged {pr}. `{s.check}` passes on `{base_ref}`. Evidence: `{rd}`.")
+        log_event(f"DONE {s.id}: merged {pr}" + (f"; `git pull` in {root} brings your checkout up to date" if use_worktree else ""))
         notify(f"ADLC slice done: {root.name}", f"{s.id} merged {pr}")
     else:
         mark_state(root, s.id, "done", str(rd))
@@ -1489,7 +1711,199 @@ def stop_requested(root: Path) -> bool:
     return (adlc_dir(root) / "STOP").exists()
 
 
+def chain_tips(root: Path) -> list[Slice]:
+    """Done slices whose check is not an earlier slice's previous check. One full run of a tip covers the chain behind it."""
+    slices = read_slices(root)
+    done = [s for s in slices if read_state(root).get(s.id, ["", ""])[1:2] == ["done"] and s.check]
+    covered = {s.previous for s in slices if s.previous}
+    return [s for s in done if s.check not in covered]
+
+
+def open_code_checkout(root: Path, cfg: dict, run_dir: Path, prog: Progress, resume: bool) -> tuple[Path, bool]:
+    """The checkout where checks and the fix run: the ADLC worktree, or the repo when the worktree is off."""
+    use_worktree = bool(prog.get("worktree")) if resume else worktree_enabled(cfg)
+    if not use_worktree:
+        return root, False
+    recorded = Path(str(prog.get("worktree"))) if resume and prog.get("worktree") else None
+    if recorded and is_worktree_of(root, recorded):
+        work = recorded
+    else:
+        if recorded:
+            log_event(f"worktree {recorded} is gone; uncommitted work in it is lost, the slice branch and its commits are kept")
+        work = ensure_worktree(root, cfg, run_dir)
+        prog.set(worktree=str(work))
+    log_event(f"worktree: the full chain runs in {work}; the checkout at {root} is not touched")
+    return work, True
+
+
+def sync_base(work: Path, cfg: dict, run_dir: Path, use_worktree: bool) -> tuple[str, str]:
+    base = cfg.get("base_branch", "main")
+    if use_worktree:
+        return checkout_base_in_worktree(work, cfg, run_dir)
+    remote = cfg.get("remote", "origin")
+    git_or_stop(work, run_dir, ["fetch", "-q", remote], f"STOPPED: could not fetch {remote}")
+    git_or_stop(work, run_dir, ["switch", "-q", base], f"STOPPED: could not switch to {base}")
+    git_or_stop(work, run_dir, ["pull", "-q", "--ff-only", remote, base], f"STOPPED: could not update {base}")
+    sha = run(["git", "rev-parse", base], cwd=work, check=True).stdout.strip()
+    log_event(f"base {base} at {sha[:10]}")
+    return base, sha
+
+
+def repair_chain(
+    root: Path, cfg: dict, work: Path, use_worktree: bool, base: str, base_ref: str, tip: Slice, run_dir: Path, prog: Progress, more_attempts: int
+) -> None:
+    """The queue's full check failed. A builder fixes the code, then the same full check has to pass before it merges."""
+    fix = Slice(f"fix-{tip.id}", tip.spec, tip.section, tip.check, tip.previous)
+    branch = f"{cfg.get('branch_prefix', 'adlc/')}{fix.id}"
+    if not prog.get("branch"):
+        ensure_clean_tree(work, run_dir, use_worktree)
+        ensure_branch(work, cfg, fix, base_ref, run_dir)
+        guard = fingerprint(work, cfg, run_dir / "guard-before.txt")
+        prog.set(branch=branch, guard=guard, base=base, base_ref=base_ref, fixing=fix.id, attempts_allowed=cfg_int(cfg, "attempts", 3))
+        first, attempts = 1, cfg_int(cfg, "attempts", 3)
+    else:
+        branch = str(prog.get("branch"))
+        base = str(prog.get("base") or base)
+        base_ref = str(prog.get("base_ref") or base_ref)
+        first, attempts = resume_point(prog, cfg, more_attempts)
+        prog.set(attempts_allowed=attempts)
+        if current_branch(work) != branch:
+            ensure_clean_tree(work, run_dir, use_worktree)
+            git_or_stop(work, run_dir, ["switch", "-q", branch], f"STOPPED: could not switch to {branch}")
+        elif prog.get("attempt_over") or prog.did("build", first):
+            ensure_clean_tree(work, run_dir, use_worktree)
+        guard = str(prog.get("guard") or "")
+    ships = cfg_bool(cfg, "ship", True)
+    pr: str | None = str(prog.get("pr")) if prog.get("pr") else None
+    passed = False
+    for attempt in range(first, attempts + 1):
+        prog.set(attempt=attempt, attempt_over=False)
+        if not prog.did("build", attempt):
+            code = run_role("build", work, cfg, fix, run_dir, attempt, run_dir / f"build-{attempt}.log")
+            if code != 0:
+                feedback(run_dir, f"build worker exited {code}; see build-{attempt}.log")
+                prog.set(attempt_over=True)
+                continue
+            if guard and fingerprint(work, cfg) != guard:
+                stop(run_dir, "STOPPED: protected spec/check files changed during the fix")
+            if current_branch(work) != branch:
+                stop(run_dir, f"STOPPED: the fix left the checkout on {current_branch(work) or 'a detached commit'} instead of {branch}")
+            commit_if_needed(work, fix, attempt, f"ADLC fix {tip.id} attempt {attempt}")
+            prog.mark("build", attempt)
+        if not prog.did("check", attempt):
+            if run_check(work, tip.check, run_dir / f"check-{attempt}.log") != 0:
+                feedback(run_dir, f"the full check still fails; see check-{attempt}.log")
+                prog.set(attempt_over=True)
+                continue
+            prog.mark("check", attempt)
+        if not prog.did("review", attempt):
+            diff = run(["git", "diff", f"{base_ref}...HEAD"], cwd=work)
+            (run_dir / f"diff-{attempt}.patch").write_text(diff.stdout, encoding="utf-8")
+            code = run_role("review", work, cfg, fix, run_dir, attempt, run_dir / f"review-{attempt}.log", {"ADLC_DIFF_FILE": str(run_dir / f"diff-{attempt}.patch")})
+            if code != 0 or not review_passed(run_dir / f"review-{attempt}.log"):
+                feedback(run_dir, f"review did not pass; see review-{attempt}.log")
+                prog.set(attempt_over=True)
+                continue
+            prog.mark("review", attempt)
+        if ships and pr_review_enabled(cfg) and not prog.did("pr_review", attempt):
+            pr = create_or_update_pr(work, cfg, fix, branch, run_dir, pr)
+            prog.set(pr=pr)
+            code = run_role("pr_review", work, cfg, fix, run_dir, attempt, run_dir / f"pr-review-{attempt}.log", {"ADLC_PR": pr})
+            if code != 0 or not pr_review_passed(run_dir / f"pr-review-{attempt}.log"):
+                feedback(run_dir, f"PR review did not pass; see pr-review-{attempt}.log")
+                prog.set(attempt_over=True)
+                continue
+            prog.mark("pr_review", attempt)
+        prog.set(passed=attempt)
+        passed = True
+        break
+    if not passed:
+        stop(run_dir, f"STOPPED: the full chain still fails after {attempts} fixes. Branch {branch} kept. To give it more: `adlc resume {run_dir.name} --more-attempts N`.")
+    if ships and not prog.get("merged"):
+        push_branch(work, cfg, branch, run_dir)
+        pr = pr or make_pr(work, cfg, fix, branch, run_dir)
+        prog.set(pr=pr)
+        merge_pr(work, cfg, fix, pr, run_dir)
+        prog.set(merged=True)
+        log_event(f"regression: merged the fix for {tip.check} ({pr})")
+
+
+def run_regression(root: Path, cfg: dict, resume: Path | None = None, more_attempts: int = 0) -> None:
+    """Run the full chain once, on the merged base. When it fails, a builder fixes it and the chain is run again."""
+    if not cfg_bool(cfg, "ship", True):
+        log_event("regression: ship is off, so the slices are not together on the base branch; the full chain was not run")
+        return
+    if resume:
+        rd = resume
+        prog = Progress(rd)
+        note_current_run(rd)
+        count = int(prog.get("resumes") or 0) + 1
+        if (rd / "STOPPED").exists():
+            (rd / "STOPPED").rename(rd / f"STOPPED.{count}")
+        prog.set(resumes=count)
+        log_event(f"=== regression: resuming {rd} at {next_step(prog, cfg)}")
+    else:
+        rd = run_folder(root, "regression")
+        prog = Progress(rd)
+        note_current_run(rd)
+        prog.set(regression=True, slice="regression", fail_first=True)
+        log_event(f"=== regression: full chain once, on the merged base; run {rd}")
+        append_report(root, f"\n## regression ({dt.datetime.now():%Y-%m-%d %H:%M})\n")
+    tips = chain_tips(root)
+    if not tips:
+        log_event("regression: no done check to run")
+        prog.set(done=True)
+        note_current_run(None)
+        return
+    write_run_prompts(root, tips[-1], rd, worktree_path(root, cfg) if worktree_enabled(cfg) else None)
+    work, use_worktree = open_code_checkout(root, cfg, rd, prog, bool(resume))
+    passed = set(prog.get("passed_checks") or [])
+    if not prog.get("fixing"):
+        base, _sha = sync_base(work, cfg, rd, use_worktree)
+        base_ref = base
+        for tip in tips:
+            if tip.check in passed:
+                continue
+            log_event(f"regression: {tip.check} (full), covering the chain behind it")
+            if run_check(work, tip.check, rd / f"chain-{tip.id}.log") != 0:
+                text = (rd / f"chain-{tip.id}.log").read_text(encoding="utf-8", errors="replace").splitlines()
+                tail = "\n".join(text[-80:])
+                feedback(
+                    rd,
+                    "The full check for the queue failed. The slice's own check passed; this failure is in the wider "
+                    "chain (earlier checks or the slow gates). Fix the code so the full check passes. Do not weaken, "
+                    f"skip, or delete checks.\n\n{tail}",
+                )
+                prog.set(fixing=tip.id, tip=tip.id, branch="", pr="", merged=False, passed=False, steps={}, attempt=0, attempt_over=False)
+                append_report(root, f"- full chain failed at `{tip.check}`. A fix is starting. Evidence: `{rd / f'chain-{tip.id}.log'}`.")
+                repair_chain(root, cfg, work, use_worktree, cfg.get("base_branch", "main"), base_ref, tip, rd, prog, more_attempts)
+                base, _sha = sync_base(work, cfg, rd, use_worktree)
+                if run_check(work, tip.check, rd / f"chain-{tip.id}-after.log") != 0:
+                    stop(rd, f"STOPPED: the fix merged, but `{tip.check}` still fails on {base_ref}")
+            passed.add(tip.check)
+            prog.set(passed_checks=sorted(passed), fixing="")
+    else:
+        tip = next(s for s in tips if s.id == prog.get("tip"))
+        repair_chain(root, cfg, work, use_worktree, cfg.get("base_branch", "main"), str(prog.get("base_ref") or cfg.get("base_branch", "main")), tip, rd, prog, more_attempts)
+        base_ref, _sha = sync_base(work, cfg, rd, use_worktree)
+        if run_check(work, tip.check, rd / f"chain-{tip.id}-after.log") != 0:
+            stop(rd, f"STOPPED: the fix merged, but `{tip.check}` still fails on {base_ref}")
+        passed.add(tip.check)
+        prog.set(passed_checks=sorted(passed), fixing="")
+    names = ", ".join(s.check for s in tips)
+    prog.set(done=True)
+    append_report(root, f"- DONE: the full chain passed ({names}). Evidence: `{rd}`.")
+    log_event(f"regression: passed ({names})")
+    notify(f"ADLC chain passed: {root.name}", names)
+    note_current_run(None)
+
+
 def run_all(root: Path, cfg: dict) -> None:
+    # 1 keeps the old behaviour, a full check before each slice merges. 0 runs the chain once, when the queue finishes.
+    # Any larger number runs it after that many slices, and again at the end for whatever is left over.
+    every = cfg_int(cfg, "full_check_every", 0)
+    defer = every != 1
+    done_since = 0
     while True:
         if stop_requested(root):
             log_event(f"STOP requested by {adlc_dir(root) / 'STOP'}; driver exiting")
@@ -1497,6 +1911,8 @@ def run_all(root: Path, cfg: dict) -> None:
             return
         s = next_queued_slice(root)
         if not s:
+            if defer and done_since and (every == 0 or done_since % every != 0):
+                run_regression(root, cfg)
             log_event("all queued slices done; driver exiting")
             append_report(root, "\nAll queued slices done.")
             notify(f"ADLC finished: {root.name}", "all queued slices done")
@@ -1505,7 +1921,10 @@ def run_all(root: Path, cfg: dict) -> None:
         if problems:
             append_report(root, f"- STOPPED before `{s.id}`: {'; '.join(problems)}.")
             ensure_provider_login(cfg)
-        run_one(root, cfg, s)
+        run_one(root, cfg, s, defer_full=defer)
+        done_since += 1
+        if defer and every > 1 and done_since % every == 0:
+            run_regression(root, cfg)
 
 
 def pid_alive(pid: int) -> bool:
@@ -1675,6 +2094,26 @@ def cmd_resume(args: argparse.Namespace) -> None:
             die("no stopped run to resume; start one with `adlc run <slice>`")
         path = found
     prog = Progress(path)
+    if prog.get("regression"):
+        if prog.get("done"):
+            die(f"{path.name} already finished the full chain")
+        if args.detach:
+            ensure_provider_login(cfg, offer_login=True)
+            driver_args = ["resume", path.name]
+            if args.more_attempts:
+                driver_args += ["--more-attempts", str(args.more_attempts)]
+            if args.all:
+                driver_args.append("--all")
+            start_detached(root, cfg, "resume-regression", driver_args)
+            return
+        refuse_second_driver(root)
+        start_logging(root, cfg)
+        log_event(f"driver start: pid={os.getpid()} resume {path.name} repo={root} events={adlc_dir(root) / 'events.log'}")
+        ensure_provider_login(cfg, offer_login=True)
+        run_regression(root, cfg, resume=path, more_attempts=args.more_attempts)
+        if args.all:
+            run_all(root, cfg)
+        return
     if not prog.get("fail_first"):
         if (path / "context.json").exists() and not prog.path.exists():
             die(f"{path.name} has no progress record: it stopped before its done check was proven, or was made by an older adlc. Start the slice again with `adlc run <slice>`.")
