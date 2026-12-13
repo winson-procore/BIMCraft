@@ -1,5 +1,6 @@
 //! The built-in apartment family (`residential-multifamily-low-rise`): reviewed and delivered on five outlines up to 180 m²,
-//! builds 20 seeds without `allow_unreviewed`, and writes identical files on repeat runs. No room kind is quoted here.
+//! builds 20 seeds without `allow_unreviewed`, writes identical files on repeat runs, and opens no bath onto the spine. No room
+//! kind is quoted here.
 
 use super::family::{self, Family};
 use super::{Request, build, build_family};
@@ -34,6 +35,38 @@ fn residential_multifamily_builds_20_seeds_refuses_unreviewed_and_is_determinist
     let second = build(&first_req, false).unwrap_or_else(|e| panic!("seed 1 second run: {e}"));
     assert_eq!(first.topology_hash, second.topology_hash);
     assert_eq!(first.files, second.files);
+}
+
+/// The baths open off the lobby or a bedroom: in 20 built plans no door or opening joins a room of a bath's kind (one that
+/// holds a WC) to a room on the spine. Both kinds come from the family file.
+#[test]
+fn residential_multifamily_no_bath_opens_onto_the_spine() {
+    let fam = Family::parse(family::builtin(NAME).expect("built-in apartment family")).expect("parses");
+    let spine: std::collections::BTreeSet<&str> =
+        fam.types.iter().filter(|t| t.place == family::Place::Spine).map(|t| t.kind.as_str()).collect();
+    let wet: std::collections::BTreeSet<&str> =
+        fam.types.iter().filter(|t| t.contents.iter().any(|c| c.family == "WC")).map(|t| t.kind.as_str()).collect();
+    assert!(!spine.is_empty() && !wet.is_empty() && spine.is_disjoint(&wet), "spine {spine:?}, wet {wet:?}");
+
+    let mut wet_rooms = 0;
+    for seed in 1..=20u64 {
+        let req = Request::new(NAME.into(), seed, 6 + (seed % 5) as i64, 0, None, false);
+        let built = build(&req, false).unwrap_or_else(|e| panic!("seed {seed}: {e}"));
+        let text = built.files.iter().find(|(n, _)| *n == "topology-graph.json").map(|(_, t)| t.as_str()).expect("a graph");
+        let topo: serde_json::Value = serde_json::from_str(text).expect("a JSON graph");
+        let kind_of: std::collections::BTreeMap<&str, &str> =
+            topo["nodes"].as_array().into_iter().flatten().filter_map(|n| Some((n["id"].as_str()?, n["kind"].as_str()?))).collect();
+        wet_rooms += kind_of.values().filter(|k| wet.contains(*k)).count();
+        for e in topo["edges"].as_array().into_iter().flatten() {
+            let (Some(a), Some(b)) = (e["from"].as_str().and_then(|a| kind_of.get(a)), e["to"].as_str().and_then(|b| kind_of.get(b)))
+            else {
+                continue;
+            };
+            let joins = (wet.contains(a) && spine.contains(b)) || (wet.contains(b) && spine.contains(a));
+            assert!(!joins, "seed {seed}: {} links a {a} room to a {b} room on the spine", e["id"]);
+        }
+    }
+    assert!(wet_rooms >= 20, "every plan has a bath: {wet_rooms} in 20 plans");
 }
 
 /// `deliver.shapes` and `deliver.area_m2` are refused when wrong, naming the key and what to fix.

@@ -5,7 +5,7 @@
  "building_type": "residential (multifamily low-rise)",
  "review": {
   "status": "reviewed",
-  "note": "An apartment whose living room is the spine, with no hall and no balcony. Counts, sizes and links are the project's own choices. Its look report was approved for delivery by Winson Chu on December 12, 2026."
+  "note": "An apartment whose living room is the spine, with no corridor and no balcony: a small lobby off the living room holds the bath, so no bath opens onto the living or dining room, and a bedroom may have an en-suite of its own. Counts, sizes and links are the project's own choices. Its look was approved for delivery by Winson Chu on December 12, 2026, from the trial."
  },
  "entry": {
   "rooms": [
@@ -165,15 +165,32 @@
     }
    ]
   },
+  "lobby": {
+   "kind": "hall",
+   "name": "Lobby",
+   "role": "circulation",
+   "place": "off_spine",
+   "count": [
+    1,
+    1
+   ],
+   "area_m2": [
+    3.0,
+    5.5
+   ],
+   "max_side_ratio": 4.0,
+   "min_side_mm": 1100,
+   "max_links": 5
+  },
   "bath": {
    "kind": "bath",
    "name": "Bath",
    "role": "private",
-   "place": "off_spine",
+   "place": "beside_parent",
    "weight": 2,
    "count": [
     1,
-    2
+    1
    ],
    "area_m2": [
     2.5,
@@ -206,6 +223,55 @@
      "against": "wall"
     }
    ]
+  },
+  "ensuite": {
+   "kind": "bath",
+   "name": "En-suite",
+   "role": "private",
+   "place": "beside_parent",
+   "weight": 1,
+   "count": [
+    0,
+    1
+   ],
+   "area_m2": [
+    2.5,
+    8.0
+   ],
+   "max_side_ratio": 3.0,
+   "min_side_mm": 1500,
+   "max_links": 2,
+   "contents": [
+    {
+     "family": "WC",
+     "types": [
+      "400 x 650"
+     ],
+     "count": [
+      1,
+      1
+     ],
+     "against": "wall"
+    },
+    {
+     "family": "Washbasin",
+     "types": [
+      "500 x 400"
+     ],
+     "count": [
+      0,
+      1
+     ],
+     "against": "wall"
+    }
+   ],
+   "per": {
+    "room": "bedroom",
+    "count": [
+     0,
+     1
+    ]
+   }
   },
   "storage": {
    "kind": "storage",
@@ -300,6 +366,15 @@
   },
   {
    "from": "living",
+   "to": "lobby",
+   "use": "parent",
+   "types": [
+    "cased",
+    "single"
+   ]
+  },
+  {
+   "from": "living",
    "to": "bedroom",
    "use": "parent",
    "types": [
@@ -307,17 +382,16 @@
    ]
   },
   {
-   "from": "living",
+   "from": "lobby",
    "to": "bath",
    "use": "parent",
-   "weight": 2,
    "types": [
     "single"
    ]
   },
   {
    "from": "bedroom",
-   "to": "bath",
+   "to": "ensuite",
    "use": "parent",
    "types": [
     "single"
