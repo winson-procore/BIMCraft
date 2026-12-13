@@ -421,12 +421,14 @@ fn windows(rooms: &[RoomIn], walls: &[WallAt], boxes: &[DoorBox], ext_half: f64)
     (out, zones)
 }
 
-/// The point on the wall's centre line for the window at `t` along the face, and its span along it, when it is on an exterior wall.
+/// The point on the wall's centre line for the window at `t` along the face, and its span along it, when the whole window fits on
+/// one exterior wall segment.
 fn centre(face: &Face, ext: &[Seg], t: f64, w: f64, ext_half: f64) -> Option<(P, (P, P))> {
     let p = add(face.a, mul(face.u, t));
+    let half = w / 2.0 + 1.0;
     let s = face.on.iter().map(|k| &ext[*k]).find(|s| {
         let (off, along) = on(s, p);
-        off.abs() <= ext_half + FACE_TOL && (0.0..=s.len).contains(&along)
+        off.abs() <= ext_half + FACE_TOL && along >= half && along <= s.len - half
     })?;
     let c = sub(p, mul(normal(s.u), on(s, p).0));
     Some((c, (sub(c, mul(face.u, w / 2.0)), add(c, mul(face.u, w / 2.0)))))

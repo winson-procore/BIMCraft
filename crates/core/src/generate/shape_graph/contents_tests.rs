@@ -225,3 +225,39 @@ fn windows_adapt_to_varied_exterior_wall_thicknesses() {
         }
     }
 }
+
+#[test]
+fn windows_never_overhang_a_split_exterior_wall_segment() {
+    // A 4,600 mm exterior face split into a 4,000 mm segment and a 600 mm stub (as happens when an interior wall meets it).
+    // Every placed window must fit wholly inside its hosting exterior wall segment.
+    let wt = WallThickness { exterior: 220, interior: 100 };
+    let half = wt.exterior / 2;
+    let poly = vec![[0.0, 0.0], [4600.0, 0.0], [4600.0, 3800.0], [0.0, 3800.0]];
+    let (x0, y0, x1, y1) = (-half, -half, 4600 + half, 3800 + half);
+    let split = 4000;
+    let wall = |a, b| WallAt { exterior: true, a, b };
+    let walls = vec![
+        wall([x0, y0], [split, y0]),
+        wall([split, y0], [x1, y0]),
+        wall([x1, y0], [x1, y1]),
+        wall([x1, y1], [x0, y1]),
+        wall([x0, y1], [x0, y0]),
+    ];
+    let p = place(&[room(&poly, true, &[])], &walls, &[], &[], wt);
+    assert!(!p.windows.is_empty());
+    for win in &p.windows {
+        let hw = win.width as f64 / 2.0;
+        let fits = walls.iter().any(|w| {
+            if w.a[1] == w.b[1] && win.at[1] == w.a[1] {
+                let (lo, hi) = (w.a[0].min(w.b[0]) as f64, w.a[0].max(w.b[0]) as f64);
+                win.at[0] as f64 - hw >= lo && win.at[0] as f64 + hw <= hi
+            } else if w.a[0] == w.b[0] && win.at[0] == w.a[0] {
+                let (lo, hi) = (w.a[1].min(w.b[1]) as f64, w.a[1].max(w.b[1]) as f64);
+                win.at[1] as f64 - hw >= lo && win.at[1] as f64 + hw <= hi
+            } else {
+                false
+            }
+        });
+        assert!(fits, "window {win:?} overhangs its hosting wall segment");
+    }
+}
