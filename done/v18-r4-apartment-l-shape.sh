@@ -10,13 +10,13 @@ set -euo pipefail
 # it is delivered on): no hash of its drawings, no exact family file, no comparison of the engine with base, so R5's check can run
 # this one. The look measures, R3's link rules and the receiver's wall rules are R3's check's own code, copied as it is.
 #
-# `max_side_ratio`: the kitchen's is 3.2; any other room type's is at most 3.5, or no more than it was in R3 (`lobby` 4.0,
+# `max_side_ratio`: the kitchen's is 3.2; any other room type's is at most 3.5, or no more than it was in R3 (`hall` 4.0,
 # `storage` 6.0; `living` and `dining`, on the spine, may stay null). That is R4's "any other size change ... with every
 # `max_side_ratio` at 3.5 or less" read so that the trial's file, which changed only the kitchen, passes.
 # The L's wing: the notch is the largest empty rectangle at a corner of the box round the plan's outline before bumps
 # (`manifest.json` `base_outline`, else `building-ir.json` `footprint.boundary`); the wing is the arm beside the notch that the
 # living room does not run along; the rooms filling it are those holding 10% or more of its area. The report names them; no gate
-# asks which kind it is (on R3's family the trial's kitchen gave way to the lobby and the bath).
+# asks which kind it is (on R3's family the trial's kitchen gave way to the hall and the bath).
 # R3's gates on the six outlines together are R3's numbers, each optional room type in 10 or more plans among them; on l_shape
 # alone (at most 20 plans) each optional type appears at least once, and every other gate is R3's as it stands.
 #
@@ -122,7 +122,7 @@ R3_RATIOS = {
     "dining": None,
     "kitchen": 2.5,
     "bedroom": 1.8,
-    "lobby": 4.0,
+    "hall": 4.0,
     "bath": 3.0,
     "ensuite": 3.0,
     "storage": 6.0,
@@ -136,7 +136,7 @@ EXPECTED_ROOMS = {
     "dining": {"kind": "dining"},
     "kitchen": {"kind": "kitchen"},
     "bedroom": {"kind": "bedroom"},
-    "lobby": {"kind": "hall"},
+    "hall": {"kind": "hall"},
     "bath": {"kind": "bath"},
     "ensuite": {"kind": "bath"},
     "storage": {"kind": "storage"},
@@ -425,8 +425,8 @@ def measure_plan(plan_dir):
 
 
 def plan_link_errors(tag, m):
-    """R3's links in one built plan: no bath-kind room off a living or dining room; the bath off the lobby alone; an
-    en-suite off its bedroom alone; the lobby off living or dining by a cased opening or a single door, and to the bath."""
+    """R3's links in one built plan: no bath-kind room off a living or dining room; the bath off the hall alone; an
+    en-suite off its bedroom alone; the hall off living or dining by a cased opening or a single door, and to the bath."""
     errs = []
     kind_of, type_of, adj, conns = m["kind_of"], m["type_of"], m["adj"], m["conns"]
     for (u, v), _ in conns.items():
@@ -436,8 +436,8 @@ def plan_link_errors(tag, m):
     for nid, t in type_of.items():
         nb = adj.get(nid, [])
         if t == "bath":
-            if [type_of.get(x) for x in nb] != ["lobby"]:
-                errs.append(f"{tag}: bath {nid} links to {[type_of.get(x) for x in nb]}, not the lobby alone")
+            if [type_of.get(x) for x in nb] != ["hall"]:
+                errs.append(f"{tag}: bath {nid} links to {[type_of.get(x) for x in nb]}, not the hall alone")
         elif t == "ensuite":
             if len(nb) != 1 or type_of.get(nb[0]) != "bedroom":
                 errs.append(f"{tag}: ensuite {nid} links to {[type_of.get(x) for x in nb]}, not its bedroom alone")
@@ -445,16 +445,16 @@ def plan_link_errors(tag, m):
             n_ens = sum(1 for x in nb if type_of.get(x) == "ensuite")
             if n_ens > 1:
                 errs.append(f"{tag}: bedroom {nid} has {n_ens} en-suites")
-        elif t == "lobby":
+        elif t == "hall":
             to_spine = [x for x in nb if type_of.get(x) in SPINE_TYPES]
             if not to_spine:
-                errs.append(f"{tag}: lobby {nid} links to no living or dining room ({[type_of.get(x) for x in nb]})")
+                errs.append(f"{tag}: hall {nid} links to no living or dining room ({[type_of.get(x) for x in nb]})")
             for x in to_spine:
                 c = set(conns.get(tuple(sorted((nid, x)))) or [])
                 if not c or not c <= LOBBY_TO_SPINE:
-                    errs.append(f"{tag}: lobby {nid} - {x} by {sorted(c)}, not a cased opening or a single door")
+                    errs.append(f"{tag}: hall {nid} - {x} by {sorted(c)}, not a cased opening or a single door")
             if not any(type_of.get(x) == "bath" for x in nb):
-                errs.append(f"{tag}: lobby {nid} does not link to the bath")
+                errs.append(f"{tag}: hall {nid} does not link to the bath")
     return errs
 
 
@@ -1552,7 +1552,7 @@ def rooms_gate(runs, opt_min):
             errs.append(f"{tag}: got {m['node_count']} rooms != requested {r['rooms']}")
         tc = collections.Counter(m["room_types"])
         kc = collections.Counter(m["kinds"])
-        if any(tc[t] != 1 for t in ("entry", "living", "kitchen", "lobby", "bath")) or tc["bedroom"] < 1:
+        if any(tc[t] != 1 for t in ("entry", "living", "kitchen", "hall", "bath")) or tc["bedroom"] < 1:
             errs.append(f"{tag}: bad room types {dict(tc)}")
         unknown = sorted(set(tc) - set(EXPECTED_ROOMS))
         if unknown:
@@ -1659,7 +1659,7 @@ else:
     report(
         "PASS",
         "r4_sample_rooms",
-        f"rooms as asked, one entry/living/kitchen/lobby/bath, a bedroom, kinds as R3's; plans with each optional type: " + "; ".join(room_notes),
+        f"rooms as asked, one entry/living/kitchen/hall/bath, a bedroom, kinds as R3's; plans with each optional type: " + "; ".join(room_notes),
     )
 
 link_errs = []
@@ -1675,8 +1675,8 @@ else:
     report(
         "PASS",
         "r4_sample_links",
-        f"{len(six_runs)} plans on the six outlines ({len(l_runs)} on l_shape): no bath-kind room off living or dining; the bath off the lobby "
-        "alone, each ensuite off one bedroom; the lobby off living or dining by cased or single, and to the bath",
+        f"{len(six_runs)} plans on the six outlines ({len(l_runs)} on l_shape): no bath-kind room off living or dining; the bath off the hall "
+        "alone, each ensuite off one bedroom; the hall off living or dining by cased or single, and to the bath",
     )
 
 summary_obj = {

@@ -22,7 +22,7 @@ set -euo pipefail
 # - the sample's plans of the six delivered outlines, judged on their generated graph and on their extracted graph (`run
 #   --script`, then `topology`, with each room's kind and role from the generated graph, as the engine does when a family names a
 #   pack): every rule but the outside-wall one passes on every plan, and the outside-wall rule on 95% or more. The outside-wall
-#   rule is shown to look at the walls: on a passing plan, a bedroom's boundary swapped with that of a lobby no outside wall
+#   rule is shown to look at the walls: on a passing plan, a bedroom's boundary swapped with that of a hall no outside wall
 #   touches fails it and nothing else; and its verdict agrees with this check's own measure of each bedroom's outside wall (from
 #   `building-ir.json`'s rectangles, at wall centre lines) wherever that measure is clear: 2.0 m or more passes, 0.6 m or less fails;
 # - the pack switched on in a copy of the family file (`pack_id` naming it), run with `--family-file` on the same runs: for every
@@ -548,7 +548,7 @@ else:
 # ---------------------------------------------------------------------------------------------------------------------
 # 10 and 11. Hand-made graphs in the generator's form: a whole apartment passes; each hand-broken copy fails what it breaks alone
 
-NEEDED_TYPES = ("entry", "living", "dining", "kitchen", "lobby", "bath", "ensuite", "bedroom", "storage", "laundry")
+NEEDED_TYPES = ("entry", "living", "dining", "kitchen", "hall", "bath", "ensuite", "bedroom", "storage", "laundry")
 
 
 def mk_node(t, label, i, area=None):
@@ -616,20 +616,20 @@ def add_node(g, t, label, kind=None, area=None):
 
 BASE_ROOMS = [
     ("entry", "entry", None), ("living", "living", None), ("dining", "dining", None), ("kitchen", "kitchen", None),
-    ("lobby", "lobby", None), ("bath", "bath", None), ("bedroom", "bedroom_1", None), ("bedroom", "bedroom_2", None),
+    ("hall", "hall", None), ("bath", "bath", None), ("bedroom", "bedroom_1", None), ("bedroom", "bedroom_2", None),
     ("ensuite", "ensuite", None), ("storage", "storage_1", None), ("storage", "storage_2", None), ("laundry", "laundry", None),
 ]
 BASE_LINKS = [
-    ("entry", "living"), ("living", "dining"), ("living", "kitchen"), ("living", "lobby"), ("living", "bedroom_1"),
-    ("living", "bedroom_2"), ("living", "laundry"), ("lobby", "bath"), ("bedroom_1", "ensuite"), ("bedroom_1", "storage_1"),
+    ("entry", "living"), ("living", "dining"), ("living", "kitchen"), ("living", "hall"), ("living", "bedroom_1"),
+    ("living", "bedroom_2"), ("living", "laundry"), ("hall", "bath"), ("bedroom_1", "ensuite"), ("bedroom_1", "storage_1"),
     ("bedroom_2", "storage_2"),
 ]
-# One bedroom: the living room has 4 links (entry, kitchen, lobby, bedroom), the bedroom 2 plus its storages.
+# One bedroom: the living room has 4 links (entry, kitchen, hall, bedroom), the bedroom 2 plus its storages.
 HUB_ROOMS = [
-    ("entry", "entry", None), ("living", "living", None), ("kitchen", "kitchen", None), ("lobby", "lobby", None),
+    ("entry", "entry", None), ("living", "living", None), ("kitchen", "kitchen", None), ("hall", "hall", None),
     ("bath", "bath", None), ("bedroom", "bedroom_1", None), ("ensuite", "ensuite", None),
 ]
-HUB_LINKS = [("entry", "living"), ("living", "kitchen"), ("living", "lobby"), ("living", "bedroom_1"), ("lobby", "bath"), ("bedroom_1", "ensuite")]
+HUB_LINKS = [("entry", "living"), ("living", "kitchen"), ("living", "hall"), ("living", "bedroom_1"), ("hall", "bath"), ("bedroom_1", "ensuite")]
 
 
 def hub_graph(storages, living_area=None, bedroom_area=None):
@@ -678,7 +678,7 @@ def br_entry_opens(g):
 
 def br_kitchen(g):
     drop_edge(g, "living", "kitchen")
-    g["edges"].append(mk_edge("lobby", "kitchen", "single"))
+    g["edges"].append(mk_edge("hall", "kitchen", "single"))
 
 
 def br_storage(g):
@@ -721,7 +721,7 @@ CASES = {
     "kinds": (broken(br_kinds), "kinds known: a `sauna` off the living room"),
     "one_entry": (broken(br_one_entry), "one entry: the entry is `ghost`, a second outside door and a second entry space"),
     "entry_opens": (broken(br_entry_opens), "the entry opens into the laundry alone"),
-    "kitchen": (broken(br_kitchen), "the kitchen opens off the lobby alone"),
+    "kitchen": (broken(br_kitchen), "the kitchen opens off the hall alone"),
     "storage": (broken(br_storage), "a storage off the living room"),
     "bath_living": (broken(br_bath_living), "the bath off the living room too"),
     "bath_dining": (broken(br_bath_dining), "the bath off the dining room too"),
@@ -950,7 +950,7 @@ judged = parallel(judge_plan, built)
 JUDGED = {r["tag"]: res for r, res in judged}
 
 # The outside-wall rule, learnt from a swap: on a plan that passes every rule on its extracted graph, a bedroom with outside wall
-# takes the boundary of a lobby (or another room that is not a bedroom) that no outside wall comes within a metre of.
+# takes the boundary of a hall (or another room that is not a bedroom) that no outside wall comes within a metre of.
 ow_errs = []
 swaps = []
 for r, res in judged:

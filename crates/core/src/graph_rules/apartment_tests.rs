@@ -40,7 +40,7 @@ fn whole() -> Value {
         ("living", "living"),
         ("dining", "dining"),
         ("kitchen", "kitchen"),
-        ("lobby", "lobby"),
+        ("hall", "hall"),
         ("bath", "bath"),
         ("bedroom", "bedroom_1"),
         ("bedroom", "bedroom_2"),
@@ -54,9 +54,9 @@ fn whole() -> Value {
         "nodes": rooms.iter().map(|(t, id)| node(&fam, t, id)).collect::<Vec<_>>(),
         "edges": [
             {"kind": "door", "from": "entry", "to": "exterior", "exterior": true, "operation": "swing"},
-            open("entry", "living"), open("living", "dining"), open("living", "kitchen"), open("living", "lobby"),
+            open("entry", "living"), open("living", "dining"), open("living", "kitchen"), open("living", "hall"),
             door("living", "bedroom_1", "swing"), door("living", "bedroom_2", "swing"), door("living", "laundry", "sliding"),
-            door("lobby", "bath", "swing"), door("bedroom_1", "ensuite", "swing"), door("bedroom_1", "storage_1", "sliding"),
+            door("hall", "bath", "swing"), door("bedroom_1", "ensuite", "swing"), door("bedroom_1", "storage_1", "sliding"),
             door("bedroom_2", "storage_2", "folding"),
         ],
     })
@@ -160,7 +160,7 @@ fn each_hand_broken_apartment_fails_the_rule_it_breaks() {
     assert_eq!(
         broken(|g| {
             drop_edge(g, "entry", "living");
-            edges(g).push(open("entry", "lobby"));
+            edges(g).push(open("entry", "hall"));
             edges(g).push(door("entry", "laundry", "swing"));
         }),
         ["connections", "entry-opens-into"]
@@ -168,7 +168,7 @@ fn each_hand_broken_apartment_fails_the_rule_it_breaks() {
     assert_eq!(
         broken(|g| {
             drop_edge(g, "living", "kitchen");
-            edges(g).push(door("lobby", "kitchen", "swing"));
+            edges(g).push(door("hall", "kitchen", "swing"));
         }),
         ["connections", "kitchen-off-living"]
     );
@@ -179,11 +179,11 @@ fn each_hand_broken_apartment_fails_the_rule_it_breaks() {
         }),
         ["connections", "storage-off-bedroom"]
     );
-    assert_eq!(broken(|g| edges(g).push(door("living", "bath", "swing"))), ["connections", "bath-off-lobby"]);
-    assert_eq!(broken(|g| edges(g).push(door("dining", "bath", "swing"))), ["connections", "bath-off-lobby"]);
-    assert_eq!(broken(|g| edges(g).push(door("bedroom_2", "ensuite", "swing"))), ["bath-off-lobby"]);
+    assert_eq!(broken(|g| edges(g).push(door("living", "bath", "swing"))), ["connections", "bath-off-hall"]);
+    assert_eq!(broken(|g| edges(g).push(door("dining", "bath", "swing"))), ["connections", "bath-off-hall"]);
+    assert_eq!(broken(|g| edges(g).push(door("bedroom_2", "ensuite", "swing"))), ["bath-off-hall"]);
     assert_eq!(broken(|g| drop_edge(g, "living", "laundry")), ["reach-all"]);
-    assert_eq!(broken(|g| g["entry"] = json!({"room": "lobby"})), ["one-entry"]);
+    assert_eq!(broken(|g| g["entry"] = json!({"room": "hall"})), ["one-entry"]);
 }
 
 /// A one-bedroom apartment whose bedroom has an en-suite and `storages` closets, the living room and the bedroom of the given
@@ -191,16 +191,16 @@ fn each_hand_broken_apartment_fails_the_rule_it_breaks() {
 fn one_bedroom(storages: usize, living: f64, bedroom: f64) -> Value {
     let fam = family_file();
     let rooms =
-        [("entry", "entry"), ("living", "living"), ("kitchen", "kitchen"), ("lobby", "lobby"), ("bath", "bath"), ("ensuite", "ensuite")];
+        [("entry", "entry"), ("living", "living"), ("kitchen", "kitchen"), ("hall", "hall"), ("bath", "bath"), ("ensuite", "ensuite")];
     let mut nodes: Vec<Value> = rooms.iter().map(|(t, id)| node(&fam, t, id)).collect();
     nodes.push(json!({"id": "bedroom", "kind": "bedroom", "role": "private", "area_m2": bedroom}));
     nodes[1]["area_m2"] = json!(living);
     let mut edges = vec![
         open("entry", "living"),
         open("living", "kitchen"),
-        open("living", "lobby"),
+        open("living", "hall"),
         door("living", "bedroom", "swing"),
-        door("lobby", "bath", "swing"),
+        door("hall", "bath", "swing"),
         door("bedroom", "ensuite", "swing"),
     ];
     for i in 0..storages {

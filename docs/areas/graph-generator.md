@@ -313,7 +313,7 @@ quote no kind.
 **The apartment family** (`residential-multifamily-low-rise.json`; `shape_graph/apartment_family_tests.rs`) draws one dwelling to a plan with
 the living room (and optional dining room) on the spine instead of a corridor (R5: `living` has `spine_mm` `[3800, 5000]`, so each
 attempt draws the living room 3.8 to 5.0 m wide, and `living` and `dining` have a 3.8 m least side), an entry at the spine's end with one
-outside door, and kitchen, 1 to 3 bedrooms (each with optional beside-parent storage), a lobby and optional laundry off it. The lobby
+outside door, and kitchen, 1 to 3 bedrooms (each with optional beside-parent storage), a hall and optional laundry off it. The hall
 (`kind` `hall`, 3 to 5.5 m², at least 1,100 mm a side) opens off the living room by a cased opening or a single door and holds the one
 bath beside it, so no bath opens onto the living or dining room; a bedroom may have an en-suite (room type `ensuite`, `kind` `bath`, at
 most one, beside it) that opens off that bedroom alone (R3, approved from its trial on December 12, 2026). No link of the family joins a
@@ -325,8 +325,8 @@ sizes and links are the project's own choices. It is `reviewed` (approved for de
 `side_nub` and `opposite_wings` (on the sample it was refused on a quarter to a third of the seeds on `narrow_bar` and `stepped`, and
 on most of them on `court`). The kitchen's `max_side_ratio` is 3.2, not 2.5 (R4, approved from its trial on December 12, 2026): the L's
 raised wing is deeper than the bar by at least 0.45 of the bar's depth, and the living room, 4.2 m wide before R5, made the bar 9 m deep or more. On the
-family as R2 left it, no room could fill the wing and only a kitchen of 3.2 to 1 reached across it. Since R3 added the lobby, the
-lobby and the bath fill the wing in most `l_shape` plans and the kitchen in few, and `l_shape` builds on nearly every seed with the
+family as R2 left it, no room could fill the wing and only a kitchen of 3.2 to 1 reached across it. Since R3 added the hall, the
+hall and the bath fill the wing in most `l_shape` plans and the kitchen in few, and `l_shape` builds on nearly every seed with the
 kitchen at either ratio. The longer kitchen stays because it keeps `l_shape` building when R5 widens the living room to 4.6 m (37 of 100
 seeds without it in the trial, 100 with it). Its `deliver.area_m2` is 50 to 180 m², past which
 it rarely builds. The receiver sees it as the `archetype` value `residential-multifamily-low-rise` (the `manifest.csv` column and the DWG
@@ -414,7 +414,7 @@ checks, so the default files keep their bytes). `delivery::apply` rewrites the s
 `dimension`; each room numbered `101` upward in the order of the graph's nodes; doors and windows marked `D1`, `W1`…; a door of a type by `operation`
 alone becomes a door of the family that draws that operation, Single, Double or Sliding, so its swing is one quarter-circle ARC, two, or none), puts each
 node's `number` in `topology-graph.json`, and gives `manifest.json` `delivery: true` and a `building`. The graph's `entry` is the room the
-saved model's entry is (the corridor generators name the lobby, while their main door opens into the corridor). In the DXF, gridline letters go on
+saved model's entry is (the corridor generators name the hall, while their main door opens into the corridor). In the DXF, gridline letters go on
 `A-ANNO-GRID` (as TEXT) and a block keeps both its attributes with an empty `TYPE`, so the entities are those of the plain export; the
 plain notes are TEXT without a typeface run. `deliver` takes batches by `area: [lo, hi]` (square metres): a seed's whole-number area is
 `lo + mix(seed ^ AREA_SALT) % (hi - lo + 1)`, pinned by a test, and its plan is what `generate --delivery on` writes.

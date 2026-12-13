@@ -43,7 +43,7 @@ fn residential_multifamily_builds_20_seeds_refuses_unreviewed_and_is_determinist
     assert_eq!(first.files, second.files);
 }
 
-/// The baths open off the lobby or a bedroom: in 20 built plans no door or opening joins a room of a bath's kind (one that
+/// The baths open off the hall or a bedroom: in 20 built plans no door or opening joins a room of a bath's kind (one that
 /// holds a WC) to a room on the spine. Both kinds come from the family file.
 #[test]
 fn residential_multifamily_no_bath_opens_onto_the_spine() {

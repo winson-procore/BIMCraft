@@ -5,7 +5,7 @@
  "building_type": "residential (multifamily low-rise)",
  "review": {
   "status": "reviewed",
-  "note": "An apartment whose living room is the spine, with no corridor and no balcony: a small lobby off the living room holds the bath, so no bath opens onto the living or dining room, and a bedroom may have an en-suite of its own. The kitchen may be as long as 3.2 to 1 (it was 2.5), which the L's raised wing needed before the lobby came in and which keeps `l_shape` building when the living room is wider, and the family is delivered on `l_shape` too. The living room is drawn from 3.8 to 5.0 m wide, a width for each attempt in 100 mm steps, so plans are not all one width; the widths are the project's own choice. Counts, sizes and links are the project's own choices. Its look was approved for delivery by Winson Chu on December 12, 2026, from the trial."
+  "note": "An apartment whose living room is the spine, with no corridor and no balcony: a small hall off the living room holds the bath, so no bath opens onto the living or dining room, and a bedroom may have an en-suite of its own. The kitchen may be as long as 3.2 to 1 (it was 2.5), which the L's raised wing needed before the hall came in and which keeps `l_shape` building when the living room is wider, and the family is delivered on `l_shape` too. The living room is drawn from 3.8 to 5.0 m wide, a width for each attempt in 100 mm steps, so plans are not all one width; the widths are the project's own choice. Counts, sizes and links are the project's own choices. Its look was approved for delivery by Winson Chu on December 12, 2026, from the trial."
  },
  "entry": {
   "rooms": [
@@ -169,9 +169,9 @@
     }
    ]
   },
-  "lobby": {
+  "hall": {
    "kind": "hall",
-   "name": "Lobby",
+   "name": "Hall",
    "role": "circulation",
    "place": "off_spine",
    "count": [
@@ -370,7 +370,7 @@
   },
   {
    "from": "living",
-   "to": "lobby",
+   "to": "hall",
    "use": "parent",
    "types": [
     "cased",
@@ -386,7 +386,7 @@
    ]
   },
   {
-   "from": "lobby",
+   "from": "hall",
    "to": "bath",
    "use": "parent",
    "types": [

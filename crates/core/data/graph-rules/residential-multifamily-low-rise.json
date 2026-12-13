@@ -5,7 +5,7 @@
   "origin": "authored_from_generator",
   "reference_plans": [],
   "reference_plan_count": 0,
-  "note": "Written from the apartment family file (data/shape-families/residential-multifamily-low-rise.json): its kinds, roles, counts, areas and links, summed by kind, with the bedroom, the laundry, the kitchen and the lobby off the dining room too, as the engine hangs off the dining room what the family hangs off the living room. The ranges and links are the project's own choices. No plan was traced; every rule is exploratory until plans are. The outside-wall rule reads boundaries and the footprint, so it judges extracted graphs only.",
+  "note": "Written from the apartment family file (data/shape-families/residential-multifamily-low-rise.json): its kinds, roles, counts, areas and links, summed by kind, with the bedroom, the laundry, the kitchen and the hall off the dining room too, as the engine hangs off the dining room what the family hangs off the living room. The ranges and links are the project's own choices. No plan was traced; every rule is exploratory until plans are. The outside-wall rule reads boundaries and the footprint, so it judges extracted graphs only.",
   "kinds": {
     "entry": {"role": "circulation", "count": [1, 1], "area_m2": [3.0, 12.0]},
     "living": {"role": "shared", "count": [1, 1], "area_m2": [16.0, 60.0]},
@@ -52,7 +52,7 @@
       "id": "AP-003", "name": "counts", "classification": "exploratory",
       "category": "program", "subject": "each kind", "predicate": "has a count", "object": "within the pack's range for it",
       "checkability": "deterministic", "confidence": 0.8,
-      "rationale": "One dwelling: one entry, living room, kitchen and lobby, one to three bedrooms, a bath and an en-suite at most.",
+      "rationale": "One dwelling: one entry, living room, kitchen and hall, one to three bedrooms, a bath and an en-suite at most.",
       "exceptions": [], "provenance": "the apartment family: its room types' counts, summed by kind", "check": {}
     },
     {
@@ -78,7 +78,7 @@
     },
     {
       "id": "AP-007", "name": "entry-opens-into", "classification": "exploratory",
-      "category": "adjacency", "subject": "the entry", "predicate": "opens only into", "object": "the living room, the dining room or the lobby",
+      "category": "adjacency", "subject": "the entry", "predicate": "opens only into", "object": "the living room, the dining room or the hall",
       "checkability": "deterministic", "confidence": 0.8,
       "rationale": "The way in leads to the shared rooms, never straight into a bedroom or a service room.",
       "exceptions": [], "provenance": "the apartment family: the entry's links",
@@ -101,10 +101,10 @@
       "check": {"kind": "storage", "joins_only": ["bedroom"]}
     },
     {
-      "id": "AP-010", "name": "bath-off-lobby", "classification": "exploratory",
-      "category": "adjacency", "subject": "each bath", "predicate": "has one way in, from", "object": "the lobby or its own bedroom",
+      "id": "AP-010", "name": "bath-off-hall", "classification": "exploratory",
+      "category": "adjacency", "subject": "each bath", "predicate": "has one way in, from", "object": "the hall or its own bedroom",
       "checkability": "deterministic", "confidence": 0.8,
-      "rationale": "The bath is off the lobby and an en-suite off its bedroom alone, so no bath opens onto a shared room and none is passed through.",
+      "rationale": "The bath is off the hall and an en-suite off its bedroom alone, so no bath opens onto a shared room and none is passed through.",
       "exceptions": [], "provenance": "the apartment family: the bath's and the en-suite's links",
       "check": {"kind": "bath", "links": 1, "joins_only": ["hall", "bedroom"]}
     },

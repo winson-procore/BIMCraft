@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # External done check for ADLC slice: v18-r3-apartment-lobby
-# Spec: specs/v18-residential-generator.md (Rules for every slice, How the look is measured, R3 Lobby; R2 and R1 as R3 repeats them)
+# Spec: specs/v18-residential-generator.md (Rules for every slice, How the look is measured, R3 Hall; R2 and R1 as R3 repeats them)
 # Previous check: done/v18-g1-area-engine.sh (must not be weakened; run last, full mode only).
 # done/v18-r2-apartment-delivery.sh is not run: R3 makes some of its checks untrue on purpose (R1's room types exactly, and a
 # median hub reach of 0.75). What is still true of R2 and R1 is repeated here as gates (rule 10): nothing here hashes the
@@ -113,7 +113,7 @@ EXPECTED_ROOMS = {
     "dining": {"kind": "dining", "role": "shared", "place": "spine", "count": [0, 1]},
     "kitchen": {"kind": "kitchen", "role": "shared", "place": "off_spine", "count": [1, 1]},
     "bedroom": {"kind": "bedroom", "role": "private", "place": "off_spine", "count": [1, 3]},
-    "lobby": {"kind": "hall", "role": "circulation", "place": "off_spine", "count": [1, 1]},
+    "hall": {"kind": "hall", "role": "circulation", "place": "off_spine", "count": [1, 1]},
     "bath": {"kind": "bath", "role": "private", "place": "beside_parent", "count": [1, 1]},
     "ensuite": {
         "kind": "bath",
@@ -142,8 +142,8 @@ REQUIRED_PARENT_LINKS = {
     ("living", "bedroom"),
     ("bedroom", "storage"),
     ("living", "laundry"),
-    ("living", "lobby"),
-    ("lobby", "bath"),
+    ("living", "hall"),
+    ("hall", "bath"),
     ("bedroom", "ensuite"),
 }
 SPINE_TYPES = {"living", "dining"}
@@ -448,8 +448,8 @@ def measure_plan(plan_dir):
 
 
 def plan_link_errors(tag, m):
-    """R3's links in one built plan: no bath-kind room off a living or dining room; the bath off the lobby alone; an
-    en-suite off its bedroom alone; the lobby off living or dining by a cased opening or a single door, and to the bath."""
+    """R3's links in one built plan: no bath-kind room off a living or dining room; the bath off the hall alone; an
+    en-suite off its bedroom alone; the hall off living or dining by a cased opening or a single door, and to the bath."""
     errs = []
     kind_of, type_of, adj, conns = m["kind_of"], m["type_of"], m["adj"], m["conns"]
     for (u, v), _ in conns.items():
@@ -459,8 +459,8 @@ def plan_link_errors(tag, m):
     for nid, t in type_of.items():
         nb = adj.get(nid, [])
         if t == "bath":
-            if [type_of.get(x) for x in nb] != ["lobby"]:
-                errs.append(f"{tag}: bath {nid} links to {[type_of.get(x) for x in nb]}, not the lobby alone")
+            if [type_of.get(x) for x in nb] != ["hall"]:
+                errs.append(f"{tag}: bath {nid} links to {[type_of.get(x) for x in nb]}, not the hall alone")
         elif t == "ensuite":
             if len(nb) != 1 or type_of.get(nb[0]) != "bedroom":
                 errs.append(f"{tag}: ensuite {nid} links to {[type_of.get(x) for x in nb]}, not its bedroom alone")
@@ -468,16 +468,16 @@ def plan_link_errors(tag, m):
             n_ens = sum(1 for x in nb if type_of.get(x) == "ensuite")
             if n_ens > 1:
                 errs.append(f"{tag}: bedroom {nid} has {n_ens} en-suites")
-        elif t == "lobby":
+        elif t == "hall":
             to_spine = [x for x in nb if type_of.get(x) in SPINE_TYPES]
             if not to_spine:
-                errs.append(f"{tag}: lobby {nid} links to no living or dining room ({[type_of.get(x) for x in nb]})")
+                errs.append(f"{tag}: hall {nid} links to no living or dining room ({[type_of.get(x) for x in nb]})")
             for x in to_spine:
                 c = set(conns.get(tuple(sorted((nid, x)))) or [])
                 if not c or not c <= LOBBY_TO_SPINE:
-                    errs.append(f"{tag}: lobby {nid} - {x} by {sorted(c)}, not a cased opening or a single door")
+                    errs.append(f"{tag}: hall {nid} - {x} by {sorted(c)}, not a cased opening or a single door")
             if not any(type_of.get(x) == "bath" for x in nb):
-                errs.append(f"{tag}: lobby {nid} does not link to the bath")
+                errs.append(f"{tag}: hall {nid} does not link to the bath")
     return errs
 
 
@@ -590,7 +590,7 @@ def write_look_report(look_dir, results, built_by_shape, png_map, summary_obj, a
 </style>
 </head>
 <body>
-<h1>V18 R3 Look Report: <code>{html.escape(FAMILY_ID)}</code> with a lobby</h1>
+<h1>V18 R3 Look Report: <code>{html.escape(FAMILY_ID)}</code> with a hall</h1>
 <p>Generator version: <code>{html.escape(GV)}</code> &middot; Sample: {s['built']}/{s['total']} built, {s['refused']} refused;
 the five delivered outlines of R2: {s['five_built']}/100.</p>
 <div class="tables">
@@ -1318,7 +1318,7 @@ if not SPEC_FILE.is_file():
     spec_errs.append(f"missing {SPEC_FILE.relative_to(ROOT)}")
 else:
     spec_text = SPEC_FILE.read_text(encoding="utf-8") + "\n## \n"
-    for head, line in (("R2 Delivery", R2_APPROVAL_LINE), ("R3 Lobby", R3_APPROVAL_LINE)):
+    for head, line in (("R2 Delivery", R2_APPROVAL_LINE), ("R3 Hall", R3_APPROVAL_LINE)):
         m = re.search(rf"^## {re.escape(head)}\s*$(.*?)(?=^## )", spec_text, re.MULTILINE | re.DOTALL)
         if not m:
             spec_errs.append(f"spec has no `## {head}` section")
@@ -1430,14 +1430,14 @@ if isinstance(fam, dict):
             pair = {a, b}
             if pair & SPINE_TYPES and pair & WET_TYPES:
                 fam_errs.append(f"a {use} link joins {a} and {b}: no link joins living or dining to bath or ensuite")
-            if "bath" in pair and pair != {"bath", "lobby"}:
-                fam_errs.append(f"a {use} link joins {a} and {b}: the bath opens off the lobby only")
+            if "bath" in pair and pair != {"bath", "hall"}:
+                fam_errs.append(f"a {use} link joins {a} and {b}: the bath opens off the hall only")
             if "ensuite" in pair and pair != {"ensuite", "bedroom"}:
                 fam_errs.append(f"a {use} link joins {a} and {b}: an ensuite opens off its bedroom only")
-            if "lobby" in pair and pair & SPINE_TYPES:
+            if "hall" in pair and pair & SPINE_TYPES:
                 types = l.get("types")
                 if not isinstance(types, list) or not types or not set(types) <= LOBBY_TO_SPINE:
-                    fam_errs.append(f"the {a} - {b} link has types {types!r}: the lobby opens off living by cased or single")
+                    fam_errs.append(f"the {a} - {b} link has types {types!r}: the hall opens off living by cased or single")
 
 if not DOCS_FILE.is_file():
     fam_errs.append(f"missing {DOCS_FILE.relative_to(ROOT)}")
@@ -1464,8 +1464,8 @@ else:
         fam_errs.append(f"{DOCS_FILE.relative_to(ROOT)} has no `**The apartment family**` paragraph")
     else:
         ptext = " ".join(apt).lower()
-        if "lobby" not in ptext:
-            fam_errs.append("the apartment paragraph does not say what the lobby does")
+        if "hall" not in ptext:
+            fam_errs.append("the apartment paragraph does not say what the hall does")
         if "en-suite" not in ptext and "ensuite" not in ptext:
             fam_errs.append("the apartment paragraph does not say what the en-suite does")
 
@@ -1475,9 +1475,9 @@ else:
     report(
         "PASS",
         "r3_family_file_and_docs",
-        f"{FAMILY_FILE.relative_to(ROOT)} reviewed, weight 1, R3's room types and links (lobby, bath off it only, ensuite off a bedroom only, "
+        f"{FAMILY_FILE.relative_to(ROOT)} reviewed, weight 1, R3's room types and links (hall, bath off it only, ensuite off a bedroom only, "
         f"nothing wet off living or dining), deliver.shapes {sorted(FAM_SHAPES)}, deliver.area_m2 {list(fam_area)}; docs name "
-        "deliver.shapes, deliver.area_m2, failure_by_family, the archetype, the lobby and the en-suite",
+        "deliver.shapes, deliver.area_m2, failure_by_family, the archetype, the hall and the en-suite",
     )
 
 # 4. deliver.shapes / deliver.area_m2 as a family file reads them (--family-file, refused as invalid_family when wrong)
@@ -1765,7 +1765,7 @@ else:
         f"no --unreviewed: built {n_built}/180, refusals {dict(codes)}; {outlines_ge_18} outlines >= 18/20; five delivered outlines {five_built}/100 ({per_sh})",
     )
 
-# 6b. Rooms: the number asked for; one each of entry, living, kitchen, lobby and bath; a bedroom; the optional types seen
+# 6b. Rooms: the number asked for; one each of entry, living, kitchen, hall and bath; a bedroom; the optional types seen
 room_errs = []
 opt_plans = collections.Counter()
 for r in built_runs:
@@ -1775,7 +1775,7 @@ for r in built_runs:
         room_errs.append(f"{tag}: got {m['node_count']} rooms != requested {r['rooms']}")
     tc = collections.Counter(m["room_types"])
     kc = collections.Counter(m["kinds"])
-    if any(tc[t] != 1 for t in ("entry", "living", "kitchen", "lobby", "bath")) or tc["bedroom"] < 1:
+    if any(tc[t] != 1 for t in ("entry", "living", "kitchen", "hall", "bath")) or tc["bedroom"] < 1:
         room_errs.append(f"{tag}: bad room types {dict(tc)}")
     unknown = sorted(set(tc) - set(EXPECTED_ROOMS))
     if unknown:
@@ -1799,11 +1799,11 @@ else:
     report(
         "PASS",
         "r3_sample_rooms",
-        f"{n_built} built plans: rooms as asked, one entry/living/kitchen/lobby/bath, a bedroom; plans with dining {opt_plans['dining']}, "
+        f"{n_built} built plans: rooms as asked, one entry/living/kitchen/hall/bath, a bedroom; plans with dining {opt_plans['dining']}, "
         f"storage {opt_plans['storage']}, laundry {opt_plans['laundry']}, ensuite {opt_plans['ensuite']}",
     )
 
-# 6c. Links: nothing wet off living or dining; the bath off the lobby alone; an ensuite off its bedroom alone; the lobby off
+# 6c. Links: nothing wet off living or dining; the bath off the hall alone; an ensuite off its bedroom alone; the hall off
 # living or dining by cased or single, and to the bath
 link_errs = []
 for r in built_runs:
@@ -1816,8 +1816,8 @@ else:
     report(
         "PASS",
         "r3_sample_links",
-        f"{n_built} built plans: no bath-kind room links to living or dining; the bath links to the lobby alone, each ensuite to one bedroom; "
-        "the lobby opens off living or dining by cased or single and to the bath",
+        f"{n_built} built plans: no bath-kind room links to living or dining; the bath links to the hall alone, each ensuite to one bedroom; "
+        "the hall opens off living or dining by cased or single and to the bath",
     )
 
 # 6d. Looks: R1's gates, the hub reach at 0.70, and the circulation share

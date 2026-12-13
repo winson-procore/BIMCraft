@@ -25,7 +25,7 @@ What this says:
 - **Five outlines suit it.** At 4.2 m, `bar`, `corner_notch`, `t_shape`, `side_nub` and `opposite_wings` built 99 of 100. `l_shape` built 13 of 20, `stepped` 8, `narrow_bar` 4, `court` none.
 - **It has a largest size.** Asked for a gross area on those five outlines, it built 95 of 100 at 130 m², 45 of 50 at 180 m² with 10 rooms, and 5 of 100 at 230 m².
 
-So the slices are the family (R1), then its delivery (R2). Then, tried by hand on December 12, 2026: a lobby before the bath (R3), the family on `l_shape` too (R4), a living room of more than one width (R5), and a rule pack that judges apartments (R6). Balconies were dropped on December 12. A hub layout of its own is not planned: see Later.
+So the slices are the family (R1), then its delivery (R2). Then, tried by hand on December 12, 2026: a hall before the bath (R3), the family on `l_shape` too (R4), a living room of more than one width (R5), and a rule pack that judges apartments (R6). Balconies were dropped on December 12. A hub layout of its own is not planned: see Later.
 
 ## Rules for every slice
 
@@ -139,11 +139,11 @@ Requirements:
 - `generate --archetype residential-multifamily-low-rise` builds without `--unreviewed`, on each of its five outlines.
 - `docs/areas/graph-generator.md` says what `deliver.shapes`, `deliver.area_m2` and `failure_by_family` do, and names the new `archetype` value the receiver will see.
 
-## R3 Lobby
+## R3 Hall
 
 Slice `v18-r3-apartment-lobby`. Previous check: `done/v18-g1-area-engine.sh`.
 
-The apartment family gains a lobby: a small hall off the living room that the hall bath opens off, so no bath opens onto the living room. A family file does it; no engine code changes. Tried by hand on December 12, 2026, with the release build of `main`: on the sample, 149 of 180 runs built (123 before), 98 of 100 on the five delivered outlines, no bath linked to the living or dining room, the hub lived-in in all of them, the median hub reach 0.75, the hub side ratio 1.63 at the median and 2.96 at most, circulation 12% of net area. Fewer plans have two baths: 38%, against 68%.
+The apartment family gains a hall: a small hall off the living room that the hall bath opens off, so no bath opens onto the living room. A family file does it; no engine code changes. Tried by hand on December 12, 2026, with the release build of `main`: on the sample, 149 of 180 runs built (123 before), 98 of 100 on the five delivered outlines, no bath linked to the living or dining room, the hub lived-in in all of them, the median hub reach 0.75, the hub side ratio 1.63 at the median and 2.96 at most, circulation 12% of net area. Fewer plans have two baths: 38%, against 68%.
 
 `done/v18-r2-apartment-delivery.sh` is not run by this slice's check, because R3 makes some of its checks untrue on purpose: it requires R1's room types exactly (a `bath` placed `off_spine`, 1 to 2 of them, opening off `living`) and a median hub reach of 0.75. This check repeats what is still true of R2, and of R1 as R2 repeats it, as gates (rule 10): `review.status` `reviewed` and `weight` 1; `deliver.rooms` `[6, 10]`; `deliver.shapes` holds `bar`, `corner_notch`, `t_shape`, `side_nub` and `opposite_wings` and no outline outside `deliver.shapes` is delivered; `deliver.area_m2` ends at 180 m² and a bad `shapes` or `area_m2` is refused; `failure_by_family`; the G3 floor for the family; the 1,000-seed benchmark; 20 preview rebuilds; two reruns of 100; both pins of rule 4 in R2's form with `done/v18-r1-base-pins.json`; area-driven seeds moved to another family as R2 says; the build on each delivered outline without `--unreviewed`; and the docs.
 
@@ -155,22 +155,22 @@ Requirements:
 
   | Room type | `kind` | `role` | `place` | `count` | Opens off |
   |---|---|---|---|---|---|
-  | `lobby` | `hall` | `circulation` | `off_spine` | 1 | `living`, by `cased` or `single` |
-  | `bath` | `bath` | `private` | `beside_parent` | 1 | `lobby` only |
+  | `hall` | `hall` | `circulation` | `off_spine` | 1 | `living`, by `cased` or `single` |
+  | `bath` | `bath` | `private` | `beside_parent` | 1 | `hall` only |
   | `ensuite` | `bath` | `private` | `beside_parent` | 0 to 1, at most 1 for each bedroom | `bedroom` only |
 
-  No `parent`, `required` or `extra` link joins `living` or `dining` to `bath` or `ensuite`. Sizes are the builder's, inside the gates; the trial used 3 to 5.5 m² for the lobby, at least 1,100 mm a side, and its file is `/tmp/v18-trials/lobby/R-split-walled-mid.json` (not in the repo; the table and the gates are what count). `review.note` says the counts, sizes and links are the project's own choices.
+  No `parent`, `required` or `extra` link joins `living` or `dining` to `bath` or `ensuite`. Sizes are the builder's, inside the gates; the trial used 3 to 5.5 m² for the hall, at least 1,100 mm a side, and its file is `/tmp/v18-trials/lobby/R-split-walled-mid.json` (not in the repo; the table and the gates are what count). `review.note` says the counts, sizes and links are the project's own choices.
 - A Rust test whose name holds `residential_multifamily` builds 20 seeds and finds in each graph no link between a room of a bath's kind and a room on the spine. It takes every kind from the family file, so `the_engine_quotes_no_room_kind` stays green.
-- `docs/areas/graph-generator.md`'s apartment paragraph says what the lobby and the en-suite do.
+- `docs/areas/graph-generator.md`'s apartment paragraph says what the hall and the en-suite do.
 
 Done when, on the sample run with no `--unreviewed`:
 
 - Every run ends as a built plan, or as a refusal with `unplaceable_shape` or `unplaceable_graph`. At least five outlines build 18 or more of their 20 runs, and the five delivered outlines build at least 95 of their 100.
-- Every built plan has the number of rooms asked for, with one each of `entry`, `living`, `kitchen`, `lobby` and `bath`, and at least one `bedroom`. `dining`, `storage`, `laundry` and `ensuite` each appear in at least 10 built plans.
-- In every built plan: no room of kind `bath` links to `living` or `dining`; the `bath` links to the `lobby` and nothing else, and an `ensuite` to its bedroom and nothing else; the `lobby` links to `living` or `dining` by a cased opening or a single door, and to the bath.
+- Every built plan has the number of rooms asked for, with one each of `entry`, `living`, `kitchen`, `hall` and `bath`, and at least one `bedroom`. `dining`, `storage`, `laundry` and `ensuite` each appear in at least 10 built plans.
+- In every built plan: no room of kind `bath` links to `living` or `dining`; the `bath` links to the `hall` and nothing else, and an `ensuite` to its bedroom and nothing else; the `hall` links to `living` or `dining` by a cased opening or a single door, and to the bath.
 - Of the built plans:
   - the hub is lived-in in at least 95%;
-  - the median hub reach is at least 0.70 (the bath's link moves to the lobby by design), and the reach is at least 0.5 in at least 95%;
+  - the median hub reach is at least 0.70 (the bath's link moves to the hall by design), and the reach is at least 0.5 in at least 95%;
   - the side ratio, neighbour, outside wall and net area gates are R1's;
   - the median circulation share of net area is at most 0.15, and none is above 0.25.
 - On the five outlines, `--area 130` with seeds 1 to 20 (rooms as in the sample) builds at least 80 of 100, and `--area 180 --rooms 10` with seeds 1 to 10 builds at least 40 of 50.
@@ -254,7 +254,7 @@ Requirements:
 
 - `crates/core/data/graph-rules/residential-multifamily-low-rise.json`, with `pack_id` `residential-multifamily-low-rise.graph-rules/1`, `archetype` `residential-multifamily-low-rise`, `origin` `authored_from_generator`, `reference_plans` empty and `reference_plan_count` 0, every rule exploratory, and a note that says the ranges and links are the project's own, written from the family, with no plan traced.
 - Its kinds are the family's, with the roles and ranges of its file; its connections allow every link the family can draw (bedroom and laundry off the dining room too, as the engine does) and none between a bath and the living or dining room.
-- Its rules, `AP-001` and up: kinds known; edges name spaces; counts; areas; connections; one entry; the entry opens into the living room, the dining room or the lobby; the kitchen opens off the living or dining room; storage only off a bedroom; the bath only off the lobby, an en-suite only off its bedroom; every room reached from the entry; the hub is lived-in (the room with most links, a tie to the larger, is `living` or `dining`); every bedroom has 1.2 m or more of outside wall (extracted graphs only).
+- Its rules, `AP-001` and up: kinds known; edges name spaces; counts; areas; connections; one entry; the entry opens into the living room, the dining room or the hall; the kitchen opens off the living or dining room; storage only off a bedroom; the bath only off the hall, an en-suite only off its bedroom; every room reached from the entry; the hub is lived-in (the room with most links, a tie to the larger, is `living` or `dining`); every bedroom has 1.2 m or more of outside wall (extracted graphs only).
 - The two new rules live in a module of their own, as the other packs' do, and `rule_check --archetype residential-multifamily-low-rise` dispatches to it. The CLI's usage text and the command's docs name it.
 - `the_engine_quotes_no_room_kind` sets `entry` aside as it does `shell` (the engine quotes `"entry"` as a JSON key), so the pack may name it.
 - Tests: the family fits the pack (its kinds, roles, ranges and link types, as `Family::parse` checks a family that names a pack); a hand-broken graph fails each rule it breaks and nothing else.
@@ -269,7 +269,7 @@ Done when:
 
 ## Later, not sliced
 
-- Bedrooms off the lobby: a room hung off another waits until every room type it may hang off is placed, and a room cell can take more than two in its row (an engine change).
+- Bedrooms off the hall: a room hung off another waits until every room type it may hang off is placed, and a room cell can take more than two in its row (an engine change).
 - `stepped` for apartments, behind a family-file key that makes neighbouring pieces of one side at the same depth one piece; a family without the key keeps its bytes. By family file alone `stepped` builds 11 to 15 of 20.
 - Switching the apartment rule pack on (the family names it), with its own yes.
 - A hub layout of its own: a squarer hub with rooms on all four sides. Only if the look report shows the lived-in spine is not enough.

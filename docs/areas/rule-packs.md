@@ -159,11 +159,11 @@ rather than failed. Graphs need a `kind` on each node and no `role` or `entry`. 
 `data/graph-rules/residential-multifamily-low-rise.json` (AP-001 to AP-013, all exploratory, `origin: authored_from_generator`, no
 plan traced): written from the apartment family file, its kinds (entry, living, dining, kitchen, bedroom, hall, bath, storage and
 laundry) carry the family's roles, its counts summed by kind and its widest areas, and its connections allow every link the family
-draws, with the bedroom, laundry, kitchen and lobby off the dining room too (the engine hangs off the dining room what the family
+draws, with the bedroom, laundry, kitchen and hall off the dining room too (the engine hangs off the dining room what the family
 hangs off the living room), and none between a bath and the living or dining room. The rules: kinds known, edges name spaces,
 counts, areas and connections (AP-001 to AP-005); the entry is the entry space (AP-006) and opens only into the living room, the
-dining room or the lobby (AP-007); the kitchen opens off the living or dining room (AP-008); storage only off a bedroom (AP-009); a
-bath has one way in, from the lobby or a bedroom, so an en-suite is off its bedroom alone (AP-010); every room is reached from the
+dining room or the hall (AP-007); the kitchen opens off the living or dining room (AP-008); storage only off a bedroom (AP-009); a
+bath has one way in, from the hall or a bedroom, so an en-suite is off its bedroom alone (AP-010); every room is reached from the
 entry (AP-011); the hub, the room with the most links (the door outside not counted, a tie to the larger), is the living or dining
 room (AP-012); and every bedroom has 1.2 m or more of outside wall (AP-013). AP-013 reads each node's `boundary` (finish faces) and
 the graph's `footprint.outline` (wall centre lines), so it judges an extracted graph only and passes a generated one: a stretch of
