@@ -152,6 +152,9 @@ struct RoomFile {
     #[serde(default)]
     max_side_ratio: Option<f64>,
     min_side_mm: i64,
+    /// A spine room type's least and most width: read as it is, so a wrong one is refused naming it.
+    #[serde(default)]
+    spine_mm: Option<JsonValue>,
     max_links: i64,
     #[serde(default)]
     #[allow(dead_code)]
@@ -359,6 +362,9 @@ pub struct Ty {
     pub area: (f64, f64),
     pub ratio: Option<f64>,
     pub min_side: i64,
+    /// A spine room type's least and most width, mm, multiples of 100: each attempt whose first spine room is of this type draws
+    /// the spine's width from it.
+    pub spine_mm: Option<(i64, i64)>,
     pub max_links: usize,
     /// Whether the room gets windows in its exterior walls.
     pub window: bool,
@@ -432,6 +438,26 @@ pub fn building_type_ok(text: &str) -> bool {
 
 fn finite_pair(p: [f64; 2]) -> bool {
     p[0].is_finite() && p[1].is_finite() && p[0] > 0.0 && p[0] <= p[1] && p[1] <= 1.0e6
+}
+
+/// The widest a spine may be drawn, mm.
+const MAX_SPINE_MM: i64 = 12_000;
+
+/// A room type's `spine_mm`, checked on its own; that its least is at least every spine room type's `min_side_mm` is checked
+/// once all are read.
+fn spine_mm(key: &str, r: &RoomFile) -> Result<Option<(i64, i64)>, String> {
+    let Some(v) = &r.spine_mm else { return Ok(None) };
+    if r.place != Place::Spine {
+        return Err(format!("room type `{key}`: only a room type whose `place` is `spine` may have `spine_mm`"));
+    }
+    let pair = v.as_array().filter(|a| a.len() == 2).and_then(|a| Some((a[0].as_i64()?, a[1].as_i64()?)));
+    match pair {
+        Some((lo, hi)) if 0 < lo && lo <= hi && hi <= MAX_SPINE_MM && lo % 100 == 0 && hi % 100 == 0 => Ok(Some((lo, hi))),
+        _ => Err(format!(
+            "room type `{key}`: `spine_mm` is the least and the most width of the spine: two whole millimetres, least first, \
+             each a multiple of 100 and at most {MAX_SPINE_MM}, such as [3800, 5000]"
+        )),
+    }
 }
 
 impl Family {
@@ -528,6 +554,7 @@ impl Family {
                 area: (r.area_m2[0], r.area_m2[1]),
                 ratio: r.max_side_ratio,
                 min_side: r.min_side_mm,
+                spine_mm: spine_mm(key, r)?,
                 max_links: r.max_links as usize,
                 window: r.window.unwrap_or(false),
                 contents: contents(key, r.contents.as_deref().unwrap_or_default(), &library)?,
@@ -535,6 +562,13 @@ impl Family {
         }
         if !types.iter().any(|t| t.place == Place::Spine) {
             return Err("a family has at least one `spine` room type".into());
+        }
+        let spine_min = types.iter().filter(|t| t.place == Place::Spine).map(|t| t.min_side).max().unwrap_or(0);
+        if let Some(t) = types.iter().find(|t| t.spine_mm.is_some_and(|(lo, _)| lo < spine_min)) {
+            return Err(format!(
+                "room type `{}`: the least of `spine_mm` is at least the `min_side_mm` of every spine room type ({spine_min})",
+                t.key
+            ));
         }
         let entry = match &file.entry {
             None => None,

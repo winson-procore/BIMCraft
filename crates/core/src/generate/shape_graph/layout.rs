@@ -286,9 +286,16 @@ pub fn layout(fam: &Family, rooms: &[Room], g: &Graph, fx: &Fitter, shape: &Shap
     rng.shuffle(&mut pool.pool);
     let sp = &fam.types[rooms[g.spines[0]].ty];
     let (loss_max, loss_min) = (fx.walls.loss_max(), fx.walls.loss_min());
-    let s = up((sp.min_side + loss_max) as f64) + rng.pick(&[0, 0, 100, 200])?;
-    let sp_len: Range =
+    let s = match sp.spine_mm {
+        Some((lo, hi)) => up((lo + 100 * rng.below(((hi - lo) / 100 + 1) as usize) as i64 + loss_max) as f64),
+        None => up((sp.min_side + loss_max) as f64) + rng.pick(&[0, 0, 100, 200])?,
+    };
+    let mut sp_len: Range =
         (up(sp.area.0 * 1e6 / (s - loss_max) as f64 + loss_max as f64), dn(sp.area.1 * 1e6 / (s - loss_min) as f64 + loss_min as f64));
+    // A spine drawn to a width is each spine room's width: none is shorter along the spine than across it.
+    if sp.spine_mm.is_some() {
+        sp_len.0 = sp_len.0.max(s);
+    }
     let mut spare = g.spines.len() as i64 - 1;
 
     // Base depths: ones most groups can stand in.

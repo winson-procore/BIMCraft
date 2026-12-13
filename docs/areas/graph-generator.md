@@ -285,6 +285,14 @@ away, and `report.json` has a check for each rule by its id. A pack whose rules 
 `crates/core/src/generate/testdata/shape-graph/`, outside the engine's directory, where no file may quote a kind of any pack
 (`register_tests::the_engine_quotes_no_room_kind`): their `building_type` is a word one pack also uses for a kind.
 
+**The spine's width** (`spine_mm`; R5, `shape_graph/spine_mm_tests.rs`). The plan's first spine room decides how wide the spine is
+(`layout.rs`). By default it is that room type's `min_side_mm` plus 0, 100 or 200 mm. A room type whose `place` is `spine` may
+instead give `spine_mm`: the least and the most width, in whole millimetres, least first, each a multiple of 100, the least at least
+the `min_side_mm` of every spine room type of the family and the most at most 12,000. Each attempt then draws the width from that
+range in 100 mm steps, each equally likely, taking the one number the 0 to 200 mm draw took, so a hard plan can fall back to a
+narrower width on its next attempt. A family without the field draws what it drew before. A `spine_mm` on another room type, or a
+wrong one, is refused as `invalid_family`, and the error says what to fix.
+
 **The hospital family** (Slice 9; `shape-families/hospital.json`, `shape_graph/hospital_family_tests.rs`). It names its pack
 (`pack_id` `hospital`), so each plan's `report.json` has a check for GR-001 to GR-006 and PR-001 and an attempt that fails one is thrown
 away. The pack has no tables, so the file is the only source for its 16 room types (15 to 85 rooms, the lobby the way in by one or two
@@ -303,7 +311,8 @@ the spec lists for each room type is in `generate/testdata/shape-graph/clinic-wi
 quote no kind.
 
 **The apartment family** (`residential-multifamily-low-rise.json`; `shape_graph/apartment_family_tests.rs`) draws one dwelling to a plan with
-the living room (and optional dining room) on the spine (4.2 m least side) instead of a corridor, an entry at the spine's end with one
+the living room (and optional dining room) on the spine instead of a corridor (R5: `living` has `spine_mm` `[3800, 5000]`, so each
+attempt draws the living room 3.8 to 5.0 m wide, and `living` and `dining` have a 3.8 m least side), an entry at the spine's end with one
 outside door, and kitchen, 1 to 3 bedrooms (each with optional beside-parent storage), a lobby and optional laundry off it. The lobby
 (`kind` `hall`, 3 to 5.5 m², at least 1,100 mm a side) opens off the living room by a cased opening or a single door and holds the one
 bath beside it, so no bath opens onto the living or dining room; a bedroom may have an en-suite (room type `ensuite`, `kind` `bath`, at
@@ -315,7 +324,7 @@ sizes and links are the project's own choices. It is `reviewed` (approved for de
 `residential` with `weight` 1 beside `house`: about half the residential seeds. Its `deliver.shapes` are `bar`, `l_shape`, `corner_notch`, `t_shape`,
 `side_nub` and `opposite_wings` (on the sample it was refused on a quarter to a third of the seeds on `narrow_bar` and `stepped`, and
 on most of them on `court`). The kitchen's `max_side_ratio` is 3.2, not 2.5 (R4, approved from its trial on December 12, 2026): the L's
-raised wing is deeper than the bar by at least 0.45 of the bar's depth, and the 4.2 m living room makes the bar 9 m deep or more. On the
+raised wing is deeper than the bar by at least 0.45 of the bar's depth, and the living room, 4.2 m wide before R5, made the bar 9 m deep or more. On the
 family as R2 left it, no room could fill the wing and only a kitchen of 3.2 to 1 reached across it. Since R3 added the lobby, the
 lobby and the bath fill the wing in most `l_shape` plans and the kitchen in few, and `l_shape` builds on nearly every seed with the
 kitchen at either ratio. The longer kitchen stays because it keeps `l_shape` building when R5 widens the living room to 4.6 m (37 of 100
