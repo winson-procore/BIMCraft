@@ -36,6 +36,8 @@ pub(crate) mod register_tests;
 #[cfg(test)]
 mod required_tests;
 #[cfg(test)]
+mod spine_mm_tests;
+#[cfg(test)]
 mod swing_tests;
 mod swings;
 mod tags;

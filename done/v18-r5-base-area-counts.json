@@ -1,0 +1,36 @@
+{
+  "slice": "v18-r5-wider-living",
+  "what": "R5's area gate base: generate --archetype residential-multifamily-low-rise, no --unreviewed, on the six delivered outlines, seeds 1 to 20 at each --area, recorded on this slice's base. The gate: each area builds no fewer than its base count less 8.",
+  "base_commit": "690ab942cca5c64e2e797a7f6e66dc2cbe718fe5",
+  "family_file_sha256": "f9519a50bffaa6b673915d3e6de8815e3b07066b59d7d369bdfb65e1c6825057",
+  "generator_version": "dwg_generator-0.3.0+0123456789ab",
+  "command": "generate --archetype residential-multifamily-low-rise --seed S --rooms R --rooms-tol 0 --area A --shape SHAPE --gridlines off --out DIR",
+  "rooms": {
+    "60": "6 + S % 2",
+    "120": "6 + S % 5",
+    "180": "8 + S % 3"
+  },
+  "shapes": ["bar", "l_shape", "corner_notch", "t_shape", "side_nub", "opposite_wings"],
+  "seeds": [1, 20],
+  "allowed_less": 8,
+  "counts": {
+    "60": {
+      "total": 120,
+      "built": 51,
+      "outcomes": {"built": 51, "unplaceable_shape": 69},
+      "built_by_shape": {"bar": 20, "l_shape": 14, "corner_notch": 11, "t_shape": 0, "side_nub": 4, "opposite_wings": 2}
+    },
+    "120": {
+      "total": 120,
+      "built": 114,
+      "outcomes": {"built": 114, "unplaceable_shape": 6},
+      "built_by_shape": {"bar": 20, "l_shape": 20, "corner_notch": 19, "t_shape": 18, "side_nub": 20, "opposite_wings": 17}
+    },
+    "180": {
+      "total": 120,
+      "built": 104,
+      "outcomes": {"built": 104, "unplaceable_shape": 16},
+      "built_by_shape": {"bar": 20, "l_shape": 18, "corner_notch": 19, "t_shape": 13, "side_nub": 20, "opposite_wings": 14}
+    }
+  }
+}
