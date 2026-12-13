@@ -333,7 +333,8 @@ fn v2_seed_draws_cover_options_and_pins_do_not_move_other_draws() {
     assert_eq!(shapes, expected_shapes);
     assert!(jobs.iter().any(|j| j.interior == Some(shape_graph::Interior::Aligned)));
     assert!(jobs.iter().any(|j| j.interior == Some(shape_graph::Interior::Jogged)));
-    assert!(jobs.iter().any(|j| j.bumps) && jobs.iter().any(|j| !j.bumps));
+    let bumps_on = jobs.iter().filter(|j| j.bumps).count();
+    assert!((650..=750).contains(&bumps_on), "unpinned bumps share {bumps_on}/1000 outside 70% band");
     assert!(jobs.iter().any(|j| j.gridlines) && jobs.iter().any(|j| !j.gridlines));
 
     let pinned = v2_brief(

@@ -323,6 +323,11 @@ fn seed_bool(seed: u64, salt: u64) -> bool {
     mix(seed ^ salt) & 1 == 1
 }
 
+/// True for `pct`% of seeds (deterministic per `(seed, salt)`).
+fn seed_chance(seed: u64, salt: u64, pct: u64) -> bool {
+    mix(seed ^ salt) % 100 < pct
+}
+
 /// The brief's seeds as jobs, in seed order, or what is wrong with it.
 fn read_brief(path: &str) -> Result<Vec<Job>, Refusal> {
     if path.trim().is_empty() || path.len() > MAX_PATH || path.contains('\0') {
@@ -570,7 +575,7 @@ fn read_brief_v2(value: Value) -> Result<Vec<Job>, Refusal> {
             } else {
                 shape_graph::Interior::Aligned
             });
-            let bumps = opts.bumps.unwrap_or(seed_bool(seed, V2_BUMPS_SALT));
+            let bumps = opts.bumps.unwrap_or(seed_chance(seed, V2_BUMPS_SALT, 70));
             let gridlines = opts.gridlines.unwrap_or(seed_bool(seed, V2_GRIDLINES_SALT));
             jobs.push(Job {
                 archetype: fam.name.clone(),
