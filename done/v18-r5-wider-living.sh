@@ -83,6 +83,24 @@ DOCS_FILE = ROOT / "docs" / "areas" / "graph-generator.md"
 TESTDATA_DIR = ROOT / "crates" / "core" / "src" / "generate" / "testdata" / "shape-graph"
 LOOK_DIR = ROOT / "target" / "v18-residential-look"
 
+
+def keep_look_copy(look_dir):
+    """Keep a second copy under ADLC_LOOK_DIR so deleting target/ does not lose the report."""
+    extra = (os.environ.get("ADLC_LOOK_DIR") or "").strip()
+    if not extra or not Path(look_dir).is_dir():
+        return
+    dest = Path(extra)
+    dest.mkdir(parents=True, exist_ok=True)
+    for child in Path(look_dir).iterdir():
+        target = dest / child.name
+        if child.is_dir():
+            if target.exists():
+                shutil.rmtree(target)
+            shutil.copytree(child, target)
+        else:
+            shutil.copy2(child, target)
+
+
 JOBS_INT = min(8, max(1, os.cpu_count() or 4))
 JOBS = str(JOBS_INT)
 
@@ -1294,6 +1312,7 @@ the six delivered outlines: {s['six_built']}/120.</p>
 </html>
 """
     (look_dir / "index.html").write_text(html_doc, encoding="utf-8")
+    keep_look_copy(look_dir)
 
 
 # =====================================================================================================================
@@ -2321,6 +2340,7 @@ else:
         if LOOK_DIR.exists():
             shutil.rmtree(LOOK_DIR)
         shutil.copytree(LOOK_BACKUP, LOOK_DIR)
+        keep_look_copy(LOOK_DIR)
     prev_lines = (prev.stdout or "").splitlines()
     prev_summary = next((ln for ln in reversed(prev_lines) if ln.startswith("SUMMARY")), "(no summary)")
     if prev.returncode != 0:

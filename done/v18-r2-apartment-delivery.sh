@@ -53,6 +53,24 @@ FAMILY_FILE = FAMILIES_DIR / f"{FAMILY_ID}.json"
 DOCS_FILE = ROOT / "docs" / "areas" / "graph-generator.md"
 LOOK_DIR = ROOT / "target" / "v18-residential-look"
 
+
+def keep_look_copy(look_dir):
+    """Keep a second copy under ADLC_LOOK_DIR so deleting target/ does not lose the report."""
+    extra = (os.environ.get("ADLC_LOOK_DIR") or "").strip()
+    if not extra or not Path(look_dir).is_dir():
+        return
+    dest = Path(extra)
+    dest.mkdir(parents=True, exist_ok=True)
+    for child in Path(look_dir).iterdir():
+        target = dest / child.name
+        if child.is_dir():
+            if target.exists():
+                shutil.rmtree(target)
+            shutil.copytree(child, target)
+        else:
+            shutil.copy2(child, target)
+
+
 JOBS_INT = min(8, max(1, os.cpu_count() or 4))
 JOBS = str(JOBS_INT)
 
@@ -469,6 +487,7 @@ def write_look_report(look_dir, results, built_by_shape, png_map, summary_obj):
 </html>
 """
     (look_dir / "index.html").write_text(html_doc, encoding="utf-8")
+    keep_look_copy(look_dir)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
