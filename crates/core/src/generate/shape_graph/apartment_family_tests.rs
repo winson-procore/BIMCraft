@@ -1,4 +1,4 @@
-//! The built-in apartment family (`residential-multifamily-low-rise`): reviewed and delivered on five outlines up to 180 m²,
+//! The built-in apartment family (`residential-multifamily-low-rise`): reviewed and delivered on six outlines up to 180 m²,
 //! builds 20 seeds without `allow_unreviewed`, writes identical files on repeat runs, and opens no bath onto the spine. No room
 //! kind is quoted here.
 
@@ -16,7 +16,7 @@ fn residential_multifamily_builds_20_seeds_refuses_unreviewed_and_is_determinist
     assert_eq!(fam.pack_id, None);
     let deliver = fam.deliver.as_ref().expect("delivery defaults");
     let shapes = deliver.shapes.clone().expect("the outlines it is delivered on");
-    assert_eq!(shapes, ["bar", "corner_notch", "t_shape", "side_nub", "opposite_wings"]);
+    assert_eq!(shapes, ["bar", "l_shape", "corner_notch", "t_shape", "side_nub", "opposite_wings"]);
     assert_eq!(deliver.area_m2.map(|a| a.1), Some(180));
 
     let first_req = Request::new(NAME.into(), 1, 7, 0, None, false);
@@ -29,6 +29,12 @@ fn residential_multifamily_builds_20_seeds_refuses_unreviewed_and_is_determinist
         let req = Request::new(NAME.into(), seed, rooms, 0, None, false);
         let built = build(&req, false).unwrap_or_else(|e| panic!("seed {seed} ({rooms} rooms): {e}"));
         assert_eq!(built.rooms, rooms as usize, "seed {seed}");
+    }
+    for seed in 1..=20 {
+        let rooms = 6 + (seed % 5) as i64;
+        let req = Request::new(NAME.into(), seed, rooms, 0, Some("l_shape".into()), false);
+        let built = build(&req, false).unwrap_or_else(|e| panic!("l_shape seed {seed} ({rooms} rooms): {e}"));
+        assert_eq!(built.rooms, rooms as usize, "l_shape seed {seed}");
     }
 
     let first = build(&first_req, false).unwrap_or_else(|e| panic!("seed 1 first run: {e}"));
