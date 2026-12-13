@@ -5,7 +5,7 @@
  "building_type": "residential (multifamily low-rise)",
  "review": {
   "status": "reviewed",
-  "note": "An apartment whose living room is the spine, with no corridor and no balcony: a small lobby off the living room holds the bath, so no bath opens onto the living or dining room, and a bedroom may have an en-suite of its own. The kitchen may be as long as 3.2 to 1 (it was 2.5), so it reaches across the L's raised wing and the family is delivered on `l_shape` too. Counts, sizes and links are the project's own choices. Its look was approved for delivery by Winson Chu on December 12, 2026, from the trial."
+  "note": "An apartment whose living room is the spine, with no corridor and no balcony: a small lobby off the living room holds the bath, so no bath opens onto the living or dining room, and a bedroom may have an en-suite of its own. The kitchen may be as long as 3.2 to 1 (it was 2.5), which the L's raised wing needed before the lobby came in and which keeps `l_shape` building when the living room is wider, and the family is delivered on `l_shape` too. Counts, sizes and links are the project's own choices. Its look was approved for delivery by Winson Chu on December 12, 2026, from the trial."
  },
  "entry": {
   "rooms": [
