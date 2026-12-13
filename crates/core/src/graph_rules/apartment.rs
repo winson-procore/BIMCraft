@@ -136,8 +136,9 @@ impl World<'_> {
 }
 
 /// The length of `boundary` (at finish faces) that runs along `outline` (at wall centre lines), on its inner side and at most
-/// `within` from it, measured at the centre lines: each stretch is lengthened at both ends by its distance from the outline
-/// and kept to its edge, and the stretches along one edge are counted once.
+/// `within` from it. A stretch's end within `within` of a corner of the outline runs on to the corner, so a room in a corner
+/// is measured at the centre lines; an end at a partition stays at the finish face. The stretches along one edge are counted
+/// once.
 fn outside_mm(boundary: &[[f64; 2]], outline: &[[f64; 2]], within: f64) -> f64 {
     let n = outline.len();
     if n < 3 || boundary.len() < 2 {
@@ -172,9 +173,10 @@ fn outside_mm(boundary: &[[f64; 2]], outline: &[[f64; 2]], within: f64) -> f64 {
             if da.min(db) < -SLACK_MM || far > within {
                 continue;
             }
-            let grow = far.max(0.0);
             let (ta, tb) = (along(a), along(b));
-            let (lo, hi) = ((ta.min(tb) - grow).max(0.0), (ta.max(tb) + grow).min(length));
+            let (lo, hi) = (ta.min(tb), ta.max(tb));
+            let lo = if lo <= within { 0.0 } else { lo };
+            let hi = if length - hi <= within { length } else { hi };
             if hi > lo {
                 spans.push((lo, hi));
             }

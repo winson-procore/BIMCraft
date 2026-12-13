@@ -127,7 +127,7 @@
       "id": "AP-013", "name": "bedroom-outside-wall", "classification": "exploratory",
       "category": "daylight", "subject": "each bedroom", "predicate": "has outside wall of at least", "object": "1.2 m",
       "checkability": "geometric", "confidence": 0.7,
-      "rationale": "A bedroom needs a window, so a wall on the outside; measured at wall centre lines, along the footprint.",
+      "rationale": "A bedroom needs a window, so a wall on the outside; measured along the footprint, to its corners and to the finish face at a partition.",
       "exceptions": ["a graph with no footprint (a generated one) is not judged"], "provenance": "the apartment family: bedrooms with a window",
       "check": {"kind": "bedroom", "min_mm": 1200, "within_mm": 400}
     }

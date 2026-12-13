@@ -167,7 +167,8 @@ bath has one way in, from the lobby or a bedroom, so an en-suite is off its bedr
 entry (AP-011); the hub, the room with the most links (the door outside not counted, a tie to the larger), is the living or dining
 room (AP-012); and every bedroom has 1.2 m or more of outside wall (AP-013). AP-013 reads each node's `boundary` (finish faces) and
 the graph's `footprint.outline` (wall centre lines), so it judges an extracted graph only and passes a generated one: a stretch of
-boundary on the inner side of a footprint edge, parallel and within 400 mm of it, counts along that edge, lengthened at both ends by
-its distance from it so it is measured at the centre lines. The evaluators are in `graph_rules/apartment.rs`, the tests (the family
+boundary on the inner side of a footprint edge, parallel and within 400 mm of it, counts along that edge. An end within 400 mm of a
+corner of the footprint runs on to the corner, so a corner room is measured at the centre lines; an end at a partition stays at the
+finish face, so a room between two partitions needs 1.2 m of finish face. The evaluators are in `graph_rules/apartment.rs`, the tests (the family
 fits the pack, each hand-broken graph fails what it breaks) in `graph_rules/apartment_tests.rs`. The pack is ready, not switched
 on: the family's `pack_id` stays null, so no plan changes until a later slice names it.

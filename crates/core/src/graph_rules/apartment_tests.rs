@@ -235,9 +235,12 @@ fn extracted(bedroom_1: Value) -> Value {
 fn a_bedroom_needs_outside_wall_on_an_extracted_graph() {
     // On the outside along 3.4 m of finish face, 3.6 m at the centre lines.
     assert_eq!(failing(&extracted(rect(120.0, 120.0, 3500.0, 3500.0))), Vec::<String>::new());
-    // Only 1.08 m at the finish face reaches 1.2 m at the centre line.
-    assert_eq!(failing(&extracted(rect(8000.0, 8800.0, 9080.0, 9880.0))), Vec::<String>::new());
-    assert_eq!(failing(&extracted(rect(8000.0, 8800.0, 8900.0, 9880.0))), ["bedroom-outside-wall"]);
+    // Between two partitions on a straight stretch of outside wall, the finish face is what counts.
+    assert_eq!(failing(&extracted(rect(8000.0, 8800.0, 9210.0, 9880.0))), Vec::<String>::new());
+    assert_eq!(failing(&extracted(rect(8000.0, 8800.0, 9190.0, 9880.0))), ["bedroom-outside-wall"]);
+    // In a corner, each stretch runs on to the corner: 0.59 + 0.12 m along the top and 0.38 + 0.12 m down the side.
+    assert_eq!(failing(&extracted(rect(11290.0, 9500.0, 11880.0, 9880.0))), Vec::<String>::new());
+    assert_eq!(failing(&extracted(rect(11310.0, 9500.0, 11880.0, 9880.0))), ["bedroom-outside-wall"]);
     // An inner room, a metre and more from the outside, fails; a boundary just outside an edge is not on its inner side.
     assert_eq!(failing(&extracted(rect(3000.0, 4000.0, 6000.0, 7000.0))), ["bedroom-outside-wall"]);
     assert_eq!(failing(&extracted(rect(3000.0, -3500.0, 6000.0, -120.0))), ["bedroom-outside-wall"]);
