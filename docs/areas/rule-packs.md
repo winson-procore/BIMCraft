@@ -76,7 +76,7 @@ Run it twice into two directories and `diff -r` them: there is no difference. To
 ## Graph rule packs and the checker
 
 Apart from the seed library above (a frontier model's proposals, which nothing reads), `crates/core/data/graph-rules/` holds the
-packs a checker reads: `house.json`, `office.json`, `clinic.json`, `hospital.json` (`graph_rules.rs`, embedded, parsed once, strictly).
+packs a checker reads: `house.json`, `office.json`, `clinic.json`, `hospital.json` and the others below (`graph_rules.rs`, embedded, parsed once, strictly).
 `bimcraft-cli rule-pack check --archetype A --graph G.json` (the `rule_check` command; `graph` may also be the graph itself) prints each
 rule's PASS or FAIL and exits 0 when none fails; otherwise it exits 1 with `rule_violation` and the failed ids on stderr. The code owns
 each rule's predicate, the pack owns its parameters (`check`).
@@ -153,3 +153,22 @@ asked for medical-day plans with a way in; A112, a department inside a hospital,
 literally: links count one by one, a door is any operation but `open`. A node with no kind, or one outside the eighteen, is refused
 rather than failed. Graphs need a `kind` on each node and no `role` or `entry`. `generate --archetype medical-day`
 ([graph generator](graph-generator.md#medical-day-graph-first)) checks its graph and the extracted one against it.
+
+### The apartment pack
+
+`data/graph-rules/residential-multifamily-low-rise.json` (AP-001 to AP-013, all exploratory, `origin: authored_from_generator`, no
+plan traced): written from the apartment family file, its kinds (entry, living, dining, kitchen, bedroom, hall, bath, storage and
+laundry) carry the family's roles, its counts summed by kind and its widest areas, and its connections allow every link the family
+draws, with the bedroom, laundry, kitchen and lobby off the dining room too (the engine hangs off the dining room what the family
+hangs off the living room), and none between a bath and the living or dining room. The rules: kinds known, edges name spaces,
+counts, areas and connections (AP-001 to AP-005); the entry is the entry space (AP-006) and opens only into the living room, the
+dining room or the lobby (AP-007); the kitchen opens off the living or dining room (AP-008); storage only off a bedroom (AP-009); a
+bath has one way in, from the lobby or a bedroom, so an en-suite is off its bedroom alone (AP-010); every room is reached from the
+entry (AP-011); the hub, the room with the most links (the door outside not counted, a tie to the larger), is the living or dining
+room (AP-012); and every bedroom has 1.2 m or more of outside wall (AP-013). AP-013 reads each node's `boundary` (finish faces) and
+the graph's `footprint.outline` (wall centre lines), so it judges an extracted graph only and passes a generated one: a stretch of
+boundary on the inner side of a footprint edge, parallel and within 400 mm of it, counts along that edge. An end within 400 mm of a
+corner of the footprint runs on to the corner, so a corner room is measured at the centre lines; an end at a partition stays at the
+finish face, so a room between two partitions needs 1.2 m of finish face. The evaluators are in `graph_rules/apartment.rs`, the tests (the family
+fits the pack, each hand-broken graph fails what it breaks) in `graph_rules/apartment_tests.rs`. The pack is ready, not switched
+on: the family's `pack_id` stays null, so no plan changes until a later slice names it.

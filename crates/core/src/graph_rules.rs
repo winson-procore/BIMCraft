@@ -20,7 +20,11 @@ use crate::generate::graph::{Edge as TopologyEdge, Node as TopologyNode, Topolog
 use crate::generate::program::{Archetype, Role};
 use crate::generate::report;
 use crate::generate::swing;
+use crate::model::MAX_COORD;
 
+mod apartment;
+#[cfg(test)]
+mod apartment_tests;
 mod medical;
 #[cfg(test)]
 mod medical_tests;
@@ -41,7 +45,7 @@ const MAX_PATH: usize = 4096;
 /// How many problems a rule's detail names before it says how many more there are.
 const NAMED: usize = 5;
 
-const SOURCES: [(&str, &str); 7] = [
+const SOURCES: [(&str, &str); 8] = [
     ("house", include_str!("../data/graph-rules/house.json")),
     ("office", include_str!("../data/graph-rules/office.json")),
     ("clinic", include_str!("../data/graph-rules/clinic.json")),
@@ -49,6 +53,7 @@ const SOURCES: [(&str, &str); 7] = [
     ("studio-office", include_str!("../data/graph-rules/studio-office.json")),
     ("office-pattern", include_str!("../data/graph-rules/office-pattern.json")),
     ("medical-day", include_str!("../data/graph-rules/medical-day.json")),
+    ("residential-multifamily-low-rise", include_str!("../data/graph-rules/residential-multifamily-low-rise.json")),
 ];
 
 // ---- the pack
@@ -166,6 +171,8 @@ pub struct Node {
     pub kind: Option<String>,
     pub role: Option<String>,
     pub area_m2: Option<f64>,
+    /// The outer ring of the space's boundary (mm, at the finish faces), as `topology` writes it.
+    pub boundary: Option<Vec<[f64; 2]>>,
 }
 
 #[derive(Clone, Debug)]
@@ -187,6 +194,22 @@ pub struct Graph {
     pub edges: Vec<Edge>,
     /// How many entries a top-level `exterior_doors` list holds (doors with a room on one side only).
     pub exterior_doors: usize,
+    /// The plan's outline (mm, at wall centre lines), from `footprint.outline` as `topology` writes it.
+    pub footprint: Option<Vec<[f64; 2]>>,
+}
+
+/// A ring of points read from `v`: at most `MAX_ITEMS`, each two finite numbers within `MAX_COORD`.
+fn ring(v: &Value, what: &str) -> Result<Vec<[f64; 2]>, String> {
+    let bad = || format!("{what} is a list of at most {MAX_ITEMS} points [x, y], in mm within {MAX_COORD}");
+    let items = v.as_array().filter(|a| a.len() <= MAX_ITEMS).ok_or_else(bad)?;
+    items
+        .iter()
+        .map(|p| {
+            let xy = p.as_array().filter(|a| a.len() >= 2).ok_or_else(bad)?;
+            let at = |i: usize| xy[i].as_f64().filter(|c| c.is_finite() && c.abs() <= MAX_COORD).ok_or_else(bad);
+            Ok([at(0)?, at(1)?])
+        })
+        .collect()
 }
 
 fn text(v: &Value, key: &str, what: &str) -> Result<Option<String>, String> {
@@ -219,7 +242,11 @@ impl Graph {
                 None | Some(Value::Null) => None,
                 Some(a) => Some(a.as_f64().filter(|a| a.is_finite()).ok_or_else(|| format!("node `{id}`: `area_m2` is a finite number"))?),
             };
-            nodes.push(Node { kind: text(n, "kind", &what)?, role: text(n, "role", &what)?, area_m2, id });
+            let boundary = match n.get("boundary") {
+                None | Some(Value::Null) => None,
+                Some(b) => Some(ring(b, &format!("node `{id}`: `boundary`"))?),
+            };
+            nodes.push(Node { kind: text(n, "kind", &what)?, role: text(n, "role", &what)?, area_m2, boundary, id });
         }
         let mut edges = Vec::new();
         for (i, e) in list("edges")?.iter().enumerate() {
@@ -242,7 +269,11 @@ impl Graph {
             Some(_) => return Err("`entry` is a space's name, an object with its `room`, or null".into()),
         };
         let exterior_doors = v.get("exterior_doors").and_then(Value::as_array).map_or(0, |a| a.len().min(MAX_ITEMS));
-        Ok(Graph { entry, nodes, edges, exterior_doors })
+        let footprint = match v.get("footprint").and_then(|f| f.get("outline")) {
+            None | Some(Value::Null) => None,
+            Some(o) => Some(ring(o, "`footprint.outline`")?),
+        };
+        Ok(Graph { entry, nodes, edges, exterior_doors, footprint })
     }
 }
 
@@ -305,6 +336,9 @@ pub fn check(pack: &Pack, graph: &Graph) -> Result<Vec<Check>, String> {
     }
     if pack.archetype == "office-pattern" {
         return pattern::check(pack, graph);
+    }
+    if pack.archetype == "residential-multifamily-low-rise" {
+        return apartment::check(pack, graph);
     }
     let archetype = Archetype::parse(&pack.archetype).ok_or_else(|| format!("no checker for the `{}` pack", pack.archetype))?;
     let done = report::graph_checks(&topology(graph)?, archetype);

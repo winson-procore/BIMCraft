@@ -123,6 +123,7 @@ fn the_engine_quotes_no_room_kind() {
         }
     }
     assert!(kinds.remove("shell"), "a kind of a pack, and the graph's field for the shape id");
+    assert!(kinds.remove("entry"), "a kind of a pack, and the graph's field for the way in");
     assert!(kinds.len() > 40, "{kinds:?}");
     for f in files {
         let text = std::fs::read_to_string(&f).expect("a source file");

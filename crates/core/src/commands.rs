@@ -135,11 +135,14 @@ pub static ALL: &[Command] = &[
     other(
         "rule_check",
         "Rule Pack Check",
-        "{archetype: house|office|clinic|hospital, graph} judge a topology graph (the `nodes`, `edges` and `entry` that `topology` and \
+        "{archetype: house|office|clinic|hospital|studio-office|office-pattern|medical-day|residential-multifamily-low-rise, graph} judge a topology graph (the `nodes`, `edges` and `entry` that `topology` and \
          `generate` write) by the archetype's rule pack, and say which rules pass. `graph` is a file's path or the graph itself. Read it \
-         kindly: unknown keys are left alone, `entry` is a name, {room} or null, edges to the exterior (`exterior`: true) are skipped. \
+         kindly: unknown keys are left alone, `entry` is a name, {room} or null, edges to the exterior (`exterior`: true) are skipped; a node's `boundary` and `footprint.outline`, when given, must be \
+         lists of finite [x, y] in mm. \
          The house pack's rules (HR-…, exploratory, from one traced plan) read each node's `kind` (the extractor gives none: add it) and \
-         `area_m2`, and each door's `operation`; the office, clinic and hospital packs (GR-…, PR-001) read each node's `kind` and `role`. \
+         `area_m2`, and each door's `operation`; the office, clinic and hospital packs (GR-…, PR-001) read each node's `kind` and `role`; \
+         the residential-multifamily-low-rise pack (AP-…, exploratory, from the apartment family) reads `kind` and `area_m2`, and its \
+         bedroom outside-wall rule (AP-013) only a graph with `footprint` and each node's `boundary`, as `topology` writes them. \
          Reply: {archetype, pack_id, pass, summary: {pass, fail}, checks: [{id, name, status: PASS|FAIL, detail}]}, in the pack's order, \
          the same every time. A failed rule is a reply with `pass` false; a graph or archetype that can't be read is an error. The \
          project is not touched",
