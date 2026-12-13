@@ -78,7 +78,7 @@ pub static ALL: &[Command] = &[
          writes no file; the error starts with its code. A `house` is graph first: a graph of rooms is sampled from the house rule pack by \
          the seed, then placed in a shell (bar, l_shape, corner_notch, narrow, t_shape, side_nub or stepped, turned and mirrored by the \
          seed), and what the `topology` command reads from the built project is that graph. `rooms` (with `rooms_tol`, `shape`, \
-         `interior`: `aligned`, `jogged` or `mixed` (default, the seed chooses), `bumps`: `on` (default, one to three rooms push out \
+         `interior`: `aligned`, `jogged` or `mixed` (default, the seed chooses), `bumps`: `on` (default, one to half the rooms push out \
          past the outline or pull in by 300 to 1200 mm) or `off`; `ext_pen` 8 to 14, `ext_light` 0 to 45, `int_pen` 3 to 9 and \
          `int_light` 0 to 65 pin the wall lines (pens, and lightness in percent grey; the seed chooses what is not pinned, the \
          exterior pen is never thinner than the interior's; `invalid_params` otherwise); the manifest lists `interior`, `bumps`, \

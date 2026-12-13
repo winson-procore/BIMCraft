@@ -324,9 +324,9 @@ pub fn compile(
         lines.push(("family", line));
     }
     if gridlines {
-        // One line at each distinct x and y of the outline's corners; the exterior walls are the outline.
+        // One gridline per dominant exterior wall line, merging lines closer than MIN_GRID_SPACING (1,800 mm).
         let segments: Vec<([i64; 2], [i64; 2])> = d.walls.iter().filter(|w| w.exterior).map(|w| (w.a, w.b)).collect();
-        for grid in super::super::grid::outline_grids(&super::super::grid::segment_corners(&segments)) {
+        for grid in super::super::grid::segment_grids(&segments) {
             lines.push(("grid", grid));
         }
     }

@@ -313,10 +313,12 @@ fn ground_clear(rects: &[Rc], c: &Cell, e: i64) -> bool {
     !rects.iter().any(|r| !c.rooms.contains(&r.0) && x0 < r.1 + r.3 && r.1 < x1 && y0 < r.2 + r.4 && r.2 < y1)
 }
 
-/// Moves the back wall of one to three cells out past the outline, or in from it, by 300 to 1200 mm. Fails with no bump.
+/// Moves the back wall of one to `rooms / 2` cells out past the outline, or in from it, by 300 to 1200 mm. Fails with no bump.
 pub fn bump(step: &Step, acc: &mut Acc, base: &[(i64, i64)], rng: &mut Rnd) -> R<Vec<Placed>> {
     let cx = step.cx;
-    let want = rng.pick(&[1usize, 2, 3])?;
+    let cap = (acc.rects.len() / 2).max(1);
+    let choices: Vec<usize> = (1..=cap).collect();
+    let want = rng.pick(&choices)?;
     let mut order: Vec<usize> = (0..acc.cells.len()).filter(|i| matches!(acc.cells[*i].kind, Kind::Band | Kind::Cap)).collect();
     rng.shuffle(&mut order);
     let mut done: Vec<Placed> = Vec::new();

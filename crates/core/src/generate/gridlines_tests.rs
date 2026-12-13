@@ -246,3 +246,23 @@ fn the_cad_export_writes_the_walls_in_the_same_digits_with_or_without_the_grid()
     assert!(!layer_coordinates(&a, "A-GRID").is_empty());
     assert!(layer_coordinates(&b, "A-GRID").is_empty());
 }
+
+#[test]
+fn segment_grids_merges_close_bump_lines_onto_the_longer_wall() {
+    // Main facade at x = 0 and x = 10_000 (12 m long), plus a 3 m bump out to x = 10_600 (+600 mm)
+    // and a real wing step at x = 14_000 (+4_000 mm). Only x = 10_600 is within MIN_GRID_SPACING (1,800 mm).
+    let segs = [
+        ([0, 0], [0, 12_000]),
+        ([10_000, 0], [10_000, 4_000]),
+        ([10_000, 4_000], [10_600, 4_000]),
+        ([10_600, 4_000], [10_600, 7_000]),
+        ([10_600, 7_000], [10_000, 7_000]),
+        ([10_000, 7_000], [10_000, 12_000]),
+        ([14_000, 0], [14_000, 5_000]),
+        ([0, 0], [14_000, 0]),
+        ([0, 12_000], [10_000, 12_000]),
+    ];
+    let gs = grid::segment_grids(&segs);
+    let xs: Vec<i64> = gs.iter().filter(|g| pt(&g["start"]).0 == pt(&g["end"]).0).map(|g| pt(&g["start"]).0).collect();
+    assert_eq!(xs, vec![0, 10_000, 14_000]);
+}

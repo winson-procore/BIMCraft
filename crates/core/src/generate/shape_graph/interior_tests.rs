@@ -242,10 +242,12 @@ fn a_jogged_plan_without_bumps_keeps_the_outline_and_changes_the_inside() {
 fn aligned_bumps_differ_from_the_base_by_exactly_the_listed_bumps() {
     let (mut outward, mut inward) = (0, 0);
     for seed in [1u64, 2, 3, 4] {
-        let f = files(&req(seed, 12 + (seed as i64 % 5) * 2, None, Interior::Aligned, true));
+        let rooms = 12 + (seed as i64 % 5) * 2;
+        let f = files(&req(seed, rooms, None, Interior::Aligned, true));
         let m = manifest(&f);
         let bumps = m["bumps"].as_array().expect("bumps");
-        assert!((1..=3).contains(&bumps.len()), "seed {seed}: {} bumps", bumps.len());
+        let max_bumps = (rooms as usize / 2).max(1);
+        assert!((1..=max_bumps).contains(&bumps.len()), "seed {seed}: {} bumps (max {max_bumps})", bumps.len());
         let out = outline_of(&f["script.bimcraft.txt"]);
         let base = base_of(&m);
         let mut parts: Vec<(i32, Region)> = regions(&out, &base).into_iter().map(|r| (1, r)).collect();
