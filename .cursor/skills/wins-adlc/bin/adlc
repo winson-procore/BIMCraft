@@ -19,6 +19,7 @@ import signal
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import traceback
 from dataclasses import dataclass
@@ -446,22 +447,49 @@ def install_repo_skill(root: Path) -> None:
     shutil.copytree(SKILL_DIR, dest, dirs_exist_ok=True, ignore=ignore)
 
 
+def merge_missing(dst: dict, src: dict, prefix: str = "") -> list[str]:
+    """Copy keys from src that dst does not have. Nested dicts merge; existing values stay."""
+    added: list[str] = []
+    for key, value in src.items():
+        path = f"{prefix}{key}"
+        if key not in dst:
+            dst[key] = value
+            added.append(path)
+        elif isinstance(value, dict) and isinstance(dst.get(key), dict):
+            added.extend(merge_missing(dst[key], value, path + "."))
+    return added
+
+
 def cmd_init(args: argparse.Namespace) -> None:
     root = repo_root()
     a = adlc_dir(root)
     a.mkdir(parents=True, exist_ok=True)
     (a / "runs").mkdir(exist_ok=True)
-    for name in ["config.json", "slices.tsv", "REPORT.md"]:
+    for name in ["slices.tsv", "REPORT.md"]:
         dest = a / name
         if not dest.exists():
             shutil.copyfile(TEMPLATE_DIR / name, dest)
+    cfg_path = a / "config.json"
+    template = json.loads((TEMPLATE_DIR / "config.json").read_text(encoding="utf-8"))
+    if not cfg_path.exists():
+        shutil.copyfile(TEMPLATE_DIR / "config.json", cfg_path)
+        print(f"wrote {cfg_path}")
+    else:
+        existing = load_config(root)
+        added = merge_missing(existing, template)
+        cfg_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+        if added:
+            print(f"added config keys: {', '.join(added)}")
+            print("left your existing values (models, workers, paths) unchanged")
+        else:
+            print(f"config already has every current key: {cfg_path}")
     for name in ["state.tsv", "ledger.tsv"]:
         (a / name).touch(exist_ok=True)
     append_gitignore(root)
     if not args.no_skill:
         install_repo_skill(root)
     print(f"initialized ADLC in {root}")
-    print(f"config: {a / 'config.json'}")
+    print(f"config: {cfg_path}")
     if not args.no_skill:
         print("installed repo-local skill: .cursor/skills/wins-adlc")
 
@@ -635,12 +663,28 @@ def has_fast_mode(root: Path, check: str) -> bool:
         return False
 
 
+DRIVER_TREE_PREFIXES = (".wins-adlc/", ".cursor/skills/wins-adlc/")
+
+
+def product_tree(root: Path) -> str:
+    """Hash of the committed tree minus driver/skill files, so a driver-only commit does not bust the check cache."""
+    p = run(["git", "ls-tree", "-r", "HEAD"], cwd=root)
+    if p.returncode != 0:
+        return ""
+    rows = []
+    for line in p.stdout.splitlines():
+        path = line.split("\t", 1)[-1]
+        if path.startswith(DRIVER_TREE_PREFIXES):
+            continue
+        rows.append(line)
+    return hashlib.sha256("\n".join(rows).encode()).hexdigest()
+
+
 def code_version(root: Path) -> str:
-    """The committed tree, when nothing outside .wins-adlc is changed; else empty. Done checks and specs are in the tree."""
+    """The committed product tree, when nothing outside .wins-adlc is changed; else empty. Done checks and specs are in the tree."""
     if run(["git", "status", "--porcelain", "--", ".", ":(exclude).wins-adlc"], cwd=root).stdout.strip():
         return ""
-    p = run(["git", "rev-parse", "HEAD^{tree}"], cwd=root)
-    return p.stdout.strip() if p.returncode == 0 else ""
+    return product_tree(root)
 
 
 def check_cache_path(root: Path) -> Path:
@@ -674,9 +718,20 @@ def run_check(root: Path, check: str, log: Path, mode: str = "full") -> int:
         log.write_text(f"Not run: {check} passed on this exact code ({version[:12]}) at {hit[0]}. Log: {hit[2]}\n", encoding="utf-8")
         log_event(f"check {check} ({mode}): pass, already passed on this code at {hit[0]}; not run again (log {hit[2]})")
         return 0
+    look = log.parent / "look"
+    look.mkdir(parents=True, exist_ok=True)
     log_event(f"check {check} ({mode}): start log={log}")
     start = time.monotonic()
-    code = shell(f'"{path}" "{root}"', cwd=root, env={"ADLC_CHECK_MODE": mode}, log=log)
+    code = shell(
+        f'"{path}" "{root}"',
+        cwd=root,
+        env={
+            "ADLC_CHECK_MODE": mode,
+            "ADLC_RUN_DIR": str(log.parent),
+            "ADLC_LOOK_DIR": str(look),
+        },
+        log=log,
+    )
     log_event(f"check {check} ({mode}): {'pass' if code == 0 else f'fail (exit {code})'} after {took(time.monotonic() - start)}")
     if code == 0 and key and code_version(root) == version:
         with check_cache_path(home_root(root)).open("a", encoding="utf-8") as f:
@@ -765,6 +820,7 @@ def command_env(
         "ADLC_HOME": str(home_root(root)),
         "ADLC_DIR": str(adlc_dir(home_root(root))),
         "ADLC_RUN_DIR": str(run_dir),
+        "ADLC_LOOK_DIR": str(run_dir / "look"),
         "ADLC_SLICE_ID": s.id,
         "ADLC_SPEC": s.spec,
         "ADLC_SECTION": s.section,
@@ -785,6 +841,7 @@ def command_env(
         "ADLC_PR_REVIEWER_PROMPT": str(run_dir / "pr-reviewer.md"),
         "ADLC_FEEDBACK_FILE": str(run_dir / "feedback.txt"),
     }
+    (run_dir / "look").mkdir(parents=True, exist_ok=True)
     if extra:
         env.update(extra)
     return env
@@ -948,39 +1005,86 @@ def run_worker_once(command: str, root: Path, log: Path, env: dict[str, str], la
     """Run one worker call. Returns (exit code, output, ended at the time limit)."""
     merged = os.environ.copy()
     merged.update(env)
-    every = max(30, int(float(CURRENT_CFG.get("heartbeat_minutes", 5)) * 60))
+    merged.setdefault("PYTHONUNBUFFERED", "1")
+    hb = float(CURRENT_CFG.get("heartbeat_minutes", 5))
+    every = max(1, int(hb * 60)) if hb < 1 else max(30, int(hb * 60))
     limit = worker_limit_seconds(env.get("ADLC_ROLE", ""))
     limit_text = f" limit={limit / 60:g}m" if limit else ""
     log_event(f"{label}: start provider={env.get('ADLC_PROVIDER', '-')} model={env.get('ADLC_MODEL', '-')}{limit_text} log={log}")
     start = time.monotonic()
     timed_out = False
     try:
-        f = log.open("w", encoding="utf-8")
+        log.write_bytes(b"")
     except OSError as e:
         stop(log.parent, f"STOPPED: cannot write {log}: {e}. If the driver was started from a sandboxed shell such as a Cursor chat, start it from a real terminal.")
-    with f:
-        p = subprocess.Popen(
-            command, cwd=root, shell=True, text=True, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, env=merged, start_new_session=True
-        )
+    try:
+        master, slave = os.openpty()
+    except OSError:
+        master = slave = None
+
+    def child_setup() -> None:
+        signal.signal(signal.SIGTTOU, signal.SIG_IGN)
+        signal.signal(signal.SIGTTIN, signal.SIG_IGN)
+
+    p = subprocess.Popen(
+        command,
+        cwd=root,
+        shell=True,
+        stdin=subprocess.DEVNULL,
+        stdout=slave if slave is not None else subprocess.PIPE,
+        stderr=slave if slave is not None else subprocess.STDOUT,
+        env=merged,
+        start_new_session=True,
+        close_fds=True,
+        preexec_fn=child_setup,
+    )
+    if slave is not None:
+        os.close(slave)
+    src = master if master is not None else (p.stdout.fileno() if p.stdout else None)
+
+    def pump() -> None:
+        if src is None:
+            return
         try:
-            while True:
-                elapsed = time.monotonic() - start
-                if limit and elapsed >= limit:
-                    timed_out = True
-                    log_event(f"{label}: reached the {limit / 60:g}-minute limit; ending the worker and everything it started")
-                    end_process_group(p)
-                    break
-                try:
-                    p.wait(timeout=min(every, limit - elapsed) if limit else every)
-                    break
-                except subprocess.TimeoutExpired:
-                    if not limit or time.monotonic() - start < limit:
-                        size = log.stat().st_size if log.exists() else 0
-                        log_event(f"{label}: still running after {took(time.monotonic() - start)} (log {size} bytes)")
+            with log.open("ab") as dest:
+                while True:
+                    try:
+                        chunk = os.read(src, 4096)
+                    except OSError:
+                        break
+                    if not chunk:
+                        break
+                    dest.write(chunk)
+                    dest.flush()
         finally:
-            # Also runs when the driver itself is stopped by a signal: do not leave the worker running.
-            if p.poll() is None:
+            if master is not None:
+                try:
+                    os.close(master)
+                except OSError:
+                    pass
+
+    reader = threading.Thread(target=pump, name=f"adlc-log-{label}", daemon=True)
+    reader.start()
+    try:
+        while True:
+            elapsed = time.monotonic() - start
+            if limit and elapsed >= limit:
+                timed_out = True
+                log_event(f"{label}: reached the {limit / 60:g}-minute limit; ending the worker and everything it started")
                 end_process_group(p)
+                break
+            try:
+                p.wait(timeout=min(every, limit - elapsed) if limit else every)
+                break
+            except subprocess.TimeoutExpired:
+                if not limit or time.monotonic() - start < limit:
+                    size = log.stat().st_size if log.exists() else 0
+                    log_event(f"{label}: still running after {took(time.monotonic() - start)} (log {size} bytes)")
+    finally:
+        # Also runs when the driver itself is stopped by a signal: do not leave the worker running.
+        if p.poll() is None:
+            end_process_group(p)
+        reader.join(timeout=5)
     duration = time.monotonic() - start
     output = log.read_text(encoding="utf-8", errors="replace")
     code = p.returncode if p.returncode is not None else 1
@@ -1483,6 +1587,7 @@ def run_one(
     more_attempts: int = 0,
     accept_protected: bool = False,
     defer_full: bool = False,
+    from_queue: bool = False,
 ) -> None:
     base = cfg.get("base_branch", "main")
     if resume:
@@ -1493,7 +1598,18 @@ def run_one(
         if (rd / "STOPPED").exists():
             (rd / "STOPPED").rename(rd / f"STOPPED.{count}")
         prog.set(resumes=count)
-        defer_full = bool(prog.get("defer_full"))
+        from_queue = from_queue or bool(prog.get("from_queue"))
+        steps = prog.get("steps") or {}
+        started_full = any(str(k).startswith("full_check-") for k in steps)
+        if started_full:
+            defer_full = bool(prog.get("defer_full"))
+        elif from_queue:
+            defer_full = cfg_int(cfg, "full_check_every", 0) != 1
+            if defer_full != bool(prog.get("defer_full")):
+                log_event("full chain: picking up current config (once at the end of the queue); this slice will not run it")
+        else:
+            defer_full = bool(prog.get("defer_full"))
+        prog.set(defer_full=defer_full, from_queue=from_queue)
         log_event(f"=== slice {s.id}: resuming run {rd} at {next_step(prog, cfg)}")
         append_report(root, f"\n## {s.id} resumed ({dt.datetime.now():%Y-%m-%d %H:%M})\n")
     else:
@@ -1623,6 +1739,7 @@ def run_one(
             fail_first=True,
             attempts_allowed=attempts,
             defer_full=defer_full,
+            from_queue=from_queue,
         )
         if defer_full:
             log_event("full chain: not run for this slice; it runs once at the end of the queue")
@@ -1818,6 +1935,22 @@ def chain_tips(root: Path) -> list[Slice]:
     return tips
 
 
+def covering_tip(root: Path, slice_id: str) -> Slice | None:
+    """The chain-tip slice that covers this one, if a later same-spec slice replaced its check."""
+    tips = chain_tips(root)
+    if any(t.id == slice_id for t in tips):
+        return None
+    state = read_state(root)
+    done = [s for s in read_slices(root) if state.get(s.id, ["", ""])[1:2] == ["done"]]
+    target = next((s for s in done if s.id == slice_id), None)
+    if not target:
+        return None
+    for tip in reversed(tips):
+        if tip.spec == target.spec:
+            return tip
+    return None
+
+
 def open_code_checkout(root: Path, cfg: dict, run_dir: Path, prog: Progress, resume: bool) -> tuple[Path, bool]:
     """The checkout where checks and the fix run: the ADLC worktree, or the repo when the worktree is off."""
     use_worktree = bool(prog.get("worktree")) if resume else worktree_enabled(cfg)
@@ -1957,6 +2090,24 @@ def run_regression(root: Path, cfg: dict, resume: Path | None = None, more_attem
     write_run_prompts(root, tips[-1], rd, worktree_path(root, cfg) if worktree_enabled(cfg) else None)
     work, use_worktree = open_code_checkout(root, cfg, rd, prog, bool(resume))
     passed = set(prog.get("passed_checks") or [])
+    if prog.get("fixing"):
+        stored = str(prog.get("tip") or "")
+        tip = next((s for s in tips if s.id == stored), None)
+        cover = covering_tip(root, stored) if stored else None
+        if tip is None or cover:
+            log_event(
+                f"regression: stored tip {stored or '-'} is not a chain tip"
+                + (f"; {cover.id} replaced its check" if cover else "")
+                + ". Not sending a builder."
+            )
+            prog.set(fixing="", tip="")
+        else:
+            repair_chain(root, cfg, work, use_worktree, cfg.get("base_branch", "main"), str(prog.get("base_ref") or cfg.get("base_branch", "main")), tip, rd, prog, more_attempts)
+            base_ref, _sha = sync_base(work, cfg, rd, use_worktree)
+            if run_check(work, tip.check, rd / f"chain-{tip.id}-after.log") != 0:
+                stop(rd, f"STOPPED: the fix merged, but `{tip.check}` still fails on {base_ref}")
+            passed.add(tip.check)
+            prog.set(passed_checks=sorted(passed), fixing="")
     if not prog.get("fixing"):
         base, _sha = sync_base(work, cfg, rd, use_worktree)
         base_ref = base
@@ -1965,6 +2116,15 @@ def run_regression(root: Path, cfg: dict, resume: Path | None = None, more_attem
                 continue
             log_event(f"regression: {tip.check} (full), covering the chain behind it")
             if run_check(work, tip.check, rd / f"chain-{tip.id}.log") != 0:
+                cover = covering_tip(root, tip.id)
+                if cover:
+                    log_event(
+                        f"regression: {tip.check} failed, but a later slice ({cover.id}) replaced that check on purpose; "
+                        f"not sending a builder. The covering check is {cover.check}."
+                    )
+                    passed.add(tip.check)
+                    prog.set(passed_checks=sorted(passed), fixing="")
+                    continue
                 text = (rd / f"chain-{tip.id}.log").read_text(encoding="utf-8", errors="replace").splitlines()
                 tail = "\n".join(text[-80:])
                 feedback(
@@ -1981,14 +2141,6 @@ def run_regression(root: Path, cfg: dict, resume: Path | None = None, more_attem
                     stop(rd, f"STOPPED: the fix merged, but `{tip.check}` still fails on {base_ref}")
             passed.add(tip.check)
             prog.set(passed_checks=sorted(passed), fixing="")
-    else:
-        tip = next(s for s in tips if s.id == prog.get("tip"))
-        repair_chain(root, cfg, work, use_worktree, cfg.get("base_branch", "main"), str(prog.get("base_ref") or cfg.get("base_branch", "main")), tip, rd, prog, more_attempts)
-        base_ref, _sha = sync_base(work, cfg, rd, use_worktree)
-        if run_check(work, tip.check, rd / f"chain-{tip.id}-after.log") != 0:
-            stop(rd, f"STOPPED: the fix merged, but `{tip.check}` still fails on {base_ref}")
-        passed.add(tip.check)
-        prog.set(passed_checks=sorted(passed), fixing="")
     names = ", ".join(s.check for s in tips)
     prog.set(done=True)
     append_report(root, f"- DONE: the full chain passed ({names}). Evidence: `{rd}`.")
@@ -2010,7 +2162,7 @@ def run_all(root: Path, cfg: dict) -> None:
             return
         s = next_queued_slice(root)
         if not s:
-            if defer and done_since and (every == 0 or done_since % every != 0):
+            if defer:
                 run_regression(root, cfg)
             log_event("all queued slices done; driver exiting")
             append_report(root, "\nAll queued slices done.")
@@ -2020,7 +2172,7 @@ def run_all(root: Path, cfg: dict) -> None:
         if problems:
             append_report(root, f"- STOPPED before `{s.id}`: {'; '.join(problems)}.")
             ensure_provider_login(cfg)
-        run_one(root, cfg, s, defer_full=defer)
+        run_one(root, cfg, s, defer_full=defer, from_queue=True)
         done_since += 1
         if defer and every > 1 and done_since % every == 0:
             run_regression(root, cfg)
@@ -2326,7 +2478,15 @@ def cmd_resume(args: argparse.Namespace) -> None:
     start_logging(root, cfg)
     log_event(f"driver start: pid={os.getpid()} resume {path.name} repo={root} events={adlc_dir(root) / 'events.log'}")
     ensure_provider_login(cfg, offer_login=True)
-    run_one(root, cfg, s, resume=path, more_attempts=args.more_attempts, accept_protected=args.accept_protected_changes)
+    run_one(
+        root,
+        cfg,
+        s,
+        resume=path,
+        more_attempts=args.more_attempts,
+        accept_protected=args.accept_protected_changes,
+        from_queue=args.all or bool(prog.get("from_queue")),
+    )
     if args.all:
         run_all(root, cfg)
 

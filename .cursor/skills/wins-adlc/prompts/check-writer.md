@@ -6,6 +6,7 @@ Rules:
 - The check must fail on the current base branch before build begins.
 - Write the check at `$ADLC_CHECK` relative to `$ADLC_ROOT` and make it executable.
 - The check is called with the repo folder as its first argument. Use that for every path; the same check runs in more than one checkout of the repo, so do not hard-code a folder.
+- Write look reports, contact sheets and other durable pictures under `$ADLC_LOOK_DIR` (the run folder's `look/`), never under `target/`. `target/` is deleted to free disk.
 - Report PASS/FAIL/SKIP lines and a final summary.
 - Prefer checking behavior from outside the implementation.
 - Do not weaken earlier checks.

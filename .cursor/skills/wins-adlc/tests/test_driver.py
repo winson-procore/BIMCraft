@@ -27,7 +27,7 @@ STUB_CURSOR = r'''#!/bin/bash
 if [ "$1 $2" = "agent status" ]; then echo "Logged in as stub"; exit 0; fi
 ws=""; prev=""
 for a in "$@"; do [ "$prev" = "--workspace" ] && ws="$a"; prev="$a"; done
-echo "$ADLC_ROLE attempt=$ADLC_ATTEMPT cwd=$(pwd -P) workspace=$ws root=$ADLC_ROOT home=$ADLC_HOME dir=$ADLC_DIR run=$ADLC_RUN_DIR" >> "$STUB_LOG"
+echo "$ADLC_ROLE attempt=$ADLC_ATTEMPT cwd=$(pwd -P) workspace=$ws root=$ADLC_ROOT home=$ADLC_HOME dir=$ADLC_DIR run=$ADLC_RUN_DIR look=$ADLC_LOOK_DIR" >> "$STUB_LOG"
 calls="$STUB_STATE/calls-$ADLC_ROLE"; n=$(( $(cat "$calls" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$calls"
 case "$ADLC_ROLE" in
   check_author)
@@ -54,7 +54,7 @@ EOF
     case "$STUB_BUILD" in
       fail1) if [ "$ADLC_ATTEMPT" = 1 ]; then echo "did nothing"; echo '{"is_error": false}'; exit 0; fi ;;
       slowfail1) if [ "$ADLC_ATTEMPT" = 1 ]; then touch "$ADLC_ROOT/slow-fails"; else rm -f "$ADLC_ROOT/slow-fails"; fi ;;
-      hang) echo partial > "$ADLC_ROOT/partial.txt"; touch "$STUB_STATE/hanging"; sleep 600 ;;
+      hang) echo partial-stdout; echo partial > "$ADLC_ROOT/partial.txt"; touch "$STUB_STATE/hanging"; sleep 600 ;;
       infra1) if [ "$n" = 1 ]; then echo "Error: ECONNRESET"; exit 1; fi ;;
       switch) git -C "$ADLC_ROOT" switch -q -c somewhere-else ;;
     esac
@@ -633,6 +633,136 @@ def chain_failure_is_fixed(mode):
     e.ok("regression-fixed" in git(e.remote, "ls-tree", "-r", "--name-only", "main"), "the fix is merged to the base", git(e.remote, "ls-tree", "-r", "--name-only", "main"))
     if mode == "worktree":
         e.ok(not (e.repo / "regression-fixed").exists() and git(e.repo, "branch", "--show-current") == "main", "the fix does not land in the home checkout")
+    e.cleanup()
+
+
+@scenario
+def resume_picks_up_deferred_full(mode):
+    e = Env("resumefull", mode, slices=2, extra_cfg={"full_check_every": 1})
+    link_chain(e)
+    e.kill_mid_build("run", "--all")
+    cfg = e.cfg()
+    cfg["full_check_every"] = 0
+    e.write_cfg(cfg)
+    p = e.adlc("resume", "--all")
+    out = p.stdout + p.stderr
+    e.ok(p.returncode == 0 and e.done() == ["s1", "s2"], "resumed queue finishes", out)
+    e.ok("picking up current config" in out, "resume defers the chain from the new config", out)
+    modes = [c.split(" ")[0] for c in e.checks()]
+    e.ok(modes.count("full") == 1, "only the end-of-queue chain runs full", modes)
+    e.cleanup()
+
+
+@scenario
+@only("inplace")
+def cache_ignores_driver_files(mode):
+    e = Env("cachedrv", mode)
+    p = e.adlc("run", "s1")
+    e.ok(p.returncode == 0 and e.done() == ["s1"], "slice finishes", p.stdout + p.stderr)
+    skill = e.repo / ".cursor/skills/wins-adlc"
+    skill.mkdir(parents=True)
+    (skill / "note.txt").write_text("driver bump\n")
+    sh("git add -A && git commit -qm driver && git push -q", cwd=e.repo, env=e.env)
+    v = e.adlc("verify", "s1")
+    log = next((e.repo / ".wins-adlc/runs").glob("*/verify.log"))
+    text = log.read_text()
+    e.ok(v.returncode == 0 and "Not run:" in text and "passed on this exact code" in text, "a driver-only commit does not rerun the check", f"exit={v.returncode} {text}")
+    e.cleanup()
+
+
+@scenario
+@only("inplace")
+def init_merges_new_config_keys(mode):
+    e = Env("initmerge", mode, ship=False)
+    cfg = e.cfg()
+    model = cfg.get("code_model")
+    for k in ("worktree", "full_check_every", "check_cache", "env"):
+        cfg.pop(k, None)
+    e.write_cfg(cfg)
+    p = e.adlc("init", "--no-skill")
+    new = e.cfg()
+    out = p.stdout + p.stderr
+    e.ok(p.returncode == 0 and "added config keys" in out, "init reports the keys it added", out)
+    e.ok(new.get("full_check_every") == 0 and "worktree" in new, "missing keys come from the template", new)
+    e.ok(new.get("code_model") == model, "existing models are left alone", new.get("code_model"))
+    e.cleanup()
+
+
+@scenario
+def run_all_when_done_runs_chain(mode):
+    e = Env("redone", mode, slices=2)
+    link_chain(e)
+    first = e.adlc("run", "--all")
+    e.ok(first.returncode == 0 and e.done() == ["s1", "s2"], "queue finishes once", first.stdout)
+    p = e.adlc("run", "--all")
+    out = p.stdout + p.stderr
+    e.ok(p.returncode == 0 and "regression:" in out, "a finished queue still runs the deferred full chain", out)
+    e.cleanup()
+
+
+@scenario
+def look_dir_is_in_the_run_folder(mode):
+    e = Env("lookdir", mode)
+    p = e.adlc("run", "s1")
+    e.ok(p.returncode == 0, "slice finishes", p.stdout + p.stderr)
+    looks = [r.get("look", "") for r in e.workers()]
+    e.ok(looks and all("/look" in x and "/.wins-adlc/runs/" in x for x in looks), "workers get ADLC_LOOK_DIR under the run folder", looks)
+    e.ok(any((e.repo / ".wins-adlc/runs").glob("*/look")), "the look folder is created")
+    e.cleanup()
+
+
+@scenario
+def worker_log_grows_while_running(mode):
+    e = Env("livelog", mode, extra_cfg={"detach_via": "process", "heartbeat_minutes": 0.02})
+    sh("git commit -qam cfg --allow-empty && git push -q", cwd=e.repo, env=e.env)
+    started = e.adlc("run", "s1", "--detach", STUB_BUILD="hang")
+    e.ok(started.returncode == 0, "detach starts", started.stdout)
+    deadline = time.time() + 60
+    while not (e.state / "hanging").exists():
+        if time.time() > deadline:
+            raise RuntimeError("never hung:\n" + e.read("events.log"))
+        time.sleep(0.05)
+    logs = lambda: "".join(p.read_text(errors="replace") for p in (e.repo / ".wins-adlc/runs").glob("*/build-1.log"))
+    deadline = time.time() + 8
+    while "partial-stdout" not in logs() and time.time() < deadline:
+        time.sleep(0.1)
+    until = time.time() + 5
+    while "still running after" not in e.read("events.log") and time.time() < until:
+        time.sleep(0.1)
+    events = e.read("events.log")
+    e.ok("partial-stdout" in logs(), "worker stdout is in the log before it exits", logs() + "\n---\n" + events)
+    e.ok("still running after" in events, "heartbeat fires while the worker is up", events)
+    e.adlc("stop", "all")
+    e.adlc("wait", "--interval", "0.2", "--timeout", "1")
+    (e.state / "hanging").unlink(missing_ok=True)
+    e.cleanup()
+
+
+@scenario
+def resume_skips_replaced_chain_check(mode):
+    e = Env("skipfix", mode, slices=3)
+    path = e.repo / ".wins-adlc" / "slices.tsv"
+    path.write_text(
+        "# id\tspec\tsection\tdone_check\tprevious_check\n"
+        "s1\tspecs/s1.md\t\tdone/s1.sh\t\n"
+        "s2\tspecs/family.md\t\tdone/s2.sh\tdone/s1.sh\n"
+        "s3\tspecs/family.md\t\tdone/s3.sh\tdone/s1.sh\n"
+    )
+    (e.repo / "specs" / "family.md").write_text("# family\n")
+    sh("git add -A && git commit -qm slices && git push -q", cwd=e.repo, env=e.env)
+    first = e.adlc("run", "--all")
+    e.ok(first.returncode == 0 and e.done() == ["s1", "s2", "s3"], "queue finishes", first.stdout)
+    builds_before = [r["role"] for r in e.workers()].count("build")
+    rd = e.repo / ".wins-adlc/runs/fake-regression"
+    rd.mkdir()
+    (rd / "progress.json").write_text(
+        json.dumps({"regression": True, "slice": "regression", "fail_first": True, "fixing": "s2", "tip": "s2"}) + "\n"
+    )
+    (rd / "STOPPED").write_text("stopped mid fix of a replaced check\n")
+    p = e.adlc("resume", "fake-regression")
+    out = p.stdout + p.stderr
+    e.ok(p.returncode == 0 and "Not sending a builder" in out, "a replaced check is not handed to a builder", out)
+    e.ok([r["role"] for r in e.workers()].count("build") == builds_before, "no extra build ran", e.workers())
     e.cleanup()
 
 

@@ -54,7 +54,7 @@ adlc stop <run-id|all>
 adlc artifacts <run-id>
 ```
 
-`adlc init` makes the current git repo ADLC-capable and installs a repo-local copy of this skill under `.cursor/skills/wins-adlc/` unless `--no-skill` is given.
+`adlc init` makes the current git repo ADLC-capable and installs a repo-local copy of this skill under `.cursor/skills/wins-adlc/` unless `--no-skill` is given. On a repo that already has a config, it adds new keys (`worktree`, `full_check_every`, …) and leaves models, workers and paths you set unchanged.
 
 ## Guardrails
 
@@ -166,7 +166,7 @@ With `"worktree": true` the driver builds every slice in a git worktree of the r
 - **After a merge.** The driver fetches and runs the check on the merged remote base inside the worktree. It does not pull the user's checkout; `git pull` there when convenient.
 - **Files that are not in git.** A new worktree has only tracked files. Put whatever else a build needs (an `.env`, downloaded fixtures, `npm ci`) in `worktree_setup`, a shell command run once in a new worktree with `ADLC_ROOT` (the worktree) and `ADLC_HOME` (the repo), for example `"cp \"$ADLC_HOME/.env\" . && npm ci"`. The first build in a new worktree compiles from nothing unless `env` points it at a shared cache or build folder (see "Checking Once").
 - **Stops to expect.** The slice branch is checked out in the user's checkout (switch that checkout to another branch); the worktree has uncommitted changes left by an interrupted run (`adlc resume`, or discard them with the command in the message); `worktree_dir` is a folder that is not this repo's worktree.
-- **Resume** continues in the mode the run started in, whatever the config says now.
+- **Resume** continues in the mode the run started in, whatever the config says now. A resumed **queue** does pick up the current `full_check_every`: if the slice has not already started its full check, it defers the chain the way the config says now.
 - One driver per repo still runs one slice at a time. The worktree keeps the driver and the user apart; it does not yet run slices side by side.
 
 ## Running From A Chat
@@ -207,7 +207,8 @@ adlc resume --all                # then carry on with the rest of the queue
 Done checks are the slow part of a slice, so the driver avoids running them twice:
 
 - **Fast per slice, full chain once per queue.** A check that reads `ADLC_CHECK_MODE` has a fast part (`fast`: only this slice's gates and the tests of what it changes) and a full part (`full`: everything, including the previous check and slow benchmarks). The driver runs the fast part for the fail-first proof and after every build attempt. During `adlc run --all` it does not run the full part per slice. When the queue finishes it runs the full part once, of the latest check in each chain. A later slice covers its `previous_check` and every ancestor. An earlier slice that points at an ancestor already covered, instead of at the check it replaced, is not a tip when it shares a spec with the covering slice (V18: R3 and R2 point at G1, so R1's check is not run). A later slice of another spec that forks from the same ancestor stays a tip. If that fails, a builder fixes the code and the same full check is run again, up to `attempts` times, and the fix is merged only when it passes. `"full_check_every": 1` restores a full check before every slice merges; a larger number runs the chain after that many slices and again at the end. A single `adlc run <slice>` always runs the full check before merging. A check that does not read `ADLC_CHECK_MODE` runs whole each time, so give long checks a fast part. The check-author prompt asks for both.
-- **Once per version of the code.** A check that passed on a committed tree is not run again on the same tree: the driver records each pass in `.wins-adlc/check-cache.tsv` (tree, check, mode, log) and logs `already passed on this code` instead. Done checks and specs are in the tree, so changing either runs the check again. This skips the check on the base branch after a merge that changed nothing. Set `"check_cache": false` to always run. The record is keyed by the tree, not the folder, so a pass in the ADLC worktree and a pass in the repo count the same.
+- **Once per version of the code.** A check that passed on a committed tree is not run again on the same product tree: the driver records each pass in `.wins-adlc/check-cache.tsv` (tree, check, mode, log) and logs `already passed on this code` instead. Done checks and specs are in the tree, so changing either runs the check again. Files under `.wins-adlc/` and `.cursor/skills/wins-adlc/` are left out of the key, so a driver-only commit does not rerun a 40-minute check. Set `"check_cache": false` to always run. The record is keyed by the tree, not the folder, so a pass in the ADLC worktree and a pass in the repo count the same.
+- **Look reports.** Checks receive `ADLC_LOOK_DIR` (`.wins-adlc/runs/<id>/look/`). Put contact sheets and look reports there, not in `target/`.
 - **One fail-first run.** When the check author has just written the check and the driver's proof run failed, that run is the fail-first proof; the check is not run a second time on the same code before the build.
 - **Workers don't repeat it.** The builder runs the tests of what it changed and at most the fast part; reviewers read the driver's check logs instead of running checks.
 - **Shared environment.** `env` in `config.json` is a map of variables every worker and check gets, for example a compile cache (`"RUSTC_WRAPPER": "sccache"`) or a build folder shared between worktrees (`"CARGO_TARGET_DIR": "~/…"`). Only share a build folder when no check hard-codes `target/`.
@@ -223,7 +224,7 @@ When a run stops for one of these reasons, report it as an environment problem, 
 
 ## Watching A Run
 
-Every driver step is a timestamped line in `.wins-adlc/events.log` (also in the driver's `driver.log`): driver start, each slice, base sha, branch, every done check with pass/fail and time taken, every worker start and exit with duration, retry reasons, push/PR/merge, and the stop or crash. While a worker runs, a `still running after …` heartbeat is written every `heartbeat_minutes` (default 5), so a quiet log means the driver is gone, not busy. Failed workers log their last three output lines; failed git and `gh` steps include git's error text.
+Every driver step is a timestamped line in `.wins-adlc/events.log` (also in the driver's `driver.log`): driver start, each slice, base sha, branch, every done check with pass/fail and time taken, every worker start and exit with duration, retry reasons, push/PR/merge, and the stop or crash. While a worker runs, a `still running after …` heartbeat is written every `heartbeat_minutes` (default 5), so a quiet log means the driver is gone, not busy. Worker stdout is copied into the log as it is printed (a pty, so it is not held until the process exits). Failed workers log their last three output lines; failed git and `gh` steps include git's error text.
 
 ```bash
 tail -f .wins-adlc/events.log
@@ -233,7 +234,9 @@ Every stop, crash, finished queue, and merged slice sends a notification: a macO
 
 `adlc status` shows the last stop, the last ten events, and warns when the latest detached driver is no longer running but left no stop record (killed by SIGKILL, logout, reboot, or a sandbox). When asked about a run, read `adlc status` and `.wins-adlc/events.log` before digging into run folders.
 
-`adlc run --all` runs queued slices one by one until all are done or one slice stops. `adlc stop all` writes `.wins-adlc/STOP` and SIGTERMs the Python driver so the current worker ends (its `finally` stops the process group). Do not SIGTERM the launchd zsh wrapper: if that dies before it writes `exited`, launchd starts the job again. Unexpected crashes and SIGHUP/SIGTERM/SIGINT write a `STOPPED` file in the active run folder when possible.
+`adlc run --all` runs queued slices one by one until all are done or one slice stops. When every slice is already done, it still runs the deferred full chain (the current tip rule), so a finished queue can be re-proved without `adlc verify`. `adlc stop all` writes `.wins-adlc/STOP` and SIGTERMs the Python driver so the current worker ends (its `finally` stops the process group). Do not SIGTERM the launchd zsh wrapper: if that dies before it writes `exited`, launchd starts the job again. Unexpected crashes and SIGHUP/SIGTERM/SIGINT write a `STOPPED` file in the active run folder when possible.
+
+A full-chain failure of a check a later same-spec slice replaced on purpose does not start a builder; the covering check is named instead.
 
 If `pr_create_command` or `pr_merge_command` is empty, the driver uses `gh pr create` and `gh pr merge`. A custom `pr_create_command` should write the PR URL to `$ADLC_RUN_DIR/pr-url.txt` when possible.
 
