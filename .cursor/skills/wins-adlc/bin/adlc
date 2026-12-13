@@ -1712,11 +1712,42 @@ def stop_requested(root: Path) -> bool:
 
 
 def chain_tips(root: Path) -> list[Slice]:
-    """Done slices whose check is not an earlier slice's previous check. One full run of a tip covers the chain behind it."""
-    slices = read_slices(root)
-    done = [s for s in slices if read_state(root).get(s.id, ["", ""])[1:2] == ["done"] and s.check]
-    covered = {s.previous for s in slices if s.previous}
-    return [s for s in done if s.check not in covered]
+    """Done slices whose full check covers the queue behind them.
+
+    Walk the queue from the end. A later slice covers its previous_check and
+    every ancestor. An earlier slice that chains to something already covered
+    is a fork the later slice skipped (V18: R2 and R3 point at G1, not at R1),
+    so it is not a tip when it shares a spec with the slice that covered that
+    ancestor. A later slice of another spec that forks from the same ancestor
+    stays a tip.
+    """
+    state = read_state(root)
+    done = [s for s in read_slices(root) if state.get(s.id, ["", ""])[1:2] == ["done"] and s.check]
+    by_check = {s.check: s for s in done}
+
+    def ancestors(check: str) -> set[str]:
+        seen: set[str] = set()
+        while check and check not in seen:
+            seen.add(check)
+            prev = by_check.get(check)
+            check = prev.previous if prev else ""
+        return seen
+
+    covered: set[str] = set()
+    cover_spec: dict[str, str] = {}
+    tips: list[Slice] = []
+    for s in reversed(done):
+        if s.check in covered:
+            continue
+        if s.previous and s.previous in covered and cover_spec.get(s.previous) == s.spec:
+            covered.add(s.check)
+            continue
+        tips.append(s)
+        for check in ancestors(s.check):
+            covered.add(check)
+            cover_spec[check] = s.spec
+    tips.reverse()
+    return tips
 
 
 def open_code_checkout(root: Path, cfg: dict, run_dir: Path, prog: Progress, resume: bool) -> tuple[Path, bool]:

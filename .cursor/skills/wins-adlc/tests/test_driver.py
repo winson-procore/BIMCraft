@@ -563,6 +563,27 @@ def chain_once_at_end(mode):
 
 
 @scenario
+def skipped_earlier_check_is_not_a_tip(mode):
+    """R3-style: a later slice points previous_check at an ancestor, not at the check it replaced."""
+    e = Env("skipfork", mode, slices=3)
+    path = e.repo / ".wins-adlc" / "slices.tsv"
+    path.write_text(
+        "# id\tspec\tsection\tdone_check\tprevious_check\n"
+        "s1\tspecs/s1.md\t\tdone/s1.sh\t\n"
+        "s2\tspecs/family.md\t\tdone/s2.sh\tdone/s1.sh\n"
+        "s3\tspecs/family.md\t\tdone/s3.sh\tdone/s1.sh\n"
+    )
+    (e.repo / "specs" / "family.md").write_text("# family\n")
+    sh("git add -A && git commit -qm slices && git push -q", cwd=e.repo, env=e.env)
+    p = e.adlc("run", "--all")
+    out = p.stdout + p.stderr
+    e.ok(p.returncode == 0 and e.done() == ["s1", "s2", "s3"], "all three slices finish", out)
+    e.ok("regression: done/s3.sh" in out, "the later family slice is the chain tip", out)
+    e.ok(out.count("regression: done/s2.sh") == 0, "the skipped family check is not run", out)
+    e.cleanup()
+
+
+@scenario
 def chain_failure_is_fixed(mode):
     e = Env("fixchain", mode, slices=1)
     p = e.adlc("run", "--all", STUB_END_FAIL=1)
