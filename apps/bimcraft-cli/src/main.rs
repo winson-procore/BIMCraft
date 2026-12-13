@@ -48,11 +48,13 @@ const USAGE: &str = "USAGE:
                                  write the frontier-model rule pack seed library: a manifest, a validation report and one pack of
                                  rules for each of office, clinic, hospital, datacenter and airport. The same files every time; a
                                  library that fails its own checks exits non-zero, naming why, and writes nothing
-  bimcraft-cli rule-pack check --archetype house|office|clinic|hospital|studio-office|office-pattern|medical-day --graph GRAPH.json
+  bimcraft-cli rule-pack check --archetype house|office|clinic|hospital|studio-office|office-pattern|medical-day|residential-multifamily-low-rise --graph GRAPH.json
                                  judge a topology graph by the archetype's rule pack and print each rule's PASS or FAIL. Exit 0
                                  when none fails; otherwise exit non-zero with a JSON error `rule_violation` on stderr holding
                                  `failed` (the rule ids) and `checks`. House graphs need a `kind` on each node (the extractor
-                                 gives none); office, clinic and hospital graphs a `kind` and a `role`; studio-office, office-pattern and medical-day graphs a `kind`
+                                 gives none); office, clinic and hospital graphs a `kind` and a `role`; studio-office, office-pattern and medical-day graphs a `kind`;
+                                 residential-multifamily-low-rise graphs a `kind` and `area_m2`, and its bedroom outside-wall
+                                 rule judges only a graph with `footprint` and node `boundary` (as `topology` writes them)
   bimcraft-cli drawing-miner cad --corpus DIR --out DIR
                                  mine a CAD corpus described by DIR/sources.json into normalized scene, semantic element, space graph,
                                  overlay, candidate-rule, report and manifest artifacts. Oracles in the corpus are used for fixture

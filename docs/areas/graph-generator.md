@@ -330,7 +330,8 @@ lobby and the bath fill the wing in most `l_shape` plans and the kitchen in few,
 kitchen at either ratio. The longer kitchen stays because it keeps `l_shape` building when R5 widens the living room to 4.6 m (37 of 100
 seeds without it in the trial, 100 with it). Its `deliver.area_m2` is 50 to 180 m², past which
 it rarely builds. The receiver sees it as the `archetype` value `residential-multifamily-low-rise` (the `manifest.csv` column and the DWG
-property), with `building_type` `residential`.
+property), with `building_type` `residential`. The apartment rule pack (`data/graph-rules/residential-multifamily-low-rise.json`, AP-001 to
+AP-013, R6; [rule packs](rule-packs.md#the-apartment-pack)) is ready and not switched on: with `pack_id` null no plan changes.
 
 **Jogs and bumps** (Slice 3; `shape_graph/layout/interior.rs`). `--interior` is `aligned`, `jogged` or `mixed` (the default: the seed
 chooses, and only a mixed call draws a number for it, so an aligned plan is what it was before the option); `--bumps` is `on` (the
