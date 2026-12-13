@@ -107,11 +107,22 @@ def notify(title: str, message: str) -> None:
 def use_config(cfg: dict) -> None:
     global CURRENT_CFG
     CURRENT_CFG = cfg
+    apply_env(cfg)
+
+
+def apply_env(cfg: dict) -> None:
+    """`env` in config.json: variables every worker and check gets, such as a shared CARGO_TARGET_DIR or RUSTC_WRAPPER."""
+    extra = cfg.get("env") or {}
+    if isinstance(extra, dict):
+        for name, value in extra.items():
+            if isinstance(name, str) and isinstance(value, (str, int, float)):
+                os.environ[name] = os.path.expanduser(str(value))
 
 
 def start_logging(root: Path, cfg: dict) -> None:
     global CURRENT_ROOT, CURRENT_CFG
     CURRENT_ROOT, CURRENT_CFG = root, cfg
+    apply_env(cfg)
 
 
 def record_stop(run_dir: Path | None, message: str) -> None:
@@ -412,6 +423,7 @@ def append_gitignore(root: Path) -> None:
         ".wins-adlc/ledger.tsv",
         ".wins-adlc/REPORT.md",
         ".wins-adlc/LAST_STOP",
+        ".wins-adlc/check-cache.tsv",
     ]
     needed = [line for line in lines if line and line not in existing]
     if not needed:
@@ -585,16 +597,60 @@ def fingerprint(root: Path, cfg: dict, out: Path | None = None) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
-def run_check(root: Path, check: str, log: Path) -> int:
+def has_fast_mode(root: Path, check: str) -> bool:
+    """A check that reads ADLC_CHECK_MODE has a fast part: its own gates, without the earlier checks and slow benchmarks."""
+    try:
+        return "ADLC_CHECK_MODE" in (root / check).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+
+
+def code_version(root: Path) -> str:
+    """The committed tree, when nothing outside .wins-adlc is changed; else empty. Done checks and specs are in the tree."""
+    if run(["git", "status", "--porcelain", "--", ".", ":(exclude).wins-adlc"], cwd=root).stdout.strip():
+        return ""
+    p = run(["git", "rev-parse", "HEAD^{tree}"], cwd=root)
+    return p.stdout.strip() if p.returncode == 0 else ""
+
+
+def check_cache_path(root: Path) -> Path:
+    return adlc_dir(root) / "check-cache.tsv"
+
+
+def cached_pass(root: Path, key: str) -> list[str] | None:
+    path = check_cache_path(root)
+    if not key or not path.exists():
+        return None
+    for line in reversed(path.read_text(encoding="utf-8", errors="replace").splitlines()):
+        row = line.split("\t")
+        if len(row) >= 3 and row[1] == key:
+            return row
+    return None
+
+
+def run_check(root: Path, check: str, log: Path, mode: str = "full") -> int:
     path = root / check
     if not path.exists():
         die(f"done check does not exist: {check}")
     if not os.access(path, os.X_OK):
         die(f"done check is not executable: {check}")
-    log_event(f"check {check}: start log={log}")
+    if mode == "fast" and not has_fast_mode(root, check):
+        mode = "full"
+    use_cache = cfg_bool(CURRENT_CFG, "check_cache", True)
+    version = code_version(root) if use_cache else ""
+    key = f"{version}:{check}:{mode}" if version else ""
+    hit = cached_pass(root, key) or (cached_pass(root, f"{version}:{check}:full") if version and mode == "fast" else None)
+    if hit:
+        log.write_text(f"Not run: {check} passed on this exact code ({version[:12]}) at {hit[0]}. Log: {hit[2]}\n", encoding="utf-8")
+        log_event(f"check {check} ({mode}): pass, already passed on this code at {hit[0]}; not run again (log {hit[2]})")
+        return 0
+    log_event(f"check {check} ({mode}): start log={log}")
     start = time.monotonic()
-    code = shell(f'"{path}" "{root}"', cwd=root, log=log)
-    log_event(f"check {check}: {'pass' if code == 0 else f'fail (exit {code})'} after {took(time.monotonic() - start)}")
+    code = shell(f'"{path}" "{root}"', cwd=root, env={"ADLC_CHECK_MODE": mode}, log=log)
+    log_event(f"check {check} ({mode}): {'pass' if code == 0 else f'fail (exit {code})'} after {took(time.monotonic() - start)}")
+    if code == 0 and key and code_version(root) == version:
+        with check_cache_path(root).open("a", encoding="utf-8") as f:
+            f.write(f"{dt.datetime.now().isoformat(timespec='seconds')}\t{key}\t{log}\n")
     return code
 
 
@@ -1028,7 +1084,7 @@ def ensure_done_check(root: Path, cfg: dict, s: Slice, run_dir: Path) -> bool:
         path = root / s.check
         if path.exists():
             path.chmod(path.stat().st_mode | 0o111)
-        if check_executable(root, s.check) and run_check(root, s.check, run_dir / f"check-author-proof-{attempt}.log") != 0:
+        if check_executable(root, s.check) and run_check(root, s.check, run_dir / f"check-author-proof-{attempt}.log", "fast") != 0:
             return True
         if check_executable(root, s.check):
             aside = root / f"{s.check}.passed-{now_id()}"
@@ -1179,7 +1235,7 @@ def next_step(prog: Progress, cfg: dict) -> str:
     first, allowed = resume_point(prog, cfg)
     if first > allowed:
         return f"build attempt {first}, which needs --more-attempts (all {allowed} are used)"
-    for step, name in (("build", "build"), ("check", "done check"), ("review", "review"), ("pr_review", "PR review")):
+    for step, name in (("build", "build"), ("check", "done check"), ("review", "review"), ("pr_review", "PR review"), ("full_check", "full done check")):
         if not prog.did(step, first):
             return f"the {name} of attempt {first}"
     return f"finishing attempt {first}"
@@ -1272,7 +1328,11 @@ def run_one(
         ensure_clean_tree(root, rd)
         base_sha = update_base(root, cfg, rd)
 
-        if check_executable(root, s.check) and run_check(root, s.check, rd / "check-before-base.log") == 0:
+        if (
+            check_executable(root, s.check)
+            and run_check(root, s.check, rd / "check-before-base.log", "fast") == 0
+            and run_check(root, s.check, rd / "check-before-base-full.log") == 0
+        ):
             mark_state(root, s.id, "done", "already passed on base")
             append_report(root, f"- DONE: `{s.check}` already passes on `{base}`.")
             log_event(f"DONE {s.id}: check already passes on {base}")
@@ -1282,7 +1342,8 @@ def run_one(
         branch = ensure_branch(root, cfg, s, base, rd)
         created_check = ensure_done_check(root, cfg, s, rd)
 
-        first = run_check(root, s.check, rd / "check-before.log")
+        # The fast part is a subset of the full check, so failing it proves the full check fails too.
+        first = run_check(root, s.check, rd / "check-before.log", "fast")
         if first == 0:
             hint = f" An earlier run of this slice can be continued with `adlc resume {earlier.name}`." if earlier else ""
             stop(rd, f"STOPPED: done check already passes on the slice branch before build; fail-first gate not proven.{hint}")
@@ -1340,7 +1401,7 @@ def run_one(
             prog.mark("build", attempt)
 
         if not prog.did("check", attempt):
-            check_code = run_check(root, s.check, rd / f"check-{attempt}.log")
+            check_code = run_check(root, s.check, rd / f"check-{attempt}.log", "fast")
             if check_code != 0:
                 attempt_failed(f"done check still fails; see check-{attempt}.log")
                 continue
@@ -1372,6 +1433,13 @@ def run_one(
                 attempt_failed(f"PR review found issues; see pr-review-{attempt}.log")
                 continue
             prog.mark("pr_review", attempt)
+
+        # The full check (earlier checks, slow benchmarks) runs once, after the reviewers pass, not after every build.
+        if has_fast_mode(root, s.check) and not prog.did("full_check", attempt):
+            if run_check(root, s.check, rd / f"check-full-{attempt}.log") != 0:
+                attempt_failed(f"the fast part of the done check passes, but the full check fails; see check-full-{attempt}.log")
+                continue
+            prog.mark("full_check", attempt)
 
         log_event(f"review passed on attempt {attempt}")
         prog.set(passed=attempt)

@@ -180,6 +180,15 @@ adlc resume --all                # then carry on with the rest of the queue
 - Resume does not fetch or move the base branch. It reuses an open PR for the branch and skips the merge when the PR is already merged.
 - A run that stopped before its done check was proven to fail has nothing to resume; start it again with `adlc run`.
 
+## Checking Once
+
+Done checks are the slow part of a slice, so the driver avoids running them twice:
+
+- **Fast and full parts.** A check that reads `ADLC_CHECK_MODE` has a fast part (`fast`: the slice's own gates and the tests of what it changes) and a full part (`full`: everything, with the previous check and slow benchmarks). The driver runs the fast part for the fail-first proof and after every build attempt, and the full part once, after the reviewer and PR reviewer pass; if the full part fails, the attempt fails with its log as feedback. A check that does not read the variable runs whole each time, as before. The check-author prompt asks for both parts.
+- **Once per version of the code.** A check that passed on a committed tree is not run again on the same tree: the driver records each pass in `.wins-adlc/check-cache.tsv` (tree, check, mode, log) and logs `already passed on this code` instead. Done checks and specs are in the tree, so changing either runs the check again. This skips the check on the base branch after a merge that changed nothing. Set `"check_cache": false` to always run.
+- **Workers don't repeat it.** The builder runs the tests of what it changed and at most the fast part; reviewers read the driver's check logs instead of running checks.
+- **Shared environment.** `env` in `config.json` is a map of variables every worker and check gets, for example a compile cache (`"RUSTC_WRAPPER": "sccache"`) or a build folder shared between worktrees (`"CARGO_TARGET_DIR": "~/…"`). Only share a build folder when no check hard-codes `target/`.
+
 ## Limits, Outages And Preflight
 
 - **Time limit.** Every worker call has a limit: `worker_timeout_minutes` (default 120, `0` for none), or `timeout_minutes` inside a `role_workers` entry for one role. At the limit the driver ends the worker and everything it started, and stops the slice with `ran past the N-minute limit`. Each worker runs in its own process group, and is also ended when the driver itself is stopped.
