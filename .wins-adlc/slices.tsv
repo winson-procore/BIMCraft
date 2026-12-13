@@ -6,3 +6,7 @@ v18-g3-building-types	specs/v18-synthetic-drawing-handoff.md	G3	done/v18-g3-buil
 v18-g1-area-engine	specs/v18-synthetic-drawing-handoff.md	G1	done/v18-g1-area-engine.sh	done/v18-g3-building-types.sh
 v18-r1-apartment-family	specs/v18-residential-generator.md	R1	done/v18-r1-apartment-family.sh	done/v18-g1-area-engine.sh
 v18-r2-apartment-delivery	specs/v18-residential-generator.md	R2	done/v18-r2-apartment-delivery.sh	done/v18-g1-area-engine.sh
+v18-r3-apartment-lobby	specs/v18-residential-generator.md	R3	done/v18-r3-apartment-lobby.sh	done/v18-g1-area-engine.sh
+v18-r4-apartment-l-shape	specs/v18-residential-generator.md	R4	done/v18-r4-apartment-l-shape.sh	done/v18-r3-apartment-lobby.sh
+v18-r5-wider-living	specs/v18-residential-generator.md	R5	done/v18-r5-wider-living.sh	done/v18-r4-apartment-l-shape.sh
+v18-r6-apartment-rule-pack	specs/v18-residential-generator.md	R6	done/v18-r6-apartment-rule-pack.sh	done/v18-r5-wider-living.sh
