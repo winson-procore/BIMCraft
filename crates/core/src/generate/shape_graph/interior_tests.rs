@@ -304,3 +304,23 @@ fn the_toy_family_takes_jogs_and_bumps() {
     let built = build_family(&fam, &r, false).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(built.rooms, 12);
 }
+
+#[test]
+fn deliver_max_bumps_caps_bumps_and_rejects_invalid_values() {
+    for (arch, rooms) in [("hospital", 15), ("school", 13), ("dining-restaurant", 12)] {
+        let fam = super::family::load(arch).expect(arch);
+        assert_eq!(fam.deliver.as_ref().and_then(|d| d.max_bumps), Some(3), "{arch}");
+        for seed in 1u64..=12 {
+            let mut r = Request::new(arch.into(), seed, rooms, 0, None, false);
+            r.interior = Interior::Aligned;
+            r.bumps = true;
+            if let Ok(built) = super::build(&r, false) {
+                let m = manifest(&built.files);
+                let n = m["bumps"].as_array().expect("bumps").len();
+                assert!((1..=3).contains(&n), "{arch} seed {seed}: got {n} bumps (cap 3)");
+            }
+        }
+    }
+    let bad = TOY.replace(r#""review": {"#, r#""deliver": {"rooms": [6, 12], "rooms_tol": 0, "max_bumps": 0}, "review": {"#);
+    assert!(Family::parse(&bad).is_err(), "max_bumps 0 must be refused");
+}
