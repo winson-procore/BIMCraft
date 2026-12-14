@@ -308,14 +308,16 @@ fn the_toy_family_takes_jogs_and_bumps() {
 #[test]
 fn deliver_max_bumps_caps_bumps_and_rejects_invalid_values() {
     for (arch, rooms) in [("hospital", 15), ("school", 13), ("dining-restaurant", 12)] {
-        let fam = super::family::load(arch).expect(arch);
+        let text = super::family::BUILTIN.iter().find(|(n, _)| *n == arch).expect(arch).1;
+        let fam = Family::parse(text).expect(arch);
         assert_eq!(fam.deliver.as_ref().and_then(|d| d.max_bumps), Some(3), "{arch}");
         for seed in 1u64..=12 {
             let mut r = Request::new(arch.into(), seed, rooms, 0, None, false);
             r.interior = Interior::Aligned;
             r.bumps = true;
             if let Ok(built) = super::build(&r, false) {
-                let m = manifest(&built.files);
+                let map: BTreeMap<&'static str, String> = built.files.into_iter().collect();
+                let m = manifest(&map);
                 let n = m["bumps"].as_array().expect("bumps").len();
                 assert!((1..=3).contains(&n), "{arch} seed {seed}: got {n} bumps (cap 3)");
             }
