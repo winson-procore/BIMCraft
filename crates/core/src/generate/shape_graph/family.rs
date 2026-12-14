@@ -287,6 +287,8 @@ struct DeliverFile {
     area_m2: Option<JsonValue>,
     #[serde(default)]
     max_bumps: Option<JsonValue>,
+    #[serde(default)]
+    no_jog_with_bumps: bool,
 }
 
 /// The largest gross area, m², a family may be delivered at (`deliver.area_m2`).
@@ -303,6 +305,8 @@ pub struct DeliverDefaults {
     pub area_m2: Option<(i64, i64)>,
     /// Optional upper bound on the number of facade bumps when `bumps` is enabled; `(rooms / 2).max(1)` when left out.
     pub max_bumps: Option<usize>,
+    /// When true, unpinned v2 deliveries keep `interior` aligned whenever `bumps` is enabled (never both at once).
+    pub no_jog_with_bumps: bool,
 }
 
 impl DeliverDefaults {
@@ -336,7 +340,7 @@ impl DeliverDefaults {
                 _ => return Err("`deliver.max_bumps` is a whole number from 1 to 50".into()),
             },
         };
-        Ok(DeliverDefaults { rooms: d.rooms, rooms_tol: d.rooms_tol, shapes, area_m2, max_bumps })
+        Ok(DeliverDefaults { rooms: d.rooms, rooms_tol: d.rooms_tol, shapes, area_m2, max_bumps, no_jog_with_bumps: d.no_jog_with_bumps })
     }
 }
 

@@ -335,6 +335,20 @@ fn v2_seed_draws_cover_options_and_pins_do_not_move_other_draws() {
     assert!(jobs.iter().any(|j| j.interior == Some(shape_graph::Interior::Jogged)));
     let bumps_on = jobs.iter().filter(|j| j.bumps).count();
     assert!((650..=750).contains(&bumps_on), "unpinned bumps share {bumps_on}/1000 outside 70% band");
+    for arch in ["hospital", "school", "dining-restaurant"] {
+        let fam_jobs: Vec<_> = jobs.iter().filter(|j| j.archetype == arch).collect();
+        assert!(!fam_jobs.is_empty(), "{arch} missing");
+        assert!(
+            fam_jobs.iter().all(|j| !(j.bumps && j.interior == Some(shape_graph::Interior::Jogged))),
+            "{arch} must never combine jogged interior with bumps when unpinned"
+        );
+        assert!(fam_jobs.iter().any(|j| j.bumps && j.interior == Some(shape_graph::Interior::Aligned)), "{arch} needs bumps+aligned");
+        assert!(fam_jobs.iter().any(|j| !j.bumps && j.interior == Some(shape_graph::Interior::Jogged)), "{arch} needs jogged without bumps");
+    }
+    assert!(
+        jobs.iter().any(|j| j.archetype == "clinic" && j.bumps && j.interior == Some(shape_graph::Interior::Jogged)),
+        "other families still allow jogged + bumps"
+    );
     assert!(jobs.iter().any(|j| j.gridlines) && jobs.iter().any(|j| !j.gridlines));
 
     let pinned = v2_brief(

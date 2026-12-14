@@ -206,6 +206,8 @@ struct ReviewedFamily {
     shapes: Option<Vec<String>>,
     /// `deliver.area_m2`: the gross areas an area-driven seed of it may be asked for, when it gives them.
     area_m2: Option<(i64, i64)>,
+    /// `deliver.no_jog_with_bumps`: keep unpinned `interior` aligned when `bumps` is on.
+    no_jog_with_bumps: bool,
 }
 
 impl ReviewedFamily {
@@ -255,6 +257,7 @@ fn reviewed_families() -> Result<BTreeMap<String, Vec<ReviewedFamily>>, Refusal>
             area_by_rooms,
             shapes: fam.deliver.as_ref().and_then(|d| d.shapes.clone()),
             area_m2: fam.deliver.as_ref().and_then(|d| d.area_m2),
+            no_jog_with_bumps: fam.deliver.as_ref().is_some_and(|d| d.no_jog_with_bumps),
         });
     }
     for fams in groups.values_mut() {
@@ -570,12 +573,14 @@ fn read_brief_v2(value: Value) -> Result<Vec<Job>, Refusal> {
             };
             let outlines = fam.shapes.as_deref().unwrap_or(&shape_ids);
             let shape = outlines[pick_index(seed, V2_SHAPE_SALT, outlines.len())].clone();
-            let interior = opts.interior.unwrap_or(if seed_bool(seed, V2_INTERIOR_SALT) {
-                shape_graph::Interior::Jogged
-            } else {
-                shape_graph::Interior::Aligned
-            });
             let bumps = opts.bumps.unwrap_or(seed_chance(seed, V2_BUMPS_SALT, 70));
+            let interior = opts.interior.unwrap_or_else(|| {
+                if !(fam.no_jog_with_bumps && bumps) && seed_bool(seed, V2_INTERIOR_SALT) {
+                    shape_graph::Interior::Jogged
+                } else {
+                    shape_graph::Interior::Aligned
+                }
+            });
             let gridlines = opts.gridlines.unwrap_or(seed_bool(seed, V2_GRIDLINES_SALT));
             jobs.push(Job {
                 archetype: fam.name.clone(),
