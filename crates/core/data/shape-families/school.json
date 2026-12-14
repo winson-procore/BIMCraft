@@ -3,7 +3,7 @@
   "family": "school",
   "pack_id": null,
   "building_type": "educational (school)",
-  "deliver": {"rooms": [10, 13], "rooms_tol": 0, "max_bumps": 3, "no_jog_with_bumps": true},
+  "deliver": {"rooms": [9, 12], "rooms_tol": 0, "max_bumps": 3, "no_jog_with_bumps": true},
   "review": {
     "status": "reviewed",
     "note": "Reviewed and approved for corpus generation. There is no school rule pack, so pack_id stays null and this file is the source for counts, areas, side limits and connections. Proposed by claude-fable-5-2 (fill/school-claude-fable-5-2.json). One storey, so no stair."
@@ -35,7 +35,7 @@
     },
     "classroom": {
       "kind": "classroom", "name": "Classroom", "role": "shared", "place": "off_spine", "weight": 4,
-      "count": [4, 12], "area_m2": [28.0, 130.0], "max_side_ratio": 1.8, "min_side_mm": 5000, "max_links": 1,
+      "count": [3, 12], "area_m2": [28.0, 130.0], "max_side_ratio": 1.8, "min_side_mm": 5000, "max_links": 1,
       "window": true,
       "source": {
         "count": {"from": "model", "confidence": "medium"},
